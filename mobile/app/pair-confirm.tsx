@@ -17,6 +17,8 @@ import { useRefreshHostClient } from '../src/transport/connection/host-client-ho
 import { spacing, typography } from '../src/theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../src/theme/themed-styles'
 import { useMobileTranslation } from '../src/i18n/use-mobile-translation'
+import { useForkTranslation } from '../src/fork-i18n/use-fork-translation'
+import { pairingEndpointHost } from '../src/pairing/pairing-endpoint-host'
 import { formatConnectionLogHistory } from '../src/diagnostics/connection-diagnostics-report'
 import { MobileStateView } from '../src/components/feedback/MobileStateView'
 import { NavBar } from '../src/components/nav-bar/NavBar'
@@ -63,6 +65,7 @@ function PairConfirmContent({
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const tf = useForkTranslation()
   const router = useRouter()
   const refreshHostClient = useRefreshHostClient()
   const insets = useSafeAreaInsets()
@@ -76,6 +79,7 @@ function PairConfirmContent({
   const activePairingAttemptRef = useRef<PreProfilePairingAttempt | null>(null)
 
   const offer = routeState.offer
+  const endpointHost = offer ? pairingEndpointHost(offer.endpoint) : null
   const resolvedStatus =
     status === 'awaiting-confirm' && routeState.kind === 'error' ? 'error' : status
   const resolvedErrorMessage =
@@ -193,7 +197,11 @@ function PairConfirmContent({
                 })
               : t('app.pairConfirm.pairThisComputer', 'Pair with this computer?')
           }
-          message={t('app.pairConfirm.onlyYourOwn', 'Only pair with a computer you trust.')}
+          message={
+            endpointHost
+              ? `${t('app.pairConfirm.onlyYourOwn', 'Only pair with a computer you trust.')}\n${tf('app.pairConfirm.address', 'Desktop address: {{host}}', { host: endpointHost })}`
+              : t('app.pairConfirm.onlyYourOwn', 'Only pair with a computer you trust.')
+          }
         />
         <View style={[styles.foot, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
           <SheetPrimaryButton
