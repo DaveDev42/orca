@@ -6,6 +6,7 @@ import {
   focusMobileNativeChatTextDestination,
   pruneMobileNativeChatDraftSkills
 } from './drafts/mobile-native-chat-draft-inputs'
+import { useMobileNativeChatComposerAutoSend } from './dictation/use-mobile-native-chat-composer-auto-send'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
 import { useRef, useState } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
@@ -262,6 +263,8 @@ export function MobileNativeChatComposer({
     menu.rows.length === 0 &&
     !mobileNativeChatContextNearLimit(modes.context.usage)
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
+  useMobileNativeChatComposerAutoSend(draftScopeKey, !!editSession, value, canSend, handleSend)
+
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
   const content = (
