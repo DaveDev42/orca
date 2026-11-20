@@ -16,11 +16,34 @@ import { useMobileSessionSidebar } from './tabs/use-mobile-session-sidebar'
 import { SidebarPageDragContext } from './tabs/sidebar-page-drag'
 import { useMobileSessionTabSummaryChannel } from './tabs/use-mobile-session-tab-summaries'
 import { useSessionRouteRequest } from './use-session-route-request'
+import { useSessionKeyCommands } from '../hardware-keyboard/use-session-key-commands'
 
 export function MobileSessionSurface({ controller }: { controller: MobileSessionController }) {
   const styles = useThemedStyles(stylesSheet)
   const { setMobileSessionRootRef } = controller
   const layout = useResponsiveLayout()
+  const sheetOpen = Boolean(
+    controller.showHeaderMoreActions ||
+    controller.showCreateTabDrawer ||
+    controller.showTerminalLayout ||
+    controller.textSizeSheet != null ||
+    (controller.showQuickCommands && controller.quickCommandsSupported === true) ||
+    controller.pendingDiffNotesDelivery != null ||
+    controller.actionTarget != null ||
+    controller.markdownActionTarget != null ||
+    controller.fileActionTarget != null ||
+    controller.browserActionTarget != null ||
+    controller.agentSessionActionTarget != null ||
+    controller.bulkCloseConfirm.visible ||
+    controller.leaveDrafts != null ||
+    controller.discardMarkdownTarget != null ||
+    controller.renameTarget != null ||
+    controller.showCreateBrowserModal ||
+    controller.showCustomKeyModal ||
+    controller.showDictationSetup ||
+    controller.deleteKeyTarget != null
+  )
+  useSessionKeyCommands(controller, sheetOpen)
   const { itemsOnPhone, openBotPanel, openNativeSession, worktreeId, sessionTabs } = controller
   const { switchSessionTab, activeSessionTabId, routeBot } = controller
   const homeChatId = routeBot?.bot.chatSessionId

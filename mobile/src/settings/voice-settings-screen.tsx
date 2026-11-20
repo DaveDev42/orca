@@ -25,6 +25,7 @@ import {
 import { SettingsNote, SettingsScreen, SettingsSection } from './settings-screen-frame'
 import { VoiceTranscribeOnSection } from './voice-transcribe-on-section'
 import { dictationModes, isDictationShortcutMode } from './voice-dictation-modes'
+import { VoiceAutoStopSection } from './voice-auto-stop-section'
 
 const POLL_INTERVAL_MS = 1500
 
@@ -389,6 +390,7 @@ export default function VoiceSettingsScreen({
         </>
       )}
       <VoiceTranscribeOnSection />
+      <VoiceAutoStopSection first={false} />
     </SettingsScreen>
   )
 }
