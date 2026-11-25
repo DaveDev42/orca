@@ -10,7 +10,10 @@ import { prepareRuntimeEnvironmentBrowserPlacement } from './runtime-environment
 export function registerRuntimeEnvironmentBrowserClientHostHandler(
   options: {
     getUserDataPath: () => string
-    getSettings: () => Pick<GlobalSettings, 'browserClientHostedRemoteEnabled'>
+    getSettings: () => Pick<
+      GlobalSettings,
+      'browserClientHostedRemoteEnabled' | 'browserServerRenderedEnvironments'
+    >
   },
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
@@ -19,9 +22,11 @@ export function registerRuntimeEnvironmentBrowserClientHostHandler(
     async (_event, input: unknown): Promise<BrowserPageCreationPlacement> => {
       const args = BrowserClientHostPlacementPreparationRequest.parse(input)
       const userDataPath = options.getUserDataPath()
+      const settings = options.getSettings()
       return prepareRuntimeEnvironmentBrowserPlacement(userDataPath, {
         ...args,
-        enabled: options.getSettings().browserClientHostedRemoteEnabled !== false
+        enabled: settings.browserClientHostedRemoteEnabled !== false,
+        serverRenderedEnvironments: settings.browserServerRenderedEnvironments
       })
     }
   )
