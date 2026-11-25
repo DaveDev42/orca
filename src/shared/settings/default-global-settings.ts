@@ -204,6 +204,7 @@ export function buildDefaultSettings(args: {
     terminalShortcutPolicy: 'orca-first',
     floatingTerminalEnabled: false,
     browserClientHostedRemoteEnabled: true,
+    browserServerRenderedEnvironments: [],
     antigravityServerAutoUpdateEnabled: true,
     floatingTerminalDefaultedForAllUsers: true,
     floatingTerminalCwd: '~',
