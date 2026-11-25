@@ -21,5 +21,10 @@ export const BUNDLED_MAIN_DEPENDENCIES = new Set([
   'zod',
   'semver',
   // Loaded via dynamic import() in pairing flows; bundling avoids shipping 29 CLI-only yargs/pngjs deps.
-  'qrcode'
+  'qrcode',
+  // Relay/account proxy transport: bundled so an out/ swap into a stock install needs no extra node_modules.
+  'undici',
+  'socks',
+  'socks-proxy-agent',
+  'https-proxy-agent'
 ])
