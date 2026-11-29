@@ -83,6 +83,8 @@ export function nativeMountingSubstitutes(): Map<string, unknown> {
         requestMicrophonePermissionsAsync: () => Promise.resolve({ granted: true }),
         tearDown: () => Promise.resolve(),
         audioLog: () => {},
+        getAudioTrace: () => null,
+        markAudioState: () => {},
         toggleRecording: () => true
       })
     ],

@@ -291,4 +291,30 @@ describe('createWarmAudioSession', () => {
       })
     }
   )
+
+  it('announces the moments worth shipping the audio trace after', async () => {
+    const checkpoint = vi.fn()
+    const { deps, timers, fireIdle } = setup()
+    const session = createWarmAudioSession({ ...deps, checkpoint })
+    await session.open()
+    session.begin()
+    session.end()
+    expect(checkpoint.mock.calls).toEqual([['dictation-stop']])
+    // A repeated end is not a new dictation stop.
+    session.end()
+    expect(checkpoint).toHaveBeenCalledTimes(1)
+    fireIdle()
+    expect(checkpoint.mock.calls).toEqual([['dictation-stop'], ['released']])
+    expect(timers.size).toBe(0)
+  })
+
+  it('announces a start the device refused, and survives a throwing checkpoint', async () => {
+    const checkpoint = vi.fn(() => {
+      throw new Error('boom')
+    })
+    const { deps } = setup({ initialize: false })
+    const session = createWarmAudioSession({ ...deps, checkpoint })
+    await expect(session.open()).resolves.toBe(false)
+    expect(checkpoint).toHaveBeenCalledWith('start-failed')
+  })
 })
