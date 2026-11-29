@@ -10,6 +10,9 @@ public class ExpoTwoWayAudioModule: Module {
     private var audioEngine: AudioEngine?
     // OnDeviceSpeechController on iOS 26 and later; nil before, where every speech function answers unsupported.
     private var speech: AnyObject?
+    // Async functions may run concurrently; two overlapping initialize calls would build two engines, and the one
+    // overwritten here would keep its voice I/O (and a car's call mode) up with nothing left to tear it down.
+    private let initializeLock = NSLock()
     public func definition() -> ModuleDefinition {
         Name("ExpoTwoWayAudio")
 
@@ -36,8 +39,11 @@ public class ExpoTwoWayAudioModule: Module {
         }
 
         AsyncFunction("initialize") { () -> Bool in
+            self.initializeLock.lock()
+            defer { self.initializeLock.unlock() }
             do {
                 if self.audioEngine != nil {
+                    orcaAudioLogLine("initialize reused the warm engine")
                     return true
                 }
                 self.audioEngine = try AudioEngine()
@@ -46,7 +52,7 @@ public class ExpoTwoWayAudioModule: Module {
                 self.setupAudioInterruptionCallback()
                 return true
             } catch {
-                print("Failed to initialize AudioEngine: \(error)")
+                orcaAudioLogLine("initialize failed: \(error)")
                 return false
             }
         }
