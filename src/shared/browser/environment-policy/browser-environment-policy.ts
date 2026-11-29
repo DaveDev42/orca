@@ -1,31 +1,36 @@
 import { z } from 'zod'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 const MAX_ANCHORS_PER_ENVIRONMENT = 8
 const MAX_ANCHOR_PEM_LENGTH = 16_384
 
-const BrandVersion = z.strictObject({
-  brand: z.string().min(1).max(64),
-  version: z.string().max(32)
-})
+const BrandVersion = lazyZodSchema(() =>
+  z.strictObject({
+    brand: z.string().min(1).max(64),
+    version: z.string().max(32)
+  })
+)
 
 /** What a client-hosted tab of one environment presents instead of the viewing desktop's identity. */
-export const BrowserEnvironmentIdentity = z.strictObject({
-  userAgent: z.string().min(1).max(1024),
-  /** `navigator.platform`, e.g. `MacIntel`. */
-  platform: z.string().min(1).max(64),
-  /** Client hints: `navigator.userAgentData` and every `Sec-CH-UA-*` request header. */
-  userAgentMetadata: z.strictObject({
-    brands: z.array(BrandVersion).min(1).max(8),
-    fullVersionList: z.array(BrandVersion).min(1).max(8),
-    fullVersion: z.string().min(1).max(64),
-    platform: z.string().min(1).max(32),
-    platformVersion: z.string().max(32),
-    architecture: z.string().max(16),
-    bitness: z.string().max(8).optional(),
-    model: z.string().max(64),
-    mobile: z.boolean()
+export const BrowserEnvironmentIdentity = lazyZodSchema(() =>
+  z.strictObject({
+    userAgent: z.string().min(1).max(1024),
+    /** `navigator.platform`, e.g. `MacIntel`. */
+    platform: z.string().min(1).max(64),
+    /** Client hints: `navigator.userAgentData` and every `Sec-CH-UA-*` request header. */
+    userAgentMetadata: z.strictObject({
+      brands: z.array(BrandVersion).min(1).max(8),
+      fullVersionList: z.array(BrandVersion).min(1).max(8),
+      fullVersion: z.string().min(1).max(64),
+      platform: z.string().min(1).max(32),
+      platformVersion: z.string().max(32),
+      architecture: z.string().max(16),
+      bitness: z.string().max(8).optional(),
+      model: z.string().max(64),
+      mobile: z.boolean()
+    })
   })
-})
+)
 export type BrowserEnvironmentIdentity = z.infer<typeof BrowserEnvironmentIdentity>
 
 export type BrowserEnvironmentPolicyGlobalSettings = {

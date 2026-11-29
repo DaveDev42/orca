@@ -6,9 +6,9 @@ import {
   focusMobileNativeChatTextDestination,
   pruneMobileNativeChatDraftSkills
 } from './drafts/mobile-native-chat-draft-inputs'
-import { useMobileNativeChatComposerAutoSend } from './dictation/use-mobile-native-chat-composer-auto-send'
+import { useDictationFocus } from './dictation/use-mobile-native-chat-composer-dictation-focus'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
@@ -24,10 +24,6 @@ import type { PendingNativeChatImage } from './attachments/mobile-native-chat-im
 import { mobileNativeChatComposerPasteHandler } from './attachments/mobile-native-chat-composer-paste'
 import { useMobileNativeChatComposerMenu } from './menus/use-mobile-native-chat-composer-menu'
 import { useMobileNativeChatMentionBots } from './menus/use-mobile-native-chat-mention-bots'
-import {
-  prewarmMobileDictation,
-  releaseMobileDictationAudio
-} from '../../../dictation/mobile-dictation-prewarm'
 import { shownDictationPreview } from './menus/mobile-native-chat-bot-mention-display'
 import { mobileNativeChatComposerStylesSheet as stylesSheet } from './field/mobile-native-chat-composer-styles'
 import { composerInputStylesSheet as inputStylesSheet } from '../../../components/composer-input/composer-input-styles'
@@ -115,7 +111,6 @@ export function MobileNativeChatComposer({
   const groupRef = useRef<HostInstance>(null)
   // This composer's ✕, which its own held mic may be released over.
   const cancelRef = useRef<HostInstance>(null)
-  const [focused, setFocused] = useState(false)
   const pickerState = useMobileNativeChatPickerPresentation(
     sessionOptions?.controller.optionPickerRequest
   )
@@ -254,10 +249,11 @@ export function MobileNativeChatComposer({
   ) : null
   const micLive = micActive || micStarting === true || micProcessing === true
   const dictationFailed = useMobileNativeChatDictationFailed()
+  const focus = useDictationFocus(draftScopeKey, !!editSession, value, canSend, handleSend)
   // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
   const collapsed =
     !editSession &&
-    !focused &&
+    !focus.focused &&
     value === '' &&
     attachmentCount === 0 &&
     !isAttaching &&
@@ -267,8 +263,6 @@ export function MobileNativeChatComposer({
     menu.rows.length === 0 &&
     !mobileNativeChatContextNearLimit(modes.context.usage)
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
-  useMobileNativeChatComposerAutoSend(draftScopeKey, !!editSession, value, canSend, handleSend)
-
   const followUp = goal.sendFollowUp(sendFollowUp)
   const headChord = goal.holdsFollowUp ? undefined : steerHead
   const content = (
@@ -315,17 +309,12 @@ export function MobileNativeChatComposer({
                   }
                 }}
                 onFocus={() => {
-                  setFocused(true)
-                  // Focus is the earliest sign of a dictation; warm the recognizer status only; audio stays off until a dictation starts.
-                  prewarmMobileDictation()
+                  focus.onFocus()
                   if (draftScopeKey) {
                     focusMobileNativeChatTextDestination(draftScopeKey)
                   }
                 }}
-                onBlur={() => {
-                  setFocused(false)
-                  releaseMobileDictationAudio()
-                }}
+                onBlur={focus.onBlur}
                 onWebPaste={onWebPaste}
                 // Controlled only transiently right after an autocomplete insert.
                 selection={menu.pendingSelection ?? undefined}
@@ -373,7 +362,7 @@ export function MobileNativeChatComposer({
                     context={modes.context}
                     sendInFlight={sending || isAttaching}
                     picker={pickerState}
-                    focused={focused}
+                    focused={focus.focused}
                     fieldRef={fieldRef}
                     goalChip={goal.chip}
                   />
