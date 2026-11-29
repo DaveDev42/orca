@@ -9,6 +9,7 @@ import {
   keyCommandsForDigitAction,
   type KeyCommandContext
 } from './key-command-bindings'
+import { recomputeOn } from '../hooks/recompute-on'
 import type { KeyCommandClaim } from './key-command-registry'
 import type { PageKeyAction } from './use-page-key-commands'
 
@@ -44,23 +45,25 @@ export function usePageKeyCommands(
       ].join('\u0000')
     )
     .join('\u0001')
+  // `actions` is a fresh array each render; its ids and titles are what the claim is built from.
   const commands = useMemo(
     () =>
-      active && focused
-        ? actions.flatMap((action) =>
-            action.onDigit
-              ? keyCommandsForDigitAction(action.actionId, action.title, context)
-              : keyCommandsForAction(
-                  action.actionId,
-                  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: an action without onDigit always carries a string title
-                  action.title as string,
-                  context,
-                  undefined,
-                  action.bindings
-                )
-          )
-        : NO_COMMANDS,
-    // `actions` is a fresh array each render; its ids and titles are what the claim is built from.
+      recomputeOn([signature], () =>
+        active && focused
+          ? actions.flatMap((action) =>
+              action.onDigit
+                ? keyCommandsForDigitAction(action.actionId, action.title, context)
+                : keyCommandsForAction(
+                    action.actionId,
+                    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: an action without onDigit always carries a string title
+                    action.title as string,
+                    context,
+                    undefined,
+                    action.bindings
+                  )
+            )
+          : NO_COMMANDS
+      ),
     [active, focused, context, signature]
   )
   // Handlers change every render; the press reads the latest, never one captured at claim time.
