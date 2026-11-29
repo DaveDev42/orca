@@ -2,14 +2,33 @@ import AVFoundation
 import Foundation
 import os.log
 
-// Every AVAudioSession call and route notification is logged with the [orca-audio] prefix (Console.app, process
-// filter on the app). A clean dictation start shows: setCategory, setPreferredSampleRate, setActive(true), ONE route
-// change into the Bluetooth HFP input, engine start. Anything more is a flap.
+// Every AVAudioSession call, engine start/stop and route notification is logged with the [orca-audio] prefix and a
+// process-wide step number (`#12`) that only ever grows, so native and JavaScript lines (`js: ...`) interleave in
+// the order they really ran (Console.app, process filter on the app). Mutations log a `->` line before the call and
+// a `<-` line after it with the route and hardware rate. A clean cold dictation start in a Bluetooth car is:
+// setCategory, setActive(true), ONE `route change n=1` into BluetoothHFP, route settled, voice processing, engine
+// start, recording started. A second `route change n=` or an `engine configuration change running=false` during
+// one press is the flap.
 private let orcaAudioLog = OSLog(subsystem: "com.davedev42.orca.mobile", category: "orca-audio")
+private let orcaAudioStepLock = NSLock()
+private var orcaAudioStep = 0
 
 func orcaAudioLogLine(_ message: String) {
-    os_log("[orca-audio] %{public}@", log: orcaAudioLog, type: .default, message)
-    NSLog("[orca-audio] %@", message)
+    orcaAudioStepLock.lock()
+    orcaAudioStep += 1
+    let step = orcaAudioStep
+    orcaAudioStepLock.unlock()
+    os_log("[orca-audio] #%{public}d %{public}@", log: orcaAudioLog, type: .default, step, message)
+    NSLog("[orca-audio] #%d %@", step, message)
+}
+
+// Current route and hardware rate in one short string for the `<-` lines.
+func orcaAudioRouteSummary() -> String {
+    let session = AVAudioSession.sharedInstance()
+    let route = session.currentRoute
+    let inputs = route.inputs.map { $0.portType.rawValue }.joined(separator: ",")
+    let outputs = route.outputs.map { $0.portType.rawValue }.joined(separator: ",")
+    return "in=[\(inputs)] out=[\(outputs)] hw-rate=\(session.sampleRate)"
 }
 
 class AudioEngine {
@@ -73,38 +92,72 @@ class AudioEngine {
                 self?.handleMediaServicesWereReset()
             }
 
-        // Order matters for a Bluetooth car: every route-affecting setting (category, voice processing, graph) is
-        // applied while the session is still inactive, then the session is activated once and the engine started.
-        // Enabling voice processing or reconfiguring the engine after activation bounces HFP and the car flips in
-        // and out of call mode several times before audio is usable.
+        // Order matters for a Bluetooth car. The category is written while the session is still inactive (no route
+        // effect), the session is activated once (the one A2DP -> HFP switch), and only then is the engine graph
+        // built and started. Building the voice-processing graph before activation sampled the I/O formats of the old
+        // route (A2DP out, built-in mic, 44.1/48 kHz); the activation then moved the hardware to HFP (16/8 kHz), the
+        // engine posted a configuration change and stopped itself, and the delayed restart brought the voice I/O up a
+        // second time. The car showed that as call -> media -> call. Apple's voice-processing samples use this
+        // activate-then-build order as well.
         routeChangeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification,
             object: AVAudioSession.sharedInstance(),
-            queue: .main) { notification in
+            queue: .main) { [weak self] notification in
                 // Log only. Reacting to a route change we caused ourselves would renegotiate the link again.
                 let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0
-                let route = AVAudioSession.sharedInstance().currentRoute
-                let inputs = route.inputs.map { $0.portType.rawValue }.joined(separator: ",")
-                let outputs = route.outputs.map { $0.portType.rawValue }.joined(separator: ",")
                 var previous = ""
                 if let prev = notification.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription {
                     let pin = prev.inputs.map { $0.portType.rawValue }.joined(separator: ",")
                     let pout = prev.outputs.map { $0.portType.rawValue }.joined(separator: ",")
                     previous = " prev-in=[\(pin)] prev-out=[\(pout)]"
                 }
-                orcaAudioLogLine("route change reason=\(reason) in=[\(inputs)] out=[\(outputs)]\(previous)")
+                var count = ""
+                if let self = self {
+                    self.routeChangesSinceActivate += 1
+                    count = " n=\(self.routeChangesSinceActivate)"
+                }
+                orcaAudioLogLine("route change\(count) reason=\(reason) \(orcaAudioRouteSummary())\(previous)")
             }
+        orcaAudioLogLine("engine init (cold start)")
         self.configureAudioSession()
+        self.activateAudioSession()
+        self.waitForBluetoothRouteToSettle()
         do {
             try self.setup()
         } catch {
             // Hand the session back so a failed initialize leaves no other app's audio ducked.
+            orcaAudioLogLine("engine setup failed: \(error)")
             tearDown()
             throw error
         }
-        self.activateAudioSession()
         self.start()
     }
+
+    // Route changes seen since this engine last activated the session; the log's `n=` makes a flap countable.
+    private var routeChangesSinceActivate = 0
+
+    // setActive(true) normally returns with the HFP route already in place, but the switch is asynchronous on some
+    // devices. Building the graph before it lands is exactly the stale-format case above, so wait (bounded) when a
+    // Bluetooth hands-free input exists and is not current yet. Never waits without Bluetooth.
+    private func waitForBluetoothRouteToSettle() {
+        let session = AVAudioSession.sharedInstance()
+        let hfpAvailable = session.availableInputs?.contains { $0.portType == .bluetoothHFP } ?? false
+        guard hfpAvailable else {
+            orcaAudioLogLine("route settle skipped (no Bluetooth HFP input) \(orcaAudioRouteSummary())")
+            return
+        }
+        let started = ProcessInfo.processInfo.systemUptime
+        let deadline = started + AudioEngine.routeSettleTimeoutSeconds
+        while !session.currentRoute.inputs.contains(where: { $0.portType == .bluetoothHFP })
+            && ProcessInfo.processInfo.systemUptime < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        let waitedMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
+        let onHfp = session.currentRoute.inputs.contains { $0.portType == .bluetoothHFP }
+        orcaAudioLogLine("route settled=\(onHfp) after \(waitedMs) ms \(orcaAudioRouteSummary())")
+    }
+
+    private static let routeSettleTimeoutSeconds: TimeInterval = 0.75
 
     deinit {
         if let observer = engineConfigChangeObserver {
@@ -125,32 +178,46 @@ class AudioEngine {
     private static let sessionLingerSeconds: TimeInterval = 2.0
     private static var pendingDeactivation: DispatchWorkItem?
 
+    private static let sessionCategoryOptions: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetooth]
+
+    // Idempotent: each write is skipped when the session already holds that value, so a session something else left
+    // active (or a media-services rebuild) is never renegotiated for a no-op.
     func configureAudioSession() {
         let session = AVAudioSession.sharedInstance()
 
-        do {
-            // One category/mode/options write. Only HFP is needed (the mic is the Bluetooth hands-free input);
-            // allowBluetoothA2DP adds a second Bluetooth profile the car would negotiate for nothing here.
-            orcaAudioLogLine("setCategory playAndRecord voiceChat [defaultToSpeaker, allowBluetooth]")
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
-        } catch {
-            orcaAudioLogLine("setCategory failed: \(error.localizedDescription)")
+        // One category/mode/options write. Only HFP is needed (the mic is the Bluetooth hands-free input);
+        // allowBluetoothA2DP adds a second Bluetooth profile the car would negotiate for nothing here.
+        if session.category == .playAndRecord && session.mode == .voiceChat
+            && session.categoryOptions == AudioEngine.sessionCategoryOptions {
+            orcaAudioLogLine("setCategory skipped (already playAndRecord voiceChat [defaultToSpeaker, allowBluetooth])")
+        } else {
+            do {
+                orcaAudioLogLine("-> setCategory playAndRecord voiceChat [defaultToSpeaker, allowBluetooth] (was \(session.category.rawValue) \(session.mode.rawValue) opts=\(session.categoryOptions.rawValue))")
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: AudioEngine.sessionCategoryOptions)
+                orcaAudioLogLine("<- setCategory ok \(orcaAudioRouteSummary())")
+            } catch {
+                orcaAudioLogLine("<- setCategory failed: \(error.localizedDescription)")
+            }
         }
 
         // iOS mutes haptics while input runs by default; dictation taps the user on start and stop.
-        do {
-            orcaAudioLogLine("setAllowHapticsAndSystemSoundsDuringRecording true")
-            try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
-        } catch {
-            print("Could not allow haptics during recording: \(error.localizedDescription)")
+        if !session.allowHapticsAndSystemSoundsDuringRecording {
+            do {
+                orcaAudioLogLine("-> setAllowHapticsAndSystemSoundsDuringRecording true")
+                try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+            } catch {
+                orcaAudioLogLine("<- setAllowHapticsAndSystemSoundsDuringRecording failed: \(error.localizedDescription)")
+            }
         }
 
         // Still inactive here, so this only seeds the activation below; it is never a renegotiation on a live link.
-        do {
-            orcaAudioLogLine("setPreferredSampleRate \(voiceIOFormat.sampleRate)")
-            try session.setPreferredSampleRate(voiceIOFormat.sampleRate)
-        } catch {
-            print("Could not set the preferred sample rate: \(error.localizedDescription)")
+        if session.preferredSampleRate != voiceIOFormat.sampleRate {
+            do {
+                orcaAudioLogLine("-> setPreferredSampleRate \(voiceIOFormat.sampleRate) (was \(session.preferredSampleRate))")
+                try session.setPreferredSampleRate(voiceIOFormat.sampleRate)
+            } catch {
+                orcaAudioLogLine("<- setPreferredSampleRate failed: \(error.localizedDescription)")
+            }
         }
     }
 
@@ -158,21 +225,26 @@ class AudioEngine {
         // A dictation that follows a recent one reuses the still-active session instead of waiting for it to drop.
         AudioEngine.pendingDeactivation?.cancel()
         AudioEngine.pendingDeactivation = nil
+        routeChangesSinceActivate = 0
         do {
-            orcaAudioLogLine("setActive true (activate)")
+            orcaAudioLogLine("-> setActive true (activate) \(orcaAudioRouteSummary())")
             try AVAudioSession.sharedInstance().setActive(true)
             sessionActive = true
+            orcaAudioLogLine("<- setActive true ok \(orcaAudioRouteSummary())")
         } catch {
-            orcaAudioLogLine("setActive true failed: \(error)")
+            orcaAudioLogLine("<- setActive true failed: \(error)")
         }
     }
 
     func setup() throws {
         let input = avAudioEngine.inputNode
         // Throw rather than return: an engine with no mic tap would report recording and capture nothing.
-        // Still before activation: enabling voice processing on a live session renegotiates the route.
-        orcaAudioLogLine("setVoiceProcessingEnabled true (session active=\(sessionActive))")
-        try input.setVoiceProcessingEnabled(true)
+        // After activation, on the settled route, so the voice I/O is built for the formats it will run with.
+        if !input.isVoiceProcessingEnabled {
+            orcaAudioLogLine("-> setVoiceProcessingEnabled true (session active=\(sessionActive)) \(orcaAudioRouteSummary())")
+            try input.setVoiceProcessingEnabled(true)
+            orcaAudioLogLine("<- setVoiceProcessingEnabled ok in-fmt=\(input.inputFormat(forBus: 0)) out-fmt=\(avAudioEngine.outputNode.outputFormat(forBus: 0)) \(orcaAudioRouteSummary())")
+        }
 
         avAudioEngine.inputNode.isVoiceProcessingInputMuted = !isRecording
 
@@ -188,8 +260,7 @@ class AudioEngine {
             }
         }
 
-        // No prepare() here: it initialises the voice-processing I/O unit, which can claim the Bluetooth route
-        // before the explicit activation. start() prepares as part of the one activation sequence.
+        // No separate prepare(): start() prepares as part of the one start.
     }
 
     private static func makeCueBuffer(format: AVAudioFormat, frequency: Double, seconds: Double, gain: Float) -> AVAudioPCMBuffer? {
@@ -240,11 +311,26 @@ class AudioEngine {
 
     func start() {
         guard !isTornDown else { return }
+        startEngine(reason: "init")
+    }
+
+    // The only place the engine starts. A start also supersedes a queued configuration-change restart.
+    @discardableResult
+    private func startEngine(reason: String) -> Bool {
+        pendingEngineRestart?.cancel()
+        pendingEngineRestart = nil
+        if avAudioEngine.isRunning {
+            orcaAudioLogLine("engine start skipped (already running, \(reason))")
+            return true
+        }
         do {
-            orcaAudioLogLine("engine start")
+            orcaAudioLogLine("-> engine start (\(reason)) \(orcaAudioRouteSummary())")
             try avAudioEngine.start()
+            orcaAudioLogLine("<- engine start ok \(orcaAudioRouteSummary())")
+            return true
         } catch {
-            orcaAudioLogLine("engine start failed: \(error)")
+            orcaAudioLogLine("<- engine start failed (\(reason)): \(error)")
+            return false
         }
     }
 
@@ -265,13 +351,18 @@ class AudioEngine {
                 // stopped engine does not mean an inactive session: the engine's own start follows an async route
                 // change, and a second setActive(true) on top of it is one more call-mode negotiation.
                 if !sessionActive {
-                    orcaAudioLogLine("setActive true (re-activate, session was lost)")
+                    routeChangesSinceActivate = 0
+                    orcaAudioLogLine("-> setActive true (re-activate, session was lost) \(orcaAudioRouteSummary())")
                     try AVAudioSession.sharedInstance().setActive(true)
                     sessionActive = true
+                    orcaAudioLogLine("<- setActive true ok \(orcaAudioRouteSummary())")
                 }
                 if !avAudioEngine.isRunning {
-                    orcaAudioLogLine("engine start (toggleRecording)")
+                    pendingEngineRestart?.cancel()
+                    pendingEngineRestart = nil
+                    orcaAudioLogLine("-> engine start (toggleRecording) \(orcaAudioRouteSummary())")
                     try avAudioEngine.start()
+                    orcaAudioLogLine("<- engine start ok")
                 }
             } catch {
                 isRecording = false
@@ -314,10 +405,11 @@ class AudioEngine {
         AudioEngine.pendingDeactivation = nil
         sessionActive = false
         do {
-            orcaAudioLogLine("setActive false notifyOthersOnDeactivation (release)")
+            orcaAudioLogLine("-> setActive false notifyOthersOnDeactivation (release) \(orcaAudioRouteSummary())")
             try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            orcaAudioLogLine("<- setActive false ok")
         } catch {
-            orcaAudioLogLine("setActive false failed: \(error)")
+            orcaAudioLogLine("<- setActive false failed: \(error)")
         }
     }
 
@@ -328,10 +420,11 @@ class AudioEngine {
         let work = DispatchWorkItem {
             AudioEngine.pendingDeactivation = nil
             do {
-                orcaAudioLogLine("setActive false notifyOthersOnDeactivation (linger release)")
+                orcaAudioLogLine("-> setActive false notifyOthersOnDeactivation (linger release)")
                 try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                orcaAudioLogLine("<- setActive false ok")
             } catch {
-                orcaAudioLogLine("setActive false failed: \(error)")
+                orcaAudioLogLine("<- setActive false failed: \(error)")
             }
         }
         AudioEngine.pendingDeactivation = work
@@ -343,7 +436,7 @@ class AudioEngine {
         isTornDown = true
         pendingEngineRestart?.cancel()
         pendingEngineRestart = nil
-        orcaAudioLogLine("tearDown")
+        orcaAudioLogLine("tearDown (engine stop, then release) \(orcaAudioRouteSummary())")
         // Stop I/O first; deactivating a session with running I/O returns a busy error. Drop the input tap and give
         // the session back right away (notifyOthersOnDeactivation): a lingering session keeps a Bluetooth car in
         // call mode and other apps' music stays stopped.
@@ -352,22 +445,26 @@ class AudioEngine {
         stopRecording()
     }
 
-    // The engine posts this after our own activation/start (the route moved to HFP) and when the route changes under
-    // us. It never touches the session: a running engine needs nothing, and a stopped one is restarted once after the
-    // route has settled, so our own change cannot loop into another rebuild.
+    // The engine posts this when the hardware format under it changes. With the graph built after activation our own
+    // start should not cause one; when it does (or the route really moves), it never touches the session: a running
+    // engine needs nothing, and a stopped one is restarted once the burst is over (trailing debounce, every change
+    // pushes the restart out), so a few changes in a row cost one restart instead of one per change.
     private func handleEngineConfigurationChange() {
-        orcaAudioLogLine("engine configuration change running=\(avAudioEngine.isRunning) torn-down=\(isTornDown)")
-        guard !isTornDown, !avAudioEngine.isRunning, pendingEngineRestart == nil else { return }
+        orcaAudioLogLine("engine configuration change running=\(avAudioEngine.isRunning) torn-down=\(isTornDown) restart-pending=\(pendingEngineRestart != nil) \(orcaAudioRouteSummary())")
+        guard !isTornDown, !avAudioEngine.isRunning else { return }
+        pendingEngineRestart?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
             self.pendingEngineRestart = nil
             if !self.isTornDown && !self.avAudioEngine.isRunning {
-                self.start()
+                self.startEngine(reason: "configuration change")
             }
         }
         pendingEngineRestart = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + AudioEngine.configChangeSettleSeconds, execute: work)
     }
+
+    private static let configChangeSettleSeconds: TimeInterval = 0.4
 
     private func handleAudioSessionInterruption(_ notification: Notification) {
         guard !isTornDown else { return }
@@ -405,20 +502,21 @@ class AudioEngine {
 
     private func handleMediaServicesWereReset() {
         guard !isTornDown else { return }
-        orcaAudioLogLine("media services were reset")
+        orcaAudioLogLine("media services were reset (engine stop, rebuild)")
         sessionActive = false
         self.avAudioEngine.stop()
-        // A media-services reset drops the category too, so rebuild in the same inactive-then-activate order.
+        // A media-services reset drops the category too, so rebuild in the same configure, activate, build order.
         self.configureAudioSession()
+        self.activateAudioSession()
+        self.waitForBluetoothRouteToSettle()
         do {
             try self.setup()
         } catch {
-            print("Could not rebuild the audio engine: \(error)")
+            orcaAudioLogLine("could not rebuild the audio engine: \(error)")
             tearDown()
             onAudioInterruptionCallback?("blocked")
             return
         }
-        self.activateAudioSession()
         self.start()
     }
 
