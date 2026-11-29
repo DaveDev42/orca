@@ -2,6 +2,7 @@ import type {
   RelayDeviceBinding,
   RelayRevokeOutboxItem
 } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
+import type { MobilePushGatewayId } from '../../../../shared/notifications/mobile-push-contract'
 import type { DeviceEntry, DeviceOrcaAccount, PairedDeviceTypist } from './pairing/device-entry'
 import type { DeviceSelfRpcContext } from '../core'
 import { pairedDeviceTypistOf } from './pairing/paired-device-typist'
@@ -64,7 +65,11 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
         if (device.relayBinding && !this.queueRelayDeviceRevoke(device.relayBinding)) {
           return false
         }
-        this.queuePushUnregister(deviceId, device.pushRegistration?.registrationId)
+        this.queuePushUnregister(
+          deviceId,
+          device.pushRegistration?.registrationId,
+          device.pushRegistration?.gateway
+        )
       }
       registry.removeDevice(deviceId)
       if (device.scope === 'mobile') {
@@ -164,12 +169,20 @@ export class RuntimeRpcMobileDevices extends RuntimeRpcRequestAdmission {
   }
 
   /** Best-effort: a failed enqueue must never block the revoke the user asked for. */
-  protected queuePushUnregister(deviceId: string, registrationId: string | undefined): void {
+  protected queuePushUnregister(
+    deviceId: string,
+    registrationId: string | undefined,
+    gateway?: MobilePushGatewayId
+  ): void {
     if (!registrationId) {
       return
     }
     try {
-      this.pushUnregisterOutbox.enqueue({ registrationId, deviceId })
+      this.pushUnregisterOutbox.enqueue({
+        registrationId,
+        deviceId,
+        ...(gateway ? { gateway } : {})
+      })
       this.onPushUnregisterQueued?.()
     } catch (error) {
       console.error('[runtime] Failed to persist a push token cleanup:', error)

@@ -23,6 +23,19 @@ export type MobilePushFilter = {
 
 export const MOBILE_PUSH_TOKEN_DIGEST_MAX_CHARS = 128
 
+/**
+ * Which gateway holds a registration. Absent means the default (official) gateway, so rows
+ * written before dual-gateway routing keep working.
+ */
+export const MOBILE_PUSH_GATEWAY_IDS = ['self-hosted'] as const
+export type MobilePushGatewayId = (typeof MOBILE_PUSH_GATEWAY_IDS)[number]
+
+export const MOBILE_PUSH_APP_ID_MAX_CHARS = 128
+
+export function parseMobilePushGatewayId(value: unknown): MobilePushGatewayId | undefined {
+  return MOBILE_PUSH_GATEWAY_IDS.find((id) => id === value)
+}
+
 /** Persisted on the paired DeviceEntry so a host restart can push without the phone re-registering. */
 export type MobilePushRegistration = {
   registrationId: string
@@ -30,6 +43,8 @@ export type MobilePushRegistration = {
   expiresAt: number
   /** Same phone token, same digest on every host, so a mirroring host can tell which phones the owning host pushes. */
   tokenDigest?: string
+  /** Gateway that issued registrationId; absent means the default gateway. */
+  gateway?: MobilePushGatewayId
 }
 
 export type MobilePushRegisterInput = {
@@ -37,6 +52,8 @@ export type MobilePushRegisterInput = {
   platform: MobilePushPlatform
   token: string
   apnsEnvironment?: MobilePushApnsEnvironment
+  /** Bundle id of the registering phone app; picks the gateway whose APNs key can reach it. Old builds omit it. */
+  appId?: string
   filter: MobilePushFilter
 }
 
@@ -103,6 +120,9 @@ export function parseMobilePushRegistration(value: unknown): MobilePushRegistrat
     registration.tokenDigest.length > 0 &&
     registration.tokenDigest.length <= MOBILE_PUSH_TOKEN_DIGEST_MAX_CHARS
       ? { tokenDigest: registration.tokenDigest }
+      : {}),
+    ...(parseMobilePushGatewayId(registration.gateway)
+      ? { gateway: parseMobilePushGatewayId(registration.gateway) }
       : {})
   }
 }

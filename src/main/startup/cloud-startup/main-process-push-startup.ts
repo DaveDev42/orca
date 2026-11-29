@@ -1,4 +1,5 @@
-import { getOrcaPushGatewayUrl } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
+import { isPackagedOrcaBuild } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
+import { resolvePushGatewayRouting } from '../../runtime/push/push-gateway-origin'
 import { DesktopPushService } from '../../runtime/push/desktop-push-service'
 import { executionHostPushCoverage } from '../../notifications/execution-host-push-coverage'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
@@ -13,10 +14,17 @@ export function startDesktopPushService(runtimeRpc: OrcaRuntimeRpcServer): void 
     return
   }
   try {
+    const routing = resolvePushGatewayRouting(process.env, isPackagedOrcaBuild())
     const pushService = DesktopPushService.create({
       runtime,
       runtimeRpc,
-      gatewayUrl: getOrcaPushGatewayUrl(),
+      gatewayUrl: routing.officialOrigin,
+      selfHosted: routing.selfHosted
+        ? {
+            gatewayUrl: routing.selfHosted.origin,
+            appIds: routing.selfHosted.appIds
+          }
+        : null,
       coverage: executionHostPushCoverage
     })
     pushService?.start()
