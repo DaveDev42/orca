@@ -63,6 +63,7 @@ import {
   WorkerApprovalsUnsubscribeParams
 } from '../orchestration/orchestration-crew'
 import { PeerRunCancelParams } from '../orchestration/remote-owned-wire'
+import { AppendMobileAudioTraceParamsSchema } from '../remote-runtime/diagnostics/mobile-audio-trace-contract'
 import {
   OrcadDeclareClientParamsSchema,
   OrcadPeerDesktopsParamsSchema
@@ -1614,6 +1615,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.fileRead': DesktopBrowserBridgeFileReadParams,
   'desktopBrowserBridge.result': DesktopBrowserBridgeResultParams,
   'desktopBrowserBridge.resultChunk': DesktopBrowserBridgeResultChunkParams,
+  'diagnostics.appendMobileAudioTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.memory': null,
   'emulator.attach': AttachParamsOfEmulatorParams,
   'emulator.availability': EmulatorAvailabilityParams,

@@ -1,7 +1,9 @@
 import {
   addExpoTwoWayAudioEventListener,
   audioLog,
+  getAudioTrace,
   initialize,
+  markAudioState,
   requestMicrophonePermissionsAsync,
   speechFeed,
   tearDown,
@@ -12,7 +14,8 @@ import { AppState } from 'react-native'
 import { BRIDGE_AUDIO_INTERRUPTIONS } from '../../mobile-web-shell/bridge/native-capabilities/bridge-audio-verbs'
 import { createMicrophoneScreenLock } from './microphone-screen-lock'
 import type { NativeAudioEngine } from './native-audio'
-import { createWarmAudioSession } from './warm-audio-session'
+import { audioTraceHub, installAudioTraceSource } from './audio-trace-hub'
+import { createWarmAudioSession, type WarmAudioCheckpoint } from './warm-audio-session'
 
 // Isolate device imports so tests can inject engines without loading a device-only JSI binding.
 
@@ -27,12 +30,24 @@ export const nativeMicrophoneScreenLock = createMicrophoneScreenLock(
   MICROPHONE_SCREEN_LOCK_TAG
 )
 
+// The native trace ring is what gets shipped to the connected desktop; JavaScript only keeps a cursor per host.
+installAudioTraceSource({ read: getAudioTrace, mark: markAudioState })
+
+// How long after a checkpoint the trace goes out: long enough for the lines the checkpoint itself provokes (the stop
+// cue, the route settling, the session release) to land in the ring first.
+const AUDIO_TRACE_FLUSH_DELAY_MS: Record<WarmAudioCheckpoint, number> = {
+  'dictation-stop': 1_500,
+  'start-failed': 1_500,
+  released: 2_500
+}
+
 // One warm engine for the page bridge and the native dictation host; it only comes up when a dictation opens it.
 export const nativeWarmAudioSession = createWarmAudioSession({
   initialize,
   toggleRecording,
   tearDown,
   log: audioLog,
+  checkpoint: (kind) => audioTraceHub.request(kind, AUDIO_TRACE_FLUSH_DELAY_MS[kind]),
   onBackground: (handler) => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {

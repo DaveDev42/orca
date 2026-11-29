@@ -20,7 +20,11 @@ export type WarmAudioSessionDeps = {
   readonly graceMs?: number
   // Best-effort device log line; the native seam writes it to os_log, tests and web leave it out.
   readonly log?: (message: string) => void
+  // A moment worth shipping the audio trace after: the dictation stopped, the engine was released, a start failed.
+  readonly checkpoint?: (kind: WarmAudioCheckpoint) => void
 }
+
+export type WarmAudioCheckpoint = 'dictation-stop' | 'released' | 'start-failed'
 
 export type WarmAudioSession = {
   /** Brings the engine up (or reuses the warm one). False when the device refused. */
@@ -62,6 +66,14 @@ export function createWarmAudioSession(deps: WarmAudioSessionDeps): WarmAudioSes
     }
   }
 
+  function checkpoint(kind: WarmAudioCheckpoint): void {
+    try {
+      deps.checkpoint?.(kind)
+    } catch {
+      // Shipping the trace is best effort.
+    }
+  }
+
   function cancelTimer(): void {
     if (graceTimer !== null) {
       deps.clearTimer(graceTimer)
@@ -80,6 +92,7 @@ export function createWarmAudioSession(deps: WarmAudioSessionDeps): WarmAudioSes
     } catch (error) {
       console.error('Failed to tear down the audio session', error)
     }
+    checkpoint('released')
   }
 
   function release(reason?: WarmAudioReason): void {
@@ -131,6 +144,7 @@ export function createWarmAudioSession(deps: WarmAudioSessionDeps): WarmAudioSes
     }
     if (!initialized) {
       note('open-refused', reason)
+      checkpoint('start-failed')
       return false
     }
     warm = true
@@ -167,6 +181,7 @@ export function createWarmAudioSession(deps: WarmAudioSessionDeps): WarmAudioSes
         starting = false
         note('begin-refused', reason)
         armTimer('grace')
+        checkpoint('start-failed')
       }
     }
     return started
@@ -191,6 +206,7 @@ export function createWarmAudioSession(deps: WarmAudioSessionDeps): WarmAudioSes
       console.error('Failed to mute the microphone', error)
     }
     armTimer('grace')
+    checkpoint('dictation-stop')
   }
 
   return {
