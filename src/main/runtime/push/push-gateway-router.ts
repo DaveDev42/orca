@@ -27,11 +27,9 @@ export type PushGatewayPort = {
   }): Promise<PushGatewayResult<{ results: readonly PushSendResult[] }>>
 }
 
-type GatewayClient = Pick<PushGatewayClient, 'registerDevice' | 'deleteDevice' | 'send'>
-
 export type PushGatewayRouterOptions = {
-  official: PushGatewayClient
-  selfHosted: GatewayClient
+  official: PushGatewayPort
+  selfHosted: PushGatewayPort
   /** Bundle ids the self-hosted gateway can reach. */
   selfHostedAppIds: ReadonlySet<string>
   /** Gateway that holds a registration; undefined means the default gateway. */
@@ -45,7 +43,9 @@ export class PushGatewayRouter implements PushGatewayPort {
     return this.options.official.currentClockSkewMs()
   }
 
-  async registerDevice(input: Parameters<PushGatewayPort['registerDevice']>[0]) {
+  async registerDevice(
+    input: Parameters<PushGatewayPort['registerDevice']>[0]
+  ): ReturnType<PushGatewayPort['registerDevice']> {
     const { appId, ...gatewayInput } = input
     const selfHosted = appId !== undefined && this.options.selfHostedAppIds.has(appId)
     const result = await (
@@ -65,7 +65,7 @@ export class PushGatewayRouter implements PushGatewayPort {
     ).deleteDevice(registrationId)
   }
 
-  async send(input: Parameters<PushGatewayPort['send']>[0]) {
+  async send(input: Parameters<PushGatewayPort['send']>[0]): ReturnType<PushGatewayPort['send']> {
     const official: string[] = []
     const selfHosted: string[] = []
     for (const registrationId of input.registrationIds) {
@@ -96,9 +96,10 @@ export class PushGatewayRouter implements PushGatewayPort {
         results: ok.flatMap((result) => result.results)
       }
     }
-    if (ok.length === 0) {
+    const failure = settled.find((result) => !result.ok)
+    if (failure && ok.length === 0) {
       // Every gateway failed: surface one failure so the dispatcher's transport retry still applies.
-      return settled.find((result) => !result.ok) as Exclude<(typeof settled)[number], { ok: true }>
+      return failure
     }
     // One gateway answered and one did not; report the silent one's phones as errors, never as dead.
     const results = settled.flatMap((result, index) =>

@@ -7,25 +7,27 @@ import {
   type MobilePushRegistration
 } from '../../../shared/notifications/mobile-push-contract'
 import { DesktopPushService } from './desktop-push-service'
-import { PushGatewayRouter } from './push-gateway-router'
+import { PushGatewayRouter, type PushGatewayPort } from './push-gateway-router'
 import { PushUnregisterOutbox } from './push-unregister-outbox'
-import type { PushGatewayClient } from './push-gateway-client'
 
 const FILTER = { onlyWhenDesktopAway: false }
 const DAVE_APP = 'com.davedev42.orca.mobile'
 
 function fakeClient(name: string) {
   return {
-    registerDevice: vi.fn(async () => ({ ok: true as const, registrationId: `${name}-reg` })),
-    deleteDevice: vi.fn(async () => true),
-    send: vi.fn(async (input: { registrationIds: readonly string[] }) => ({
-      ok: true as const,
+    registerDevice: vi.fn<PushGatewayPort['registerDevice']>(async () => ({
+      ok: true,
+      registrationId: `${name}-reg`
+    })),
+    deleteDevice: vi.fn<PushGatewayPort['deleteDevice']>(async () => true),
+    send: vi.fn<PushGatewayPort['send']>(async (input) => ({
+      ok: true,
       results: input.registrationIds.map((registrationId) => ({
         registrationId,
-        status: 'queued' as const
+        status: 'queued'
       }))
     })),
-    currentClockSkewMs: vi.fn(async () => null)
+    currentClockSkewMs: vi.fn<PushGatewayPort['currentClockSkewMs']>(async () => null)
   }
 }
 
@@ -57,8 +59,8 @@ function setup() {
   const official = fakeClient('official')
   const selfHosted = fakeClient('self')
   const router = new PushGatewayRouter({
-    official: official as unknown as PushGatewayClient,
-    selfHosted: selfHosted as unknown as PushGatewayClient,
+    official: official,
+    selfHosted: selfHosted,
     selfHostedAppIds: new Set([DAVE_APP]),
     gatewayOf: (registrationId) =>
       [...devices.values()].find((d) => d.pushRegistration?.registrationId === registrationId)
@@ -72,7 +74,9 @@ function setup() {
     setOnPushUnregisterQueued: vi.fn()
   }
   const service = DesktopPushService.create({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the service touches only the faked members.
     runtime: runtime as never,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the service touches only the faked members.
     runtimeRpc: runtimeRpc as never,
     gatewayUrl: 'https://push.onorca.dev',
     client: router

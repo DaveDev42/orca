@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MobilePushGatewayId } from '../../../shared/notifications/mobile-push-contract'
-import type { PushGatewayClient, PushSendNotification } from './push-gateway-client'
-import { PushGatewayRouter } from './push-gateway-router'
+import type { PushSendNotification } from './push-gateway-client'
+import { PushGatewayRouter, type PushGatewayPort } from './push-gateway-router'
 
 const NOTIFICATION: PushSendNotification = {
   notificationSeq: 1,
@@ -14,16 +14,19 @@ const NOTIFICATION: PushSendNotification = {
 
 function fakeClient(name: string) {
   return {
-    registerDevice: vi.fn(async () => ({ ok: true as const, registrationId: `${name}-reg` })),
-    deleteDevice: vi.fn(async () => true),
-    send: vi.fn(async (input: { registrationIds: readonly string[] }) => ({
-      ok: true as const,
+    registerDevice: vi.fn<PushGatewayPort['registerDevice']>(async () => ({
+      ok: true,
+      registrationId: `${name}-reg`
+    })),
+    deleteDevice: vi.fn<PushGatewayPort['deleteDevice']>(async () => true),
+    send: vi.fn<PushGatewayPort['send']>(async (input) => ({
+      ok: true,
       results: input.registrationIds.map((registrationId) => ({
         registrationId,
-        status: 'queued' as const
+        status: 'queued'
       }))
     })),
-    currentClockSkewMs: vi.fn(async () => null)
+    currentClockSkewMs: vi.fn<PushGatewayPort['currentClockSkewMs']>(async () => null)
   }
 }
 
@@ -34,8 +37,8 @@ function setup(
   const official = fakeClient('official')
   const selfHosted = fakeClient('self')
   const router = new PushGatewayRouter({
-    official: official as unknown as PushGatewayClient,
-    selfHosted: selfHosted as unknown as PushGatewayClient,
+    official: official,
+    selfHosted: selfHosted,
     selfHostedAppIds: new Set(['com.davedev42.orca.mobile']),
     gatewayOf
   })
@@ -73,7 +76,7 @@ describe('PushGatewayRouter registration', () => {
 
   it('does not fall back to the official gateway when the self-hosted one is down', async () => {
     const { official, selfHosted, router } = setup()
-    selfHosted.registerDevice.mockResolvedValueOnce({ ok: false, reason: 'unreachable' } as never)
+    selfHosted.registerDevice.mockResolvedValueOnce({ ok: false, reason: 'unreachable' })
     const result = await router.registerDevice({ ...DEVICE, appId: 'com.davedev42.orca.mobile' })
     expect(result).toEqual({ ok: false, reason: 'unreachable' })
     expect(official.registerDevice).not.toHaveBeenCalled()
@@ -126,7 +129,7 @@ describe('PushGatewayRouter send', () => {
 
   it('keeps official delivery working when the self-hosted gateway is unreachable', async () => {
     const { selfHosted, router } = setup()
-    selfHosted.send.mockResolvedValueOnce({ ok: false, reason: 'unreachable' } as never)
+    selfHosted.send.mockResolvedValueOnce({ ok: false, reason: 'unreachable' })
     const result = await router.send({
       registrationIds: ['o1', 'self-1'],
       notification: NOTIFICATION
@@ -154,8 +157,8 @@ describe('PushGatewayRouter send', () => {
 
   it('reports one failure when every gateway fails so the dispatcher can retry', async () => {
     const { official, selfHosted, router } = setup()
-    official.send.mockResolvedValueOnce({ ok: false, reason: 'unreachable' } as never)
-    selfHosted.send.mockResolvedValueOnce({ ok: false, reason: 'unreachable' } as never)
+    official.send.mockResolvedValueOnce({ ok: false, reason: 'unreachable' })
+    selfHosted.send.mockResolvedValueOnce({ ok: false, reason: 'unreachable' })
     const result = await router.send({
       registrationIds: ['o1', 'self-1'],
       notification: NOTIFICATION
