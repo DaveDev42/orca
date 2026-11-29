@@ -4,6 +4,7 @@ import type {
 } from '../../../../src/shared/notifications/mobile-push-contract'
 import type { UnvalidatedRpcRequestPort } from '../../transport/rpc/unvalidated-rpc-request-port'
 import type { MobilePushToken } from './push-token'
+import { mobilePushAppId } from './mobile-push-app-id'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 import {
@@ -46,14 +47,32 @@ export async function sendRegister(
     ...(token.apnsEnvironment ? { apnsEnvironment: token.apnsEnvironment } : {}),
     filter
   }
+  const appId = mobilePushAppId()
+  if (appId) {
+    // A host that predates the appId field refuses the whole request, so fall back to the old shape.
+    const outcome = await requestRegister(client, { ...params, appId })
+    if (outcome !== 'refused') {
+      return outcome === 'registered'
+    }
+  }
+  return (await requestRegister(client, params)) === 'registered'
+}
+
+async function requestRegister(
+  client: UnvalidatedRpcRequestPort,
+  params: Omit<MobilePushRegisterInput, 'deviceId'>
+): Promise<'registered' | 'declined' | 'refused'> {
   const reply = await pushRouteRegister
-    .request(client, params, { timeoutMs: REQUEST_TIMEOUT_MS, failWhenDisconnected: true })
+    .request(client, params, {
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      failWhenDisconnected: true
+    })
     .catch(() => null)
   const registration = reply && pushRouteRegister.interpret(reply)
   if (!registration?.accepted) {
-    return false
+    return 'refused'
   }
-  return registration.value?.registered === true
+  return registration.value?.registered === true ? 'registered' : 'declined'
 }
 
 export async function sendUnregister(

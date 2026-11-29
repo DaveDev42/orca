@@ -1,6 +1,6 @@
 // Keeps the gateway's copy of this host's unread count current; the gateway sums every host's count into the phone's icon badge.
 import { randomUUID } from 'node:crypto'
-import type { PushGatewayClient } from './push-gateway-client'
+import type { PushGatewayPort } from './push-gateway-router'
 import {
   dropDeadPushRegistrations,
   MAX_REGISTRATIONS_PER_SEND,
@@ -15,7 +15,7 @@ const BADGE_RETRY_MAX_MS = 10 * 60_000
 const BADGE_REFUSED_PAUSE_MS = 60 * 60_000
 
 type PushBadgeSyncOptions = {
-  client: Pick<PushGatewayClient, 'send'>
+  client: Pick<PushGatewayPort, 'send'>
   registry: PushDispatcherRegistry
   runtime: {
     countUnreadWorkspaces: () => number
@@ -38,7 +38,7 @@ export class PushBadgeSync {
   private pausedUntil = 0
   private stopped = true
   private unsubscribe: (() => void) | null = null
-  private readonly client: Pick<PushGatewayClient, 'send'>
+  private readonly client: Pick<PushGatewayPort, 'send'>
   private readonly registry: PushDispatcherRegistry
   private readonly runtime: PushBadgeSyncOptions['runtime']
 

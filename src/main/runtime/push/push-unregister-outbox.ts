@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  parseMobilePushGatewayId,
+  type MobilePushGatewayId
+} from '../../../shared/notifications/mobile-push-contract'
+import {
   hardenExistingSecureFile,
   isUnreadableError,
   writeSecureJsonFile
@@ -12,6 +16,8 @@ export type PushUnregisterOutboxItem = {
   reqId: string
   registrationId: string
   deviceId: string
+  /** Gateway that issued registrationId; absent means the default gateway. */
+  gateway?: MobilePushGatewayId
 }
 
 const OUTBOX_FILENAME = 'mobile-push-unregister-outbox.json'
@@ -39,7 +45,11 @@ export class PushUnregisterOutbox {
     this.items = this.load()
   }
 
-  enqueue(entry: { registrationId: string; deviceId: string }): PushUnregisterOutboxItem {
+  enqueue(entry: {
+    registrationId: string
+    deviceId: string
+    gateway?: MobilePushGatewayId
+  }): PushUnregisterOutboxItem {
     const existing = this.items.find((item) => item.registrationId === entry.registrationId)
     if (existing) {
       return existing
@@ -75,7 +85,13 @@ export class PushUnregisterOutbox {
     try {
       hardenExistingSecureFile(this.path)
       const parsed: unknown = JSON.parse(readFileSync(this.path, 'utf-8'))
-      return Array.isArray(parsed) ? parsed.filter(isItem) : []
+      return Array.isArray(parsed)
+        ? parsed.filter(isItem).map((item) => {
+            const { gateway: raw, ...rest } = item
+            const gateway = parseMobilePushGatewayId(raw)
+            return gateway ? { ...rest, gateway } : rest
+          })
+        : []
     } catch (error) {
       this.outboxUnreadable = isUnreadableError(error)
       return []
