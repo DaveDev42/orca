@@ -91,3 +91,30 @@ describe('PushUnregisterOutbox', () => {
     expect(new PushUnregisterOutbox(dir).pending()).toEqual([])
   })
 })
+
+describe('PushUnregisterOutbox gateway marker', () => {
+  it('keeps the gateway across a restart and reads old rows as the default gateway', () => {
+    const dir = userDataDir()
+    const outbox = new PushUnregisterOutbox(dir)
+    const ours = outbox.enqueue({
+      registrationId: 'reg-ours',
+      deviceId: 'd1',
+      gateway: 'self-hosted'
+    })
+    const plain = outbox.enqueue({ registrationId: 'reg-plain', deviceId: 'd2' })
+    const path = join(dir, OUTBOX_FILENAME)
+    const stored = JSON.parse(readFileSync(path, 'utf-8'))
+    writeFileSync(
+      path,
+      JSON.stringify([
+        ...stored,
+        { reqId: 'x', registrationId: 'reg-bad', deviceId: 'd3', gateway: 'nope' }
+      ])
+    )
+
+    const pending = new PushUnregisterOutbox(dir).pending()
+    expect(pending[0]).toEqual(ours)
+    expect(pending[1]).toEqual(plain)
+    expect(pending[2]?.gateway).toBeUndefined()
+  })
+})
