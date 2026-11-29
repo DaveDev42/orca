@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import {
   MOBILE_PUSH_APNS_ENVIRONMENTS,
+  MOBILE_PUSH_APP_ID_MAX_CHARS,
   MOBILE_PUSH_PLATFORMS,
   MOBILE_PUSH_TOKEN_DIGEST_MAX_CHARS
 } from '../../notifications/mobile-push-contract'
@@ -50,6 +51,8 @@ export const NotificationRegisterPushParams = lazyZodSchema(() =>
       platform: z.enum(MOBILE_PUSH_PLATFORMS),
       token: z.string().min(1).max(4096),
       apnsEnvironment: z.enum(MOBILE_PUSH_APNS_ENVIRONMENTS).optional(),
+      // Lets a host with a second push gateway route this phone's token to the gateway that can reach its app.
+      appId: z.string().min(1).max(MOBILE_PUSH_APP_ID_MAX_CHARS).optional(),
       filter: NotificationPushFilterParams
     })
     // Device identity is handler-owned; reject caller-supplied deviceId instead of silently dropping it.

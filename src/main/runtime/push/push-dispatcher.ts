@@ -11,7 +11,8 @@ import {
   pushBurstSubject,
   type ExecutionHostPushCoverage
 } from './push-burst-slots'
-import type { PushGatewayClient, PushSendNotification } from './push-gateway-client'
+import type { PushSendNotification } from './push-gateway-client'
+import type { PushGatewayPort } from './push-gateway-router'
 import { PushOutcomeCounters } from './push-outcome-counters'
 import {
   NOTIFICATION_PUSH_COVERAGE_MAX_DIGESTS,
@@ -24,12 +25,15 @@ const PUSH_RETRY_DELAY_MS = 2_000
 export const MAX_REGISTRATIONS_PER_SEND = 20
 
 export type PushDispatcherRegistry = {
-  listDevices(): readonly { deviceId: string; pushRegistration?: MobilePushRegistration }[]
+  listDevices(): readonly {
+    deviceId: string
+    pushRegistration?: MobilePushRegistration
+  }[]
   setPushRegistration(deviceId: string, registration: MobilePushRegistration | null): boolean
 }
 
 type PushDispatcherOptions = {
-  client: Pick<PushGatewayClient, 'send'>
+  client: Pick<PushGatewayPort, 'send'>
   registry: PushDispatcherRegistry
   deliveryMode?: MobilePushDeliveryMode
   /** Test seam: lets a suite drive the single retry without real time. */
@@ -53,7 +57,7 @@ export class PushDispatcher {
   private readonly slots = new PushBurstSlots()
   private readonly outcomes = new PushOutcomeCounters()
   private stopped = false
-  private readonly client: Pick<PushGatewayClient, 'send'>
+  private readonly client: Pick<PushGatewayPort, 'send'>
   private readonly registry: PushDispatcherRegistry
   private readonly deliveryMode: MobilePushDeliveryMode
   private readonly scheduleRetry: (run: () => void, delayMs: number) => void
@@ -301,7 +305,10 @@ export function livePushTargets(
 /** Forgets registrations the gateway reports dead, unless the device re-registered since. */
 export function dropDeadPushRegistrations(
   registry: PushDispatcherRegistry,
-  targets: readonly { deviceId: string; registration: MobilePushRegistration }[],
+  targets: readonly {
+    deviceId: string
+    registration: MobilePushRegistration
+  }[],
   results: readonly { registrationId: string; status: string }[]
 ): void {
   for (const result of results) {
