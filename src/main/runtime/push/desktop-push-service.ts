@@ -12,27 +12,27 @@ import type { OrcaRuntimeRpcServer } from '../rpc/server/runtime-rpc'
 import { PushDispatcher, type PushCoverageRequest } from './push-dispatcher'
 import { PushBadgeSync } from './push-badge-sync'
 import type { ExecutionHostPushCoverage } from './push-burst-slots'
-import { mobilePushTokenDigest } from './push-token-digest'
+import { storeMobilePushRegistration } from './push-registration-store'
 import { pushTestResult, unregisteredTestResult } from './push-test-result'
-import { PushGatewayClient } from './push-gateway-client'
+import { createPushGateway, type PushGatewayPort } from './push-gateway-router'
 import { PushRegisterThrottle } from './push-register-throttle'
 import {
   readMobilePushDeliveryMode,
   type MobilePushDeliveryMode
 } from './mobile-push-delivery-policy'
-import type { PushUnregisterOutbox } from './push-unregister-outbox'
+import type { PushUnregisterOutbox, PushUnregisterOutboxItem } from './push-unregister-outbox'
 
 const OUTBOX_RETRY_BASE_MS = 30_000
 const OUTBOX_RETRY_MAX_MS = 10 * 60_000
-
-type RegisterStorageFailure = 'not_mobile' | 'registration_storage_failed'
 
 type DesktopPushServiceOptions = {
   runtime: OrcaRuntimeService
   runtimeRpc: OrcaRuntimeRpcServer
   gatewayUrl: string
-  /** Inject a gateway client for tests. */
-  client?: PushGatewayClient
+  /** Second gateway for the listed phone app ids; the default gateway stays at gatewayUrl. */
+  selfHosted?: { gatewayUrl: string; appIds: ReadonlySet<string> } | null
+  /** Inject a gateway client (or router) for tests. */
+  client?: PushGatewayPort
   /** Inject outbox backoff scheduling for tests. */
   scheduleRetry?: (run: () => void, delayMs: number) => void
   /** Inject the per-device registration bucket for tests. */
@@ -46,7 +46,7 @@ export class DesktopPushService {
   private readonly runtimeRpc: OrcaRuntimeRpcServer
   private readonly registry: DeviceRegistry
   private readonly outbox: PushUnregisterOutbox
-  private readonly client: PushGatewayClient
+  private readonly client: PushGatewayPort
   private readonly dispatcher: PushDispatcher
   private readonly badgeSync: PushBadgeSync
   private readonly deliveryMode: MobilePushDeliveryMode
@@ -63,7 +63,7 @@ export class DesktopPushService {
   private constructor(
     options: DesktopPushServiceOptions,
     registry: DeviceRegistry,
-    client: PushGatewayClient
+    client: PushGatewayPort
   ) {
     this.runtime = options.runtime
     this.runtimeRpc = options.runtimeRpc
@@ -95,7 +95,13 @@ export class DesktopPushService {
       return null
     }
     const client =
-      options.client ?? new PushGatewayClient({ gatewayUrl: options.gatewayUrl, keypair })
+      options.client ??
+      createPushGateway({
+        gatewayUrl: options.gatewayUrl,
+        selfHosted: options.selfHosted,
+        keypair,
+        registry
+      })
     return new DesktopPushService(options, registry, client)
   }
 
@@ -179,7 +185,7 @@ export class DesktopPushService {
     }
     // A stable gateway ID must not inherit a delete from an earlier registration.
     for (const item of this.outbox.pending().filter((entry) => entry.deviceId === input.deviceId)) {
-      if (!(await this.deleteQueued(item.reqId, item.registrationId))) {
+      if (!(await this.deleteQueued(item))) {
         this.scheduleFlushRetry()
         return { registered: false, reason: 'gateway_unreachable' }
       }
@@ -197,10 +203,19 @@ export class DesktopPushService {
         reason: result.reason === 'unreachable' ? 'gateway_unreachable' : 'gateway_rejected'
       }
     }
-    const failure = this.storeRegistration(input, result.registrationId)
+    const failure = storeMobilePushRegistration(
+      this.registry,
+      input,
+      result.registrationId,
+      result.gateway
+    )
     if (failure) {
       // Gateway accepted an unstorable token; durably queue deletion rather than leak it.
-      this.outbox.enqueue({ registrationId: result.registrationId, deviceId: input.deviceId })
+      this.outbox.enqueue({
+        registrationId: result.registrationId,
+        deviceId: input.deviceId,
+        gateway: result.gateway
+      })
     }
     void this.flushUnregisterOutbox()
     if (!failure) {
@@ -222,12 +237,13 @@ export class DesktopPushService {
   }
 
   private unregisterCurrent(deviceId: string): { unregistered: boolean } {
-    const registrationId = this.registry.getDevice(deviceId)?.pushRegistration?.registrationId
+    const registration = this.registry.getDevice(deviceId)?.pushRegistration
+    const registrationId = registration?.registrationId
     if (!registrationId) {
       return { unregistered: false }
     }
     // Persist cleanup before forgetting its ID; neither write waits on the gateway.
-    this.outbox.enqueue({ registrationId, deviceId })
+    this.outbox.enqueue({ registrationId, deviceId, gateway: registration.gateway })
     try {
       this.registry.setPushRegistration(deviceId, null)
     } finally {
@@ -265,27 +281,6 @@ export class DesktopPushService {
     }
   }
 
-  /** Returns the refusal reason when a gateway-accepted registration cannot be stored. */
-  private storeRegistration(
-    input: MobilePushRegisterInput,
-    registrationId: string
-  ): RegisterStorageFailure | null {
-    try {
-      const stored = this.registry.setPushRegistration(input.deviceId, {
-        registrationId,
-        filter: input.filter,
-        expiresAt: Date.now() + 7 * 24 * 60 * 60_000,
-        tokenDigest: mobilePushTokenDigest(input)
-      })
-      // False means the device was removed or left mobile scope while the gateway
-      // call was in flight.
-      return stored ? null : 'not_mobile'
-    } catch (error) {
-      console.warn('[push] Failed to persist a push registration:', error)
-      return 'registration_storage_failed'
-    }
-  }
-
   /** Returns true when the pass left behind an item the gateway may still accept. */
   private async drainPending(): Promise<boolean> {
     let retryable = false
@@ -303,7 +298,7 @@ export class DesktopPushService {
             ) {
               return Promise.resolve(false)
             }
-            return this.deleteQueued(item.reqId, item.registrationId)
+            return this.deleteQueued(item)
           }
         )
         if (!deleted) {
@@ -318,15 +313,14 @@ export class DesktopPushService {
     return retryable
   }
 
-  private async deleteQueued(reqId: string, registrationId: string): Promise<boolean> {
-    if (!this.outbox.pending().some((item) => item.reqId === reqId)) {
+  private async deleteQueued(item: PushUnregisterOutboxItem): Promise<boolean> {
+    if (!this.outbox.pending().some((pending) => pending.reqId === item.reqId)) {
       return true
     }
-    const deleted = await this.client.deleteDevice(registrationId)
-    if (!deleted) {
+    if (!(await this.client.deleteDevice(item.registrationId, item.gateway))) {
       return false
     }
-    this.outbox.remove(reqId)
+    this.outbox.remove(item.reqId)
     return true
   }
 
