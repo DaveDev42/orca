@@ -8,12 +8,10 @@ import {
   saveDictationAutoSend,
   saveDictationAutoStop
 } from '../storage/preferences'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import { SettingsSection } from './settings-screen-frame'
 
 // Phone-only switches for a tap-mode dictation that ends when the speaker goes quiet and then sends; both on until turned off.
 export function VoiceAutoStopSection({ first }: { first: boolean }) {
-  useMobileColorScheme()
   const t = useForkTranslation()
   const [autoStop, setAutoStop] = useState(true)
   const [autoSend, setAutoSend] = useState(false)
