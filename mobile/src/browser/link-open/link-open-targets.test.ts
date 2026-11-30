@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const openExternalLink = vi.hoisted(() => vi.fn(async () => true))
 vi.mock('../../platform/external-links/external-link', () => ({ openExternalLink }))
-vi.mock('lucide-react-native', () => ({ ExternalLink: 'ExternalLink', Globe: 'Globe' }))
+vi.mock('lucide-react-native', () => ({
+  ExternalLink: 'ExternalLink',
+  Globe: 'Globe',
+  Smartphone: 'Smartphone'
+}))
 
 import {
   availableLinkOpenTargets,
+  BROWSER_MOBILE_CLIENT_HOST_CAPABILITY,
   LINK_OPEN_TARGETS,
   resolveLinkTap,
   type LinkOpenEnvironment,
@@ -122,5 +127,35 @@ describe('openMobileWebLink', () => {
   it('opens a public link in the phone browser when the setting says so', () => {
     openMobileWebLink('https://example.com', 'phone-browser', openOnHost, vi.fn())
     expect(openExternalLink).toHaveBeenCalledWith('https://example.com')
+  })
+})
+
+describe('device-proxied target', () => {
+  const ready: LinkOpenEnvironment = {
+    openOnHost,
+    sameMachine: false,
+    hostCapabilities: [BROWSER_MOBILE_CLIENT_HOST_CAPABILITY],
+    openOnDeviceProxied: vi.fn()
+  }
+
+  it("stays hidden with today's environments", () => {
+    expect(ids(availableLinkOpenTargets('https://example.com', withHost))).not.toContain(
+      'device-proxied'
+    )
+  })
+
+  it('shows once the host advertises the capability and the phone can open it', () => {
+    expect(ids(availableLinkOpenTargets('https://example.com', ready))).toEqual([
+      'host',
+      'device-proxied',
+      'system'
+    ])
+  })
+
+  it('hides in an environment that pins its browser identity', () => {
+    const pinned = { ...ready, hostPinsBrowserIdentity: true }
+    expect(ids(availableLinkOpenTargets('https://example.com', pinned))).not.toContain(
+      'device-proxied'
+    )
   })
 })

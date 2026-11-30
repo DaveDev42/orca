@@ -3377,6 +3377,7 @@
     "linkActionSheet": {
       "openInOrca": "Open in Orca browser",
       "openInBrowser": "Open in system browser",
+      "openOnDeviceProxied": "Open on this device via host",
       "copyLink": "Copy link"
     },
     "usePrTextAction": {
