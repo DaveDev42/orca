@@ -10,7 +10,8 @@ vi.mock('../../platform/external-links/external-link', () => ({ openExternalLink
 vi.mock('lucide-react-native', () => ({
   Copy: 'Copy',
   ExternalLink: 'ExternalLink',
-  Globe: 'Globe'
+  Globe: 'Globe',
+  Smartphone: 'Smartphone'
 }))
 vi.mock('../../platform/clipboard/clipboard', () => ({ useClipboardWriter: () => ({ writeText }) }))
 vi.mock('../../platform/haptics/haptics', () => ({
