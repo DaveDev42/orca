@@ -122,7 +122,9 @@ async function resolvePointerRoute(
     // Moves and wheels skip the hit test on a page that hosted no cross-site frame a second ago; a
     // press hit-tests anyway, so a frame that loaded since then still gets the click.
     known = await crossSiteFrameTargets(webContents, send, { refresh: false })
-    if (known.size === 0 || !(await pageHostsCrossSiteFrame(send, known))) {
+    const hosts = known.size === 0 ? false : await pageHostsCrossSiteFrame(send, known)
+    wheelDebug(`resolve(move/wheel) knownTargets=${known.size} pageHostsCrossSiteFrame=${hosts}`)
+    if (known.size === 0 || !hosts) {
       return PAGE_ROUTE
     }
   }
@@ -134,6 +136,7 @@ async function resolvePointerRoute(
       route.sessions.at(-1),
       toFrame(route.frames, point)
     )
+    wheelDebug(`resolve depth=${depth} crossSiteFrameAt=${frame ? frame.frameId : 'null'} pressing=${pressing}`)
     if (!frame) {
       return route
     }
