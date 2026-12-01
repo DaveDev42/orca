@@ -27,6 +27,20 @@ import {
   pageHostsCrossSiteFrame
 } from './cross-site-frame-hit-test'
 import { frameWheelScrollExpression } from './cross-site-frame-wheel'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { getLogsDirectory } from '../../../observability/logs-directory'
+
+// TEMPORARY wheel-test debug: unconditional, appended to <userData>/logs/wheel-route.log.
+function wheelDebug(line: string): void {
+  try {
+    const dir = getLogsDirectory()
+    mkdirSync(dir, { recursive: true })
+    appendFileSync(join(dir, 'wheel-route.log'), `${new Date().toISOString()} ${line}\n`)
+  } catch {
+    // debug only
+  }
+}
 
 // Why: Chromium can't hit-test out-of-process frames on offscreen pages, so page-level CDP mouse
 // input over a cross-site frame lands in its parent. Send it to the frame's own session instead.
@@ -214,6 +228,11 @@ async function sendToRoute(
   }
   await moveHover(webContents, sendInput, route, point)
   const sessionId = route.sessions.at(-1)
+  if (params.type === 'mouseWheel') {
+    wheelDebug(
+      `sendToRoute wheel point=${point.x},${point.y} dy=${String(params.deltaY)} frameSessions=${route.sessions.length} path=${sessionId ? 'frame-evaluate' : 'native-page'}`
+    )
+  }
   if (!sessionId) {
     return await sendInput('Input.dispatchMouseEvent', params)
   }
@@ -249,6 +268,9 @@ export async function sendOffscreenPagePointerInput(
     return await send('Input.dispatchMouseEvent', params)
   }
   const point = { x, y }
+  if (type === 'mouseWheel') {
+    wheelDebug(`sendOffscreenPagePointerInput wheel point=${x},${y}`)
+  }
   const pressed = pressedRouteByGuest.get(webContents)
   const captured =
     pressed &&
