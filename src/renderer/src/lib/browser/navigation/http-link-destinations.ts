@@ -123,17 +123,17 @@ export function httpLinkDestinationLabel(
     return placement === 'client'
       ? t(
           'auto.components.terminal.pane.TerminalLinkActionPopover.orcaBrowserThisDevice',
-          'Orca browser (This device)'
+          'Orca Browser (This device)'
         )
       : t(
           'auto.components.terminal.pane.TerminalLinkActionPopover.orcaBrowserRemoteStreaming',
-          'Orca browser (Remote streaming)'
+          'Orca Browser (Remote streaming)'
         )
   }
   if (withPlacements && destination === 'system') {
     return t(
       'auto.components.terminal.pane.TerminalLinkActionPopover.systemBrowserChoice',
-      'System browser'
+      'System Browser'
     )
   }
   return destination === 'orca'
