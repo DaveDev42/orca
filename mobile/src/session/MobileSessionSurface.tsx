@@ -24,11 +24,27 @@ import {
   useMobileSessionTabSummaryChannel
 } from './tabs/use-mobile-session-tab-summaries'
 import { useSessionRouteRequest } from './use-session-route-request'
+import { useSessionKeyCommands } from '../hardware-keyboard/use-session-key-commands'
 
 export function MobileSessionSurface({ controller }: { controller: MobileSessionController }) {
   const styles = useThemedStyles(stylesSheet)
   const { setMobileSessionRootRef } = controller
   const layout = useResponsiveLayout()
+  const sheetOpen = Boolean(
+    controller.headerMoreActionsTarget != null ||
+    controller.showCreateTabDrawer ||
+    controller.showTerminalLayout ||
+    (controller.showQuickCommands && controller.quickCommandsSupported === true) ||
+    controller.pendingDiffNotesDelivery != null ||
+    controller.bulkCloseConfirm.visible ||
+    controller.leaveDrafts != null ||
+    controller.discardMarkdownTarget != null ||
+    controller.renameTarget != null ||
+    controller.showCustomKeyModal ||
+    controller.showDictationSetup ||
+    controller.deleteKeyTarget != null
+  )
+  useSessionKeyCommands(controller, sheetOpen)
   const { itemsOnPhone, openBotPanel, openNativeSession, worktreeId, sessionTabs } = controller
   const { switchSessionTab, activeSessionTabId, routeBot, openItemNumber } = controller
   const homeChatId = routeBot?.bot.chatSessionId

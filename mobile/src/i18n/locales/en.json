@@ -1137,6 +1137,10 @@
       "thisServer": "this server",
       "keepReachable": "Keep {{server}} reachable",
       "evenWhenAsleep": "Even when {{desktop}} sleeps"
+    },
+    "keyCommands": {
+      "openWorkspace": "Workspace {{n}}",
+      "searchWorkspaces": "Search Workspaces"
     }
   },
   "webShell": {
@@ -3632,6 +3636,10 @@
       "multilineTrailingBreak": "Ends with a line break, which may press Enter.",
       "multilineConfirmAction": "Send anyway",
       "unbracketedBlocked": "Not sent — review multiline entry before sending"
+    },
+    "keyCommands": {
+      "closeTab": "Close Tab",
+      "selectTab": "Tab {{n}}"
     }
   },
   "chat": {
