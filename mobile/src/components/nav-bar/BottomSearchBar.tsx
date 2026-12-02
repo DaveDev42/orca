@@ -57,6 +57,8 @@ type BottomSearchBarProps = {
   inSheet?: boolean
   /** Over a grouped page (grey under white groups): the fade is the page's grey. */
   grouped?: boolean
+  /** Focuses the field each time this changes from its first value (a hardware-keyboard chord). */
+  focusKey?: number
 }
 
 // Search lives under the thumb on every list screen: a wide field, with a filter button and the primary action beside it.
@@ -76,7 +78,8 @@ export function BottomSearchBar({
   editable,
   accessibilityLabel,
   inSheet = false,
-  grouped = false
+  grouped = false,
+  focusKey
 }: BottomSearchBarProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -150,6 +153,8 @@ export function BottomSearchBar({
             showClear={false}
             editable={editable}
             accessibilityLabel={accessibilityLabel}
+            autoFocus={focusKey !== undefined && focusKey > 0}
+            focusKey={focusKey}
             style={styles.field}
           />
         </View>

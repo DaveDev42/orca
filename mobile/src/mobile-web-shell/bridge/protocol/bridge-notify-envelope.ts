@@ -8,6 +8,10 @@ import { BRIDGE_SWAP_SAFE_NOTIFY } from '../page-lifecycle/bridge-app-resumed'
 import { BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY_FIELDS } from '../page-lifecycle/bridge-connector-return'
 import { BRIDGE_PAGE_PAINTED } from '../page-lifecycle/bridge-page-painted'
 import {
+  BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY,
+  BridgeKeyCommandsSchema
+} from '../native-capabilities/bridge-key-commands'
+import {
   BRIDGE_TERMINAL_KEY_RAIL_CLAIM_NOTIFY,
   BridgeTerminalToolbarSchema
 } from '../native-capabilities/bridge-terminal-key'
@@ -138,6 +142,13 @@ export const BridgeNotifySchema = z.discriminatedUnion('name', [
   }),
   // Whole-state claim of connector sources this page awaits, behind the `connectorReturn` grant.
   z.object({ v: versionSchema, ...BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY_FIELDS })
+  // Behind the `keyCommands` grant. The whole set the page wants registered now; empty releases it.
+  z.object({
+    v: versionSchema,
+    type: z.literal('notify'),
+    name: z.literal(BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY),
+    commands: BridgeKeyCommandsSchema
+  })
 ])
 
 export type BridgeNotifyMessage = z.infer<typeof BridgeNotifySchema>

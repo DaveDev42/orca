@@ -56,6 +56,7 @@ export function HostBottomBar({
           : undefined
       }
       onCoveredHeightChange={onCoveredHeightChange}
+      focusKey={controller.searchFocusKey}
     />
   )
 }
