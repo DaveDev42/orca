@@ -38,6 +38,11 @@ import {
   PairingCreateOfferParamsSchema
 } from '../../../../../shared/remote-runtime/pairing/pairing-create-offer-contract'
 
+import {
+  DECLARE_MOBILE_DEVICE_METHOD,
+  MobileDeviceIdentitySchema
+} from '../../../../../shared/remote-runtime/pairing/mobile-device-identity-contract'
+
 export const PAIRING_METHODS = [
   defineMethod({
     name: PAIRING_CREATE_OFFER_METHOD,
@@ -106,6 +111,15 @@ export const PAIRING_METHODS = [
     params: DeclareOrcaAccountParamsSchema,
     handler: (params, ctx) => {
       ctx.deviceSelf?.declareOrcaAccount(params.account, params.clientInstanceId)
+      return {}
+    }
+  }),
+  defineMethod({
+    name: DECLARE_MOBILE_DEVICE_METHOD,
+    permission: 'device-self',
+    params: MobileDeviceIdentitySchema,
+    handler: (params, ctx) => {
+      ctx.deviceSelf?.declareMobileIdentity(params)
       return {}
     }
   }),
