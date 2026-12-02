@@ -1135,6 +1135,10 @@
       "thisServer": "this server",
       "keepReachable": "Keep {{server}} reachable",
       "evenWhenAsleep": "Even when {{desktop}} sleeps"
+    },
+    "keyCommands": {
+      "openWorkspace": "Workspace {{n}}",
+      "searchWorkspaces": "Search Workspaces"
     }
   },
   "webShell": {
@@ -3555,6 +3559,10 @@
       "chatTitle": "Chat text",
       "size": "Size",
       "moreChat": "More text settings"
+    },
+    "keyCommands": {
+      "closeTab": "Close Tab",
+      "selectTab": "Tab {{n}}"
     }
   },
   "chat": {
