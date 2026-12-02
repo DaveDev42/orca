@@ -81,7 +81,8 @@ export type TerminalSelectionEvents = {
   onTerminalTap?: () => void
   // Every reading of the tapped text (hard wraps, overlapping detections); like desktop, the longest that exists opens.
   onFileTap?: (candidates: readonly ParsedFileLinkLocation[]) => void
-  onOpenUrl?: (url: string) => void
+  // `chooser`: the link was long-pressed, so offer where to open it instead of the default.
+  onOpenUrl?: (url: string, options?: { chooser: true }) => void
   // Persist snapped text-size presets so Settings and other panes follow terminal pinches.
   onTextScaleChange?: (scale: number) => void
   onCellBoxChange?: () => void
