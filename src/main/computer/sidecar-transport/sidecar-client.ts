@@ -19,8 +19,6 @@ import { validateComputerSidecarPasteText } from '../action-contracts/computer-s
 import { RuntimeClientError } from '../runtime-client-error'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
 import { getForkedChildEntryPath } from '../../worker-threads/forked-child-entry-path'
-import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { COMPUTER_SIDECAR_DEV_BUILD_ENV } from './computer-sidecar-dev-build-env'
 
 // Bundled beside orcad.js on servers and under out/main on desktop.
 export const COMPUTER_SIDECAR_ENTRY_FILENAME = 'computer-sidecar.js'
@@ -224,9 +222,7 @@ class ComputerSidecarProcess {
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
       env: nodeModeEnv({
         ...process.env,
-        ORCA_COMPUTER_SIDECAR: '1',
-        [COMPUTER_SIDECAR_DEV_BUILD_ENV]:
-          hasAppEnvironment() && !getAppEnvironment().isPackaged() ? '1' : '0'
+        ORCA_COMPUTER_SIDECAR: '1'
       }),
       ...(process.platform === 'win32' ? { windowsHide: true } : {})
     })
