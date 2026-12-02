@@ -37,9 +37,9 @@ describe('buildHttpLinkActions with a placement choice', () => {
       ['server', 'client']
     )
     const actions = buildHttpLinkActions(destinations, open, undefined, t)
-    expect(actions.primary.label).toBe('System browser')
-    expect(actions.alternate?.label).toBe('Orca browser (Remote streaming)')
-    expect(actions.secondaryActions?.map((a) => a.label)).toEqual(['Orca browser (This device)'])
+    expect(actions.primary.label).toBe('System Browser')
+    expect(actions.alternate?.label).toBe('Orca Browser (Remote streaming)')
+    expect(actions.secondaryActions?.map((a) => a.label)).toEqual(['Orca Browser (This device)'])
     void actions.primary.run()
     void actions.alternate?.run()
     void actions.secondaryActions?.[0].run()
@@ -56,10 +56,10 @@ describe('buildHttpLinkActions with a placement choice', () => {
       ['client', 'server']
     )
     const actions = buildHttpLinkActions(destinations, vi.fn(), undefined, t)
-    expect(actions.primary.label).toBe('Orca browser (This device)')
-    expect(actions.alternate?.label).toBe('System browser')
+    expect(actions.primary.label).toBe('Orca Browser (This device)')
+    expect(actions.alternate?.label).toBe('System Browser')
     expect(actions.secondaryActions?.map((a) => a.label)).toEqual([
-      'Orca browser (Remote streaming)'
+      'Orca Browser (Remote streaming)'
     ])
   })
 
