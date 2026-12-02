@@ -267,6 +267,9 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcMobileDevices {
                   registerSocketDeviceKey(this.deviceRegistry!, authenticatedSocket, params),
                 exchangePairingTicket: (params) =>
                   exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
+                declareMobileIdentity: (identity) => {
+                  this.deviceRegistry?.setMobileIdentity(device.deviceId, identity)
+                },
                 ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
               }
             : undefined,
@@ -277,7 +280,10 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcMobileDevices {
             ? {
                 list: (clientInstanceId) =>
                   this.declaredDesktopClients.peers(
-                    { connectionId: authenticatedSocket.connectionId, clientInstanceId },
+                    {
+                      connectionId: authenticatedSocket.connectionId,
+                      clientInstanceId
+                    },
                     (deviceId) => this.deviceRegistry?.getDevice(deviceId) ?? null
                   ),
                 declare: (clientInstanceId) =>
