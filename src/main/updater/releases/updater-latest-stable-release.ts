@@ -3,6 +3,7 @@ import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import { isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import { getPlatformManifestStatus, requestReleaseHead } from './updater-release-readiness'
 import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
+import { UPDATE_RELEASE_REPO } from '../fork-update-source'
 
 export type LatestStableReleaseTagResult = {
   tag: string | null
@@ -16,13 +17,17 @@ export async function fetchLatestStableReleaseTag(
 ): Promise<LatestStableReleaseTagResult> {
   try {
     // Resolve only the release-page redirect; installer redirects continue on to signed storage URLs.
-    const latestUrl = 'https://github.com/stablyai/orca/releases/latest'
+    const latestUrl = `https://github.com/${UPDATE_RELEASE_REPO}/releases/latest`
     const response = await requestReleaseHead(latestUrl)
     if (!response?.redirectUrl || response.statusCode < 300 || response.statusCode >= 400) {
       return { tag: null }
     }
     const target = new URL(response.redirectUrl, latestUrl)
-    const match = target.pathname.match(/^\/stablyai\/orca\/releases\/tag\/([^/]+)$/)
+    const tagPrefix = `/${UPDATE_RELEASE_REPO}/releases/tag/`
+    const rest = target.pathname.startsWith(tagPrefix)
+      ? target.pathname.slice(tagPrefix.length)
+      : ''
+    const match = /^([^/]+)$/.exec(rest)
     if (target.origin !== 'https://github.com' || !match) {
       return { tag: null }
     }
