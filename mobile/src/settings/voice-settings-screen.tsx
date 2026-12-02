@@ -25,6 +25,7 @@ import {
   dictationShortcutModeSettings
 } from '../../../src/shared/speech/dictation/dictation-shortcut-mode'
 import { SettingsNote, SettingsScreen, SettingsSection } from './settings-screen-frame'
+import { VoiceAutoStopSection } from './voice-auto-stop-section'
 import { VoiceTranscribeOnSection } from './voice-transcribe-on-section'
 import { dictationModes, isDictationShortcutMode } from './voice-dictation-modes'
 
@@ -409,6 +410,7 @@ export default function VoiceSettingsScreen({
           ) : null}
         </>
       )}
+      <VoiceAutoStopSection first={false} />
       <VoiceTranscribeOnSection />
     </SettingsScreen>
   )
