@@ -36,7 +36,7 @@ function socksRecorder(): Promise<{ server: Server; port: number; seen: string[]
   })
 }
 
-describe('Orca Cloud calls follow the proxy environment', () => {
+describe('Orca Cloud calls follow ORCA_RELAY_PROXY', () => {
   let server: Server | null = null
   afterEach(() => {
     server?.close()
@@ -57,7 +57,7 @@ describe('Orca Cloud calls follow the proxy environment', () => {
     }
     const recorder = await socksRecorder()
     server = recorder.server
-    vi.stubEnv('ALL_PROXY', `socks5h://127.0.0.1:${recorder.port}`)
+    vi.stubEnv('ORCA_RELAY_PROXY', `socks5h://127.0.0.1:${recorder.port}`)
     return recorder.seen
   }
 
