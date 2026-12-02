@@ -7,6 +7,7 @@ import type WebSocket from 'ws'
 import { createEnvProxiedWebSocket } from '../../shared/network/websocket/env-proxy-websocket-agent'
 import { resolveEnvProxy, type EnvProxy } from './env-proxy'
 import { mainSessionFetch } from './main-session-fetch'
+import { relayProxyEnv } from './relay-proxy-config'
 
 // Why: Electron's main process ignores proxy env vars for fetch (and `ws` always does).
 // Only the Orca account/relay calls opt in here. The embedded browser (Chromium session)
@@ -71,7 +72,7 @@ function dispatcherFor(proxy: EnvProxy): Dispatcher {
  * A fetch that tunnels through the env-configured proxy for each URL, or null when the
  * environment names no proxy at all (callers then keep using the global fetch unchanged).
  */
-export function createEnvProxyFetch(env: NodeJS.ProcessEnv = process.env): typeof fetch | null {
+export function createEnvProxyFetch(env: NodeJS.ProcessEnv = relayProxyEnv()): typeof fetch | null {
   if (!hasProxyEnv(env)) {
     return null
   }
@@ -102,7 +103,10 @@ export function sessionRelayFetch(): typeof fetch {
 }
 
 /** True when the env or ORCA_RELAY_PROXY names a proxy for this URL (fork route wins). */
-export function relayEnvProxyApplies(url: string, env: NodeJS.ProcessEnv = process.env): boolean {
+export function relayEnvProxyApplies(
+  url: string,
+  env: NodeJS.ProcessEnv = relayProxyEnv()
+): boolean {
   return resolveEnvProxy(url, env) !== null
 }
 
@@ -112,7 +116,7 @@ export function relayEnvProxyApplies(url: string, env: NodeJS.ProcessEnv = proce
  */
 export function envProxyWsAgent(
   url: string,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = relayProxyEnv()
 ): HttpAgent | undefined {
   const proxy = resolveEnvProxy(url, env)
   if (!proxy || proxy.scheme === 'http' || proxy.scheme === 'https') {
@@ -132,7 +136,7 @@ export function envProxyWsAgent(
 /** Spread into ws options: adds a SOCKS agent when one applies, nothing otherwise. */
 export function envProxyWsOptions(
   url: string,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = relayProxyEnv()
 ): { agent?: HttpAgent } {
   const agent = envProxyWsAgent(url, env)
   return agent ? { agent } : {}
@@ -145,7 +149,7 @@ export function envProxyWsOptions(
 export function createProxyAwareWebSocket(
   url: string,
   options: NonNullable<Parameters<typeof createEnvProxiedWebSocket>[1]>,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = relayProxyEnv()
 ): WebSocket {
   return createEnvProxiedWebSocket(url, { ...options, ...envProxyWsOptions(url, env) }, env)
 }
