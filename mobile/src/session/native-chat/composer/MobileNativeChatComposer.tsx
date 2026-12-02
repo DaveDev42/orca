@@ -249,7 +249,7 @@ export function MobileNativeChatComposer({
   ) : null
   const micLive = micActive || micStarting === true || micProcessing === true
   const dictationFailed = useMobileNativeChatDictationFailed()
-  const focus = useDictationFocus()
+  const focus = useDictationFocus(draftScopeKey, !!editSession, value, canSend, handleSend)
   // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
   const collapsed =
     !editSession &&
