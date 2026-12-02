@@ -10,7 +10,6 @@ import {
   type MacOSProviderProcessOwner
 } from './macos-native-provider-process-reaping'
 import { RuntimeClientError } from '../runtime-client-error'
-import { COMPUTER_SIDECAR_DEV_BUILD_ENV } from '../sidecar-transport/computer-sidecar-dev-build-env'
 
 const HELPER_CONNECT_TIMEOUT_MS = 10_000
 
@@ -145,10 +144,10 @@ function spawnProvider(
   socketTokenPath: string
 ): ChildProcess {
   const args = ['--agent', socketPath, '--token-file', socketTokenPath]
-  // Why: a dev helper is not nested in Orca.app, so TCC must judge the helper, not the dev spawner.
-  if (process.env[COMPUTER_SIDECAR_DEV_BUILD_ENV] === '1') {
-    args.push('--self-responsible')
-  }
+  // Why: the helper must be its own TCC responsible process. Otherwise macOS judges the
+  // spawning app's privacy grants (which can be bound to a different signing identity) instead
+  // of the helper's own Accessibility and Screen Recording grants that the permission probe uses.
+  args.push('--self-responsible')
   const provider = spawn(helperExecutablePath, args, { detached: true, stdio: 'ignore' })
   provider.unref()
   return provider
