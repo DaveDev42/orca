@@ -46,8 +46,11 @@ const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   'jsonc-parser',
   'node-pty',
   'smol-toml',
+  'socks',
+  'socks-proxy-agent',
   'ssh2',
   'tweetnacl',
+  'undici',
   'ws',
   'yaml',
   'zod'
