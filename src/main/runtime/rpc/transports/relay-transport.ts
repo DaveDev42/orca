@@ -1,10 +1,6 @@
 import { Agent as HttpsAgent } from 'node:https'
 import type WebSocket from 'ws'
 import { forEachWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
-import {
-  createEnvProxiedWebSocket,
-  resolveEnvProxyUrlForWebSocket
-} from '../../../../shared/network/websocket/env-proxy-websocket-agent'
 import type { RpcTransport } from '../transport'
 import {
   attachRelayDataSocketLifecycle,
@@ -16,8 +12,8 @@ import type {
   MobileSocketTransportMetadata,
   PreparedEarlyRelayE2EE
 } from '../mobile/mobile-socket-wiring'
+import { createRelayRpcSocket } from './relay-rpc-socket'
 
-const MAX_RELAY_MESSAGE_BYTES = 1024 * 1024
 // Terminate normally closes next tick; cap slow teardown at 5s so dead sockets cannot block stop or quit.
 export const RELAY_SOCKET_CLOSE_TIMEOUT_MS = 5_000
 const RELAY_SOCKET_CLOSE_WAIT_CONCURRENCY = 32
@@ -80,17 +76,7 @@ export class CloudRelayTransport implements RpcTransport, MobileSocketTransport 
     this.onDataDialSettled = options.onDataDialSettled
     this.prepareEarlyE2EE = options.prepareEarlyE2EE
     this.createSocket =
-      options.createSocket ??
-      ((url, headers) =>
-        createEnvProxiedWebSocket(url, {
-          perMessageDeflate: false,
-          maxPayload: MAX_RELAY_MESSAGE_BYTES,
-          ...(headers ? { headers } : {}),
-          // Reuse TLS session tickets across data dials without keeping any idle TCP sockets open.
-          ...(url.startsWith('wss:') && resolveEnvProxyUrlForWebSocket(url) === null
-            ? { agent: this.tlsAgent }
-            : {})
-        }))
+      options.createSocket ?? ((url, headers) => createRelayRpcSocket(url, headers, this.tlsAgent))
   }
 
   onMessage(handler: Parameters<MobileSocketTransport['onMessage']>[0]): void {
