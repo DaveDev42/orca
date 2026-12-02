@@ -13,6 +13,30 @@ import {
   findTerminalHttpLinkAtBufferPosition
 } from '../../../../../src/shared/terminal/links/terminal-link-buffer-hit-testing'
 
+/** The web link under a viewport point, as a tap would open it: an OSC 8 link, else one in the text. */
+export function terminalUrlAtViewportPoint(
+  scope: TerminalDocumentScope,
+  originX: number,
+  originY: number
+): string | null {
+  const osc = oscLinkAtViewportPoint(scope, originX, originY)
+  if (osc) {
+    return osc.kind === 'url' ? osc.url : null
+  }
+  const cell = viewportToCell(scope, originX, originY)
+  const term = scope.term
+  if (!cell || !term) {
+    return null
+  }
+  return (
+    findTerminalHttpLinkAtBufferPosition(
+      term.buffer.active,
+      { x: cell.col + 1, y: cell.row + 1 },
+      term.cols
+    ) ?? null
+  )
+}
+
 export function notifyTerminalSurfaceTap(
   scope: TerminalDocumentScope,
   originX: number,
