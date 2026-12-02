@@ -236,6 +236,36 @@ function stringArray(value: unknown): string[] {
     : []
 }
 
+// Phone-side dictation switches: a stored 'on'/'off' wins; a missing, refused or unreadable value uses the switch's default
+// (auto-stop on, auto-send off so the transcript stays in the composer for editing).
+export const DICTATION_AUTO_STOP_KEY = 'orca:dictationAutoStop'
+export const DICTATION_AUTO_SEND_KEY = 'orca:dictationAutoSend'
+
+async function loadDictationSwitch(key: string, fallback: boolean): Promise<boolean> {
+  try {
+    const stored = await AsyncStorage.getItem(key)
+    return stored === 'on' ? true : stored === 'off' ? false : fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function loadDictationAutoStop(): Promise<boolean> {
+  return loadDictationSwitch(DICTATION_AUTO_STOP_KEY, true)
+}
+
+export function loadDictationAutoSend(): Promise<boolean> {
+  return loadDictationSwitch(DICTATION_AUTO_SEND_KEY, false)
+}
+
+export function saveDictationAutoStop(on: boolean): Promise<void> {
+  return persistMirrored(DICTATION_AUTO_STOP_KEY, on ? 'on' : 'off')
+}
+
+export function saveDictationAutoSend(on: boolean): Promise<void> {
+  return persistMirrored(DICTATION_AUTO_SEND_KEY, on ? 'on' : 'off')
+}
+
 export async function loadPinnedIds(hostId: string): Promise<Set<string>> {
   try {
     const raw = await AsyncStorage.getItem(PINS_PREFIX + hostId)
