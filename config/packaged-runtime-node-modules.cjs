@@ -48,8 +48,11 @@ const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   'node-pty',
   'proper-lockfile',
   'smol-toml',
+  'socks',
+  'socks-proxy-agent',
   'ssh2',
   'tweetnacl',
+  'undici',
   'ws',
   'yaml',
   'zod'
