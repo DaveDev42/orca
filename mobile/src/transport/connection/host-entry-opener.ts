@@ -1,4 +1,5 @@
 import { declareMobileDevice } from '../../pairing/mobile-device-identity'
+import { audioTraceHub } from '../../platform/audio-capture/audio-trace-hub'
 import { attachPushRegistration } from '../../notifications/push-registration'
 import { recordHostDescriptorFromStatus } from '../../host-descriptors/host-descriptor-recorder'
 import { startRuntimeStatusProbe } from './runtime-status-probe'
@@ -147,6 +148,16 @@ export async function openHostClientEntry(
         void declareMobileDevice(client).catch(() => {})
       }
     }
+    // Ship the phone's audio trace to a connected host; a host from before the method refuses it and is skipped.
+    let detachAudioTrace: (() => void) | null = null
+    const syncAudioTrace = (next: ConnectionState): void => {
+      if (next === 'connected') {
+        detachAudioTrace ??= audioTraceHub.attach(hostId, client)
+      } else {
+        detachAudioTrace?.()
+        detachAudioTrace = null
+      }
+    }
     // Probe descriptors per connection, with cutover retry, so every host surface shares the same read without screen-owned requests.
     let stopDescriptorProbe: (() => void) | null = null
     const syncDescriptorProbe = (next: ConnectionState): void => {
@@ -172,6 +183,7 @@ export async function openHostClientEntry(
       }
       syncPushRegistration(next)
       syncDeviceDeclaration(next)
+      syncAudioTrace(next)
       syncDescriptorProbe(next)
       current.state = next
       state.notifyHostState(hostId, next)
@@ -193,6 +205,8 @@ export async function openHostClientEntry(
         unsubscribeState()
         detachPushRegistration?.()
         detachPushRegistration = null
+        detachAudioTrace?.()
+        detachAudioTrace = null
         stopDescriptorProbe?.()
         stopDescriptorProbe = null
       },
@@ -206,6 +220,7 @@ export async function openHostClientEntry(
       state.previouslyConnectedHosts.add(hostId)
     }
     syncPushRegistration(entry.state)
+    syncAudioTrace(entry.state)
     syncDescriptorProbe(entry.state)
     settle()
     const priorFailureCount = state.retryScheduler.recordSuccess(hostId)
