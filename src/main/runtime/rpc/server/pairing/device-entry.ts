@@ -1,5 +1,6 @@
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import type { MobileDeviceIdentity } from '../../../../../shared/remote-runtime/pairing/mobile-device-identity-contract'
 import type { MobilePushRegistration } from '../../../../../shared/notifications/mobile-push-contract'
 import type { RuntimePairingReach } from '../../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
@@ -42,6 +43,9 @@ export type DeviceEntry = {
   // The Orca account a paired desktop says it is signed in to (a plain claim, set on each connect);
   // names who typed its messages in a bot's Slack thread. A relayed phone reads its parent's.
   orcaAccount?: DeviceOrcaAccount
+  // A phone's own claim of its device name, model and app build, refreshed on each connect; absent
+  // for the official app and older builds. Local-only display data.
+  mobileIdentity?: MobileDeviceIdentity
   phoneKey?: string
   // Grant only at pairing; absent on older rows means no administrative powers.
   grants?: RuntimeDeviceGrant[]
@@ -153,7 +157,10 @@ export function lookupDeviceKeyRow(
     return { kind: 'not-keyed' }
   }
   return withPairedParent(device, devices)
-    ? { kind: 'found', device: { ...device, devicePublicKeyB64: device.devicePublicKeyB64 } }
+    ? {
+        kind: 'found',
+        device: { ...device, devicePublicKeyB64: device.devicePublicKeyB64 }
+      }
     : { kind: 'refused' }
 }
 
