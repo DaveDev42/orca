@@ -1,4 +1,3 @@
-import { mainSessionFetch } from '../../network/main-session-fetch'
 import { cleanCloudServiceOrigin } from '../../../shared/network/cloud-service-url'
 import { collectAuthorizedDesktopReport } from './desktop-client-report'
 import type {
@@ -16,6 +15,7 @@ import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-st
 import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
+import { sessionRelayFetch } from '../../network/env-proxy-transport'
 
 type ExchangeCodeArgs = OrcaCloudAuthorizationCode & {
   localProfileId: string
@@ -206,7 +206,7 @@ async function readCloudErrorCode(response: Response): Promise<string | undefine
 }
 
 async function postJson<T>(url: string, body: unknown, options?: PostJsonOptions): Promise<T> {
-  const response = await mainSessionFetch(url, {
+  const response = await sessionRelayFetch()(url, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',

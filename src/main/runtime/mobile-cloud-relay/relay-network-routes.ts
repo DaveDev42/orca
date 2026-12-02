@@ -1,6 +1,7 @@
 import type WebSocket from 'ws'
 import { onProxySessionReadinessChanged } from '../../network/proxy-session-readiness-listeners'
 import { resolveWebSocketProxy } from '../../network/websocket-proxy-route'
+import { relayEnvProxyApplies } from '../../network/env-proxy-transport'
 import {
   RoutedWebSocketAgent,
   type WebSocketProxyResolver
@@ -47,7 +48,10 @@ export function createRelayNetworkRoutes(
   }
   liveAgents.add(new WeakRef(secure))
   liveAgents.add(new WeakRef(plain))
-  const agentFor = (url: string): RoutedWebSocketAgent => (url.startsWith('wss:') ? secure : plain)
+  // Fork: a proxy from the environment or ORCA_RELAY_PROXY (SOCKS included) keeps the fork's
+  // env-proxy sockets, which the routed agent cannot speak; otherwise upstream's routed agent.
+  const agentFor = (url: string): RoutedWebSocketAgent | undefined =>
+    relayEnvProxyApplies(url) ? undefined : url.startsWith('wss:') ? secure : plain
   return {
     createControlSocket: (url, relayJwt) => createRelayControlSocket(url, relayJwt, agentFor(url)),
     createDataSocket: (url, headers) => createRelayDataSocket(url, headers, agentFor(url))
