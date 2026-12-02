@@ -25,6 +25,12 @@ import {
   withoutExpiredUnboundOffers,
   withoutStaleUnreusableUnboundOffers
 } from './pairing-offer-expiry'
+import {
+  isDefaultMobileDeviceName,
+  mobileDeviceLabel,
+  sameMobileDeviceIdentity,
+  type MobileDeviceIdentity
+} from '../../../../../shared/remote-runtime/pairing/mobile-device-identity-contract'
 import { sameOrcaAccount } from './paired-device-typist'
 import {
   mobilePairingConnectionModeOf,
@@ -196,7 +202,10 @@ export class DeviceRegistry extends DeviceRegistrySightings {
   setRelayBinding(deviceId: string, binding: RelayDeviceBinding): boolean {
     return (
       binding.relayDeviceId === deviceId &&
-      this.replaceRow(deviceId, (device) => ({ ...device, relayBinding: binding }))
+      this.replaceRow(deviceId, (device) => ({
+        ...device,
+        relayBinding: binding
+      }))
     )
   }
 
@@ -222,14 +231,45 @@ export class DeviceRegistry extends DeviceRegistrySightings {
     })
   }
 
+  /**
+   * A phone's claimed device and app. A row still named by the offer's default ("Mobile <date>") or
+   * by the previous claim takes the new label; a name anyone set by hand is kept.
+   */
+  setMobileIdentity(deviceId: string, identity: MobileDeviceIdentity): boolean {
+    const current = this.getDevice(deviceId)
+    if (current?.scope !== 'mobile') {
+      return false
+    }
+    const previousLabel = mobileDeviceLabel(current.mobileIdentity)
+    const label = mobileDeviceLabel(identity)
+    const rename =
+      label !== null &&
+      label !== current.name &&
+      (isDefaultMobileDeviceName(current.name) || current.name === previousLabel)
+    if (sameMobileDeviceIdentity(current.mobileIdentity, identity) && !rename) {
+      return true
+    }
+    return this.replaceRow(deviceId, (device) => ({
+      ...device,
+      mobileIdentity: identity,
+      ...(rename && label ? { name: label } : {})
+    }))
+  }
+
   setOriginClientInstance(deviceId: string, originClientInstanceId: string): boolean {
-    return this.replaceRow(deviceId, (device) => ({ ...device, originClientInstanceId }))
+    return this.replaceRow(deviceId, (device) => ({
+      ...device,
+      originClientInstanceId
+    }))
   }
 
   setMobilePairingConnectionMode(deviceId: string, mode: MobilePairingConnectionMode): boolean {
     return (
       this.getDevice(deviceId)?.scope === 'mobile' &&
-      this.replaceRow(deviceId, (device) => ({ ...device, mobilePairingConnectionMode: mode }))
+      this.replaceRow(deviceId, (device) => ({
+        ...device,
+        mobilePairingConnectionMode: mode
+      }))
     )
   }
 
