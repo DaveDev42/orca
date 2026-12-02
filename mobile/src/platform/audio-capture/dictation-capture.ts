@@ -1,15 +1,18 @@
 import {
   addExpoTwoWayAudioEventListener,
+  audioLog,
   initialize,
   requestMicrophonePermissionsAsync,
   tearDown,
   toggleRecording
 } from '@orca/expo-two-way-audio'
 import { bridgeAudioInterruptionEndsCapture } from '../../mobile-web-shell/bridge/native-capabilities/bridge-audio-verbs'
-import { nativeMicrophoneScreenLock } from './native-audio-device'
+import { nativeMicrophoneScreenLock, requestAudioTraceFlush } from './native-audio-device'
 import type { DictationCapture } from './dictation-capture-contract'
 
 const screen = nativeMicrophoneScreenLock
+// True from a successful open until its release, so only a release that ended a session ships the trace.
+let sessionOpen = false
 
 // Never throw: unmount calls this bare and `end` must not reject, so wake-tag release and desktop cancel still run.
 function releaseMicrophone(): void {
@@ -18,6 +21,10 @@ function releaseMicrophone(): void {
     tearDown()
   } catch (error) {
     console.error('Failed to tear down the audio session', error)
+  }
+  if (sessionOpen) {
+    sessionOpen = false
+    requestAudioTraceFlush('released')
   }
 }
 
@@ -28,8 +35,10 @@ const nativeDictationCapture: DictationCapture = {
       return { ok: false, reason: 'permission-denied' }
     }
     if (!(await initialize())) {
+      requestAudioTraceFlush('start-failed')
       return { ok: false, reason: 'unavailable' }
     }
+    sessionOpen = true
     // Hold the screen from successful open; end/release free it, and failed opens acquire nothing.
     screen.hold()
     return { ok: true }
@@ -38,6 +47,7 @@ const nativeDictationCapture: DictationCapture = {
   // Native events already delivered the tail. Tear down, not just mute, so other apps' audio resumes; the next open re-initializes.
   end: async () => releaseMicrophone(),
   release: releaseMicrophone,
+  log: audioLog,
   onChunk: (handler) =>
     addExpoTwoWayAudioEventListener('onMicrophoneData', (event) => {
       const raw = event.data

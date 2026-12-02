@@ -10,14 +10,10 @@ import os.log
 // start, recording started. A second `route change n=` or an `engine configuration change running=false` during
 // one press is the flap.
 private let orcaAudioLog = OSLog(subsystem: "com.davedev42.orca.mobile", category: "orca-audio")
-private let orcaAudioStepLock = NSLock()
-private var orcaAudioStep = 0
 
 func orcaAudioLogLine(_ message: String) {
-    orcaAudioStepLock.lock()
-    orcaAudioStep += 1
-    let step = orcaAudioStep
-    orcaAudioStepLock.unlock()
+    // The trace assigns the step under its own lock, so device-log numbers and the shipped trace always agree.
+    let step = OrcaAudioTrace.shared.record(message)
     os_log("[orca-audio] #%{public}d %{public}@", log: orcaAudioLog, type: .default, step, message)
     NSLog("[orca-audio] #%d %@", step, message)
 }
@@ -26,9 +22,9 @@ func orcaAudioLogLine(_ message: String) {
 func orcaAudioRouteSummary() -> String {
     let session = AVAudioSession.sharedInstance()
     let route = session.currentRoute
-    let inputs = route.inputs.map { $0.portType.rawValue }.joined(separator: ",")
-    let outputs = route.outputs.map { $0.portType.rawValue }.joined(separator: ",")
-    return "in=[\(inputs)] out=[\(outputs)] hw-rate=\(session.sampleRate)"
+    let inputs = orcaAudioPortList(route.inputs)
+    let outputs = orcaAudioPortList(route.outputs)
+    return "in=[\(inputs)] out=[\(outputs)] hw-rate=\(session.sampleRate) cat=\(session.category.rawValue)/\(session.mode.rawValue) opts=\(orcaCategoryOptionsDescription(session.categoryOptions)) vol=\(String(format: "%.2f", session.outputVolume))"
 }
 
 class AudioEngine {
@@ -107,8 +103,8 @@ class AudioEngine {
                 let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0
                 var previous = ""
                 if let prev = notification.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription {
-                    let pin = prev.inputs.map { $0.portType.rawValue }.joined(separator: ",")
-                    let pout = prev.outputs.map { $0.portType.rawValue }.joined(separator: ",")
+                    let pin = orcaAudioPortList(prev.inputs)
+                    let pout = orcaAudioPortList(prev.outputs)
                     previous = " prev-in=[\(pin)] prev-out=[\(pout)]"
                 }
                 var count = ""
@@ -116,9 +112,11 @@ class AudioEngine {
                     self.routeChangesSinceActivate += 1
                     count = " n=\(self.routeChangesSinceActivate)"
                 }
-                orcaAudioLogLine("route change\(count) reason=\(reason) \(orcaAudioRouteSummary())\(previous)")
+                orcaAudioLogLine("route change\(count) reason=\(orcaRouteChangeReasonName(reason)) \(orcaAudioRouteSummary())\(previous)")
             }
-        orcaAudioLogLine("engine init (cold start)")
+        // The idle observers in OrcaAudioTrace stay quiet while this engine's own observers log the same events.
+        OrcaAudioTrace.shared.setEngineAttached(true)
+        orcaAudioLogLine("engine init (cold start) \(orcaAudioSessionSummary())")
         self.configureAudioSession()
         self.activateAudioSession()
         self.waitForBluetoothRouteToSettle()
@@ -160,6 +158,7 @@ class AudioEngine {
     private static let routeSettleTimeoutSeconds: TimeInterval = 0.75
 
     deinit {
+        OrcaAudioTrace.shared.setEngineAttached(false)
         if let observer = engineConfigChangeObserver {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -379,7 +378,7 @@ class AudioEngine {
         } else {
             avAudioEngine.inputNode.isVoiceProcessingInputMuted = false
         }
-        orcaAudioLogLine("recording \(isRecording ? "started" : "stopped")")
+        orcaAudioLogLine("recording \(isRecording ? "started" : "stopped") \(orcaAudioRouteSummary())")
 
         return isRecording
     }
@@ -403,6 +402,7 @@ class AudioEngine {
     func tearDown() {
         guard !isTornDown else { return }
         isTornDown = true
+        OrcaAudioTrace.shared.setEngineAttached(false)
         pendingEngineRestart?.cancel()
         pendingEngineRestart = nil
         orcaAudioLogLine("tearDown (engine stop, then release) \(orcaAudioRouteSummary())")
@@ -443,7 +443,7 @@ class AudioEngine {
 
         switch type {
         case .began:
-            orcaAudioLogLine("interruption began")
+            orcaAudioLogLine("interruption \(orcaInterruptionDescription(notification)) \(orcaAudioRouteSummary())")
             // The system has already deactivated the session; our own setActive(false) on top of it is one more
             // call-to-media switch before the matching resume switches back.
             sessionActive = false
@@ -453,7 +453,7 @@ class AudioEngine {
         case .ended:
             let rawOptions = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             let shouldResume = AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume)
-            orcaAudioLogLine("interruption ended shouldResume=\(shouldResume)")
+            orcaAudioLogLine("interruption \(orcaInterruptionDescription(notification)) \(orcaAudioRouteSummary())")
             switch interruptionIntent.ended(shouldResume: shouldResume, isRecording: isRecording) {
             case .resume:
                 let resumed = toggleRecording(true)
