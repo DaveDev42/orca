@@ -18,6 +18,8 @@ export type MarkdownInlineContext = {
   onOpenFile?: (pathText: string) => void
   // Web links other than mail go here; the screen decides where they open.
   onOpenLink: (url: string) => void
+  // Web links other than mail also offer a chooser on long-press when the screen provides one.
+  onLongPressLink?: (url: string) => void
   /** Host-confirmed paths are already links in the tree; draw no others. */
   filePathsLinkedInTree?: boolean
   tone: MarkdownTone
@@ -48,6 +50,22 @@ export function openMarkdownHref(
   if (route.kind === 'file' && ctx.onOpenFile) {
     ctx.onOpenFile(route.pathText)
   }
+}
+
+// The long-press for a link: only web links a chooser can serve, never mail.
+export function markdownHrefLongPress(
+  href: string,
+  ctx: Pick<MarkdownInlineContext, 'onLongPressLink'>
+): (() => void) | undefined {
+  const { onLongPressLink } = ctx
+  if (!onLongPressLink) {
+    return undefined
+  }
+  const route = routeMarkdownHref(href)
+  if (route.kind !== 'web' || /^mailto:/i.test(route.url)) {
+    return undefined
+  }
+  return () => onLongPressLink(route.url)
 }
 
 // A plain text run, with tappable file paths split out when onOpenFile is provided.
@@ -91,6 +109,7 @@ function renderLink(
       key={key}
       style={[outer, ctx.styles.link, ctx.tone.link]}
       onPress={() => openMarkdownHref(url, ctx)}
+      onLongPress={markdownHrefLongPress(url, ctx)}
     >
       {label}
     </MarkdownText>
@@ -103,7 +122,8 @@ function renderInlineCode(
   code: string,
   ctx: MarkdownInlineContext,
   outer: SpanStyle,
-  onPress?: () => void
+  onPress?: () => void,
+  onLongPress?: () => void
 ): ReactNode {
   const size =
     ctx.textScale !== 1 ? { fontSize: ctx.styles.inlineCode.fontSize * ctx.textScale } : null
@@ -113,6 +133,7 @@ function renderInlineCode(
       key={key}
       style={[...style, ctx.styles.inlineCodeLink, ctx.tone.link]}
       onPress={onPress}
+      onLongPress={onLongPress}
     >
       {code}
     </MarkdownText>
@@ -160,7 +181,14 @@ function renderPhrasing(
     case 'link': {
       const only = node.children.length === 1 ? node.children[0] : undefined
       return only?.type === 'inlineCode'
-        ? renderInlineCode(key, only.value, ctx, outer, () => openMarkdownHref(node.url, ctx))
+        ? renderInlineCode(
+            key,
+            only.value,
+            ctx,
+            outer,
+            () => openMarkdownHref(node.url, ctx),
+            markdownHrefLongPress(node.url, ctx)
+          )
         : renderLink(key, inlineLabel(node), node.url, ctx, outer)
     }
     case 'htmlSpan': {
