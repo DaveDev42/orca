@@ -3,6 +3,7 @@ import { CONNECT_ACCOUNT_CHANGED } from '../../shared/connectors/connector-cloud
 import { RemoteRuntimeClientError } from '../../shared/remote-runtime/remote-runtime-client-error'
 import type { RuntimeRequestGuard } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { getActiveOrcaSessionAccount } from '../orca-profiles/cloud-auth/active-team-capabilities'
+import { accountRelayFetch } from '../network/env-proxy-transport'
 import {
   requestConnector,
   UNREADABLE_ANSWER,
@@ -80,7 +81,7 @@ export class ConnectorAccountTransport {
   constructor(
     private readonly origin: string,
     private readonly mint: ConnectorTokenMint,
-    private readonly fetchImpl: typeof globalThis.fetch = globalThis.fetch,
+    private readonly fetchImpl: typeof globalThis.fetch = accountRelayFetch(),
     private readonly now: () => number = Date.now,
     // Every body as it leaves, whichever path sends it (connector-item-links.ts).
     private readonly outbound?: (path: string, body: unknown) => Promise<unknown>

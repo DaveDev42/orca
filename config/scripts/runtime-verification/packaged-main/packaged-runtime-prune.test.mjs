@@ -43,7 +43,7 @@ describe('packaged runtime node_modules prune', () => {
     )
     writeFileSync(
       join(packageDir, 'index.js'),
-      "import { loadStatic } from './src/static.js'\nimport 'gone'\ntry { require('./build/addon.node') } catch {}\n"
+      "import { loadStatic } from './src/static.js'\nimport 'gone'\ntry { require('./build/addon.node') } catch {}\n/** @type {import('./types/index.d.ts').Thing} */\n"
     )
     writeFileSync(join(packageDir, 'src', 'static.js'), 'export const loadStatic = () => null\n')
     mkdirSync(join(nodeModulesDir, 'gone'))
