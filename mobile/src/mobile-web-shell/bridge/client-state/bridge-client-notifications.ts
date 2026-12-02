@@ -1,4 +1,9 @@
 import type { BridgeTerminalToolbar } from '../native-capabilities/bridge-terminal-key'
+import {
+  BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY,
+  BRIDGE_KEY_COMMANDS_GRANT,
+  type BridgeKeyCommands
+} from '../native-capabilities/bridge-key-commands'
 import type { ForegroundNudgeReason } from '../../../transport/connection/connection-state'
 import {
   BRIDGE_CONNECTOR_RETURN_GRANT,
@@ -60,6 +65,7 @@ export type BridgeClientNotifications = {
     toolbar?: BridgeTerminalToolbar
   ) => void
   notifyConnectorReturnClaim: (sources: readonly ConnectorLinkSource[], reassert?: boolean) => void
+  notifyKeyCommandsClaim: (commands: BridgeKeyCommands) => void
 }
 
 export function createBridgeClientNotifications(
@@ -181,6 +187,17 @@ export function createBridgeClientNotifications(
           name: BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY,
           sources: [...sources],
           ...(reassert ? { reassert: true } : {})
+        })
+      }
+    },
+    // Only to a shell that granted key commands; an older one registers nothing and keeps the chords.
+    notifyKeyCommandsClaim: (commands) => {
+      if (deps.hasGrant(BRIDGE_KEY_COMMANDS_GRANT)) {
+        post({
+          v: BRIDGE_PROTOCOL_VERSION,
+          type: 'notify',
+          name: BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY,
+          commands: [...commands]
         })
       }
     }
