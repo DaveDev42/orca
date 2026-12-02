@@ -5624,7 +5624,7 @@
             "openTaskTerminal": "Aufgaben-Terminal öffnen",
             "systemBrowser": "System-Browser",
             "orcaBrowser": "Orca-Browser",
-            "systemBrowserChoice": "Systembrowser",
+            "systemBrowserChoice": "System-Browser",
             "orcaBrowserThisDevice": "Orca-Browser (dieses Gerät)",
             "orcaBrowserRemoteStreaming": "Orca-Browser (Remote-Streaming)",
             "terminalLinkSettings": "Einstellungen für Terminal-Links",
