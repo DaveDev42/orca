@@ -76,7 +76,7 @@ export function dispatchTerminalWebViewNotification(
   } else if (msg.type === 'open-url') {
     const url = typeof msg.url === 'string' ? msg.url : ''
     if (url.length > 0) {
-      handlers.onOpenUrl?.(url)
+      handlers.onOpenUrl?.(url, msg.chooser === true ? { chooser: true } : undefined)
     }
   } else if (msg.type === 'keyboard-avoidance-metrics') {
     handlers.onKeyboardAvoidanceMetrics?.(parseTerminalKeyboardAvoidanceMetrics(msg))
