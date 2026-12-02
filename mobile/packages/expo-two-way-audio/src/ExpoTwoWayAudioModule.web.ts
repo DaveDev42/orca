@@ -10,6 +10,9 @@ type ExpoTwoWayAudioWebModule = {
   toggleRecording: (val: boolean) => boolean
   isRecording: () => boolean
   tearDown: () => void
+  audioLog?: (message: string) => void
+  getAudioTrace?: (afterStep: number, limit: number) => unknown
+  markAudioState?: (label: string) => void
   restart: () => void
   getMicrophonePermissionsAsync: () => Promise<PermissionResponse>
   requestMicrophonePermissionsAsync: () => Promise<PermissionResponse>
@@ -34,6 +37,9 @@ const ExpoTwoWayAudioModule: ExpoTwoWayAudioWebModule = {
   toggleRecording: () => false,
   isRecording: () => false,
   tearDown: noop,
+  audioLog: noop,
+  getAudioTrace: () => null,
+  markAudioState: noop,
   restart: noop,
   getMicrophonePermissionsAsync: async () => deniedMicrophonePermission,
   requestMicrophonePermissionsAsync: async () => deniedMicrophonePermission,
