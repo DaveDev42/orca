@@ -26,6 +26,7 @@ import {
   isRecord,
   pageHostsCrossSiteFrame
 } from './cross-site-frame-hit-test'
+import { frameWheelScrollExpression } from './cross-site-frame-wheel'
 
 // Why: Chromium can't hit-test out-of-process frames on offscreen pages, so page-level CDP mouse
 // input over a cross-site frame lands in its parent. Send it to the frame's own session instead.
@@ -236,17 +237,25 @@ async function sendToRoute(
   if (!sessionId) {
     return await sendInput('Input.dispatchMouseEvent', params)
   }
-  return await sendFrameSessionInput(
-    webContents,
-    sendInput,
-    sessionId,
-    'Input.dispatchMouseEvent',
-    {
-      ...params,
-      // Off the page (a leave, or cleanup's cancelling release) stays off the frame too.
-      ...(point.x < 0 || point.y < 0 ? OFF_FRAME_POINT : toFrame(route.frames, point))
-    }
-  )
+  const at = point.x < 0 || point.y < 0 ? OFF_FRAME_POINT : toFrame(route.frames, point)
+  if (params.type === 'mouseWheel') {
+    // Why: the frame's own wheel is not applied on an offscreen page, so scroll it directly; a
+    // native wheel as well would scroll twice.
+    await sendFrameSessionInput(webContents, sendInput, sessionId, 'Runtime.evaluate', {
+      expression: frameWheelScrollExpression(
+        at,
+        typeof params.deltaX === 'number' ? params.deltaX : 0,
+        typeof params.deltaY === 'number' ? params.deltaY : 0
+      ),
+      returnByValue: true
+    })
+    return {}
+  }
+  return await sendFrameSessionInput(webContents, sendInput, sessionId, 'Input.dispatchMouseEvent', {
+    ...params,
+    // Off the page (a leave, or cleanup's cancelling release) stays off the frame too.
+    ...at
+  })
 }
 
 /** Page-level Input.dispatchMouseEvent for an offscreen page, delivered to the frame under the pointer. */
