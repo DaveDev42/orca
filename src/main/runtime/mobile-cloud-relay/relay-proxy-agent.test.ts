@@ -32,7 +32,8 @@ const PROXY_VARS = [
   'https_proxy',
   'all_proxy',
   'NO_PROXY',
-  'no_proxy'
+  'no_proxy',
+  'ORCA_RELAY_PROXY'
 ]
 
 function startControlSocket(): void {
@@ -109,6 +110,32 @@ describe('relay sockets and proxy env', () => {
   it('hands an http proxy to the HTTP CONNECT agent instead of a SOCKS agent', async () => {
     clearProxyEnv()
     vi.stubEnv('HTTPS_PROXY', 'http://proxy.corp:8080')
+    startControlSocket()
+    await startDataSocket()
+
+    expect(constructed).toHaveLength(2)
+    for (const { options } of constructed) {
+      expect(options.agent).toBeDefined()
+      expect(options.agent).not.toBeInstanceOf(SocksProxyAgent)
+    }
+  })
+
+  it('uses ORCA_RELAY_PROXY for both relay sockets without exporting it as a proxy variable', async () => {
+    clearProxyEnv()
+    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:1080')
+    startControlSocket()
+    await startDataSocket()
+
+    expect(constructed).toHaveLength(2)
+    for (const { options } of constructed) {
+      expect(options.agent).toBeInstanceOf(SocksProxyAgent)
+    }
+    expect(process.env.ALL_PROXY).toBe('')
+  })
+
+  it('tunnels an http ORCA_RELAY_PROXY with the HTTP CONNECT agent', async () => {
+    clearProxyEnv()
+    vi.stubEnv('ORCA_RELAY_PROXY', 'http://proxy.corp:8080')
     startControlSocket()
     await startDataSocket()
 
