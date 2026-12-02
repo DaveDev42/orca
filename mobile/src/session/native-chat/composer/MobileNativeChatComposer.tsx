@@ -6,8 +6,9 @@ import {
   focusMobileNativeChatTextDestination,
   pruneMobileNativeChatDraftSkills
 } from './drafts/mobile-native-chat-draft-inputs'
+import { useDictationFocus } from './dictation/use-mobile-native-chat-composer-dictation-focus'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
@@ -110,7 +111,6 @@ export function MobileNativeChatComposer({
   const groupRef = useRef<HostInstance>(null)
   // This composer's ✕, which its own held mic may be released over.
   const cancelRef = useRef<HostInstance>(null)
-  const [focused, setFocused] = useState(false)
   const pickerState = useMobileNativeChatPickerPresentation(
     sessionOptions?.controller.optionPickerRequest
   )
@@ -249,10 +249,11 @@ export function MobileNativeChatComposer({
   ) : null
   const micLive = micActive || micStarting === true || micProcessing === true
   const dictationFailed = useMobileNativeChatDictationFailed()
+  const focus = useDictationFocus()
   // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
   const collapsed =
     !editSession &&
-    !focused &&
+    !focus.focused &&
     value === '' &&
     attachmentCount === 0 &&
     !isAttaching &&
@@ -308,12 +309,12 @@ export function MobileNativeChatComposer({
                   }
                 }}
                 onFocus={() => {
-                  setFocused(true)
+                  focus.onFocus()
                   if (draftScopeKey) {
                     focusMobileNativeChatTextDestination(draftScopeKey)
                   }
                 }}
-                onBlur={() => setFocused(false)}
+                onBlur={focus.onBlur}
                 onWebPaste={onWebPaste}
                 // Controlled only transiently right after an autocomplete insert.
                 selection={menu.pendingSelection ?? undefined}
@@ -361,7 +362,7 @@ export function MobileNativeChatComposer({
                     context={modes.context}
                     sendInFlight={sending || isAttaching}
                     picker={pickerState}
-                    focused={focused}
+                    focused={focus.focused}
                     fieldRef={fieldRef}
                     goalChip={goal.chip}
                   />
