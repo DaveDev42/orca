@@ -6,6 +6,7 @@ import {
   pruneMobileNativeChatDraftSkills,
   useMobileComposerFocus
 } from './drafts/mobile-native-chat-draft-inputs'
+import { prewarmMobileDictation } from '../../../dictation/mobile-dictation-prewarm'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
 import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
@@ -322,7 +323,12 @@ export function MobileNativeChatComposer({
                     headChord?.run(followUp?.action === 'queue' && followUp.offersChoice)
                   }
                 }}
-                {...fieldFocusProps}
+                onFocus={() => {
+                  fieldFocusProps.onFocus()
+                  // A focused composer asks for the recognizer status; audio stays off until a dictation starts.
+                  prewarmMobileDictation()
+                }}
+                onBlur={fieldFocusProps.onBlur}
                 onWebPaste={onWebPaste}
                 // Controlled only transiently right after an autocomplete insert.
                 selection={menu.pendingSelection ?? undefined}
