@@ -15,6 +15,8 @@ public class ExpoTwoWayAudioModule: Module {
 
         OnCreate { [weak self] in
             guard let self else { return }
+            // From app start on, so route, interruption and volume changes between dictations are in the trace.
+            OrcaAudioTrace.shared.startObserving()
             let permissionsManager = self.appContext?.permissions
             EXPermissionsMethodsDelegate.register(
                 [
@@ -101,6 +103,24 @@ public class ExpoTwoWayAudioModule: Module {
             } else {
                 print("This code only runs on iOS 14 and lower")
             }
+        }
+
+        // JavaScript's side of the audio story (who opened, began, ended or released the session and why), so a
+        // stuck session in the device log names its caller. Best effort; carries no data beyond the message.
+        Function("audioLog") { (message: String) in
+            orcaAudioLogLine("js: \(message)")
+        }
+
+        // The in-memory trace ring (see OrcaAudioTrace): lines with a step above `afterStep`, oldest first. JavaScript
+        // ships them to the paired desktop; only state and route text, never audio or transcripts.
+        Function("getAudioTrace") { (afterStep: Int, limit: Int) -> [String: Any] in
+            OrcaAudioTrace.shared.snapshot(after: afterStep, limit: limit)
+        }
+
+        // One line with the whole session state (category, mode, options, route, rates, volume), so a shipped batch
+        // starts from a known state even when nothing changed since the last one.
+        Function("markAudioState") { (label: String) in
+            orcaAudioLogLine("state \(label) \(orcaAudioSessionSummary())")
         }
 
         Function("tearDown") {
