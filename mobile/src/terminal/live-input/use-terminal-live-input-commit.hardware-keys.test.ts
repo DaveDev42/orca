@@ -97,17 +97,75 @@ describe('hardware keys after live-field text', () => {
     expect(received.join('')).toBe('ls 한\r')
   })
 
-  it('sends a hardware Backspace as one DEL and starts the field over', async () => {
+  // Dave's 1028 report: Backspace emptied the whole field. Backspace now edits the field (the
+  // binding passes it), so the field and the terminal both lose exactly one character.
+  it('deletes one character for "abc" then Backspace, in the field and the terminal', async () => {
+    const { commit, received } = mount()
+    type(commit(), 'a', false)
+    type(commit(), 'ab', false)
+    type(commit(), 'abc', false)
+    await settle()
+    commit().handleLiveInputKeyPress({ nativeEvent: { key: 'Backspace' } })
+    commit().handleLiveInputChange({
+      nativeEvent: { text: 'ab', isComposing: false, inputType: 'deleteContentBackward' }
+    })
+    await settle()
+    type(commit(), 'abx', false)
+    await settle()
+    expect(received.join('')).toBe('abc\x7fx')
+  })
+
+  it('sends one DEL for Backspace on an empty field', async () => {
+    const { commit, received } = mount()
+    commit().handleLiveInputKeyPress({ nativeEvent: { key: 'Backspace' } })
+    await settle()
+    expect(received).toEqual(['\x7f'])
+  })
+
+  it('takes one jamo off a composing syllable and sends nothing until it commits', async () => {
+    const { commit, received } = mount()
+    type(commit(), '한', false)
+    type(commit(), '한ㄱ', true)
+    type(commit(), '한그', true)
+    type(commit(), '한글', true)
+    await settle()
+    expect(received.join('')).toBe('한')
+    // The input method's Backspace: 글 → 그, still composing.
+    commit().handleLiveInputKeyPress({ nativeEvent: { key: 'Backspace' } })
+    type(commit(), '한그', true)
+    await settle()
+    expect(received.join('')).toBe('한')
+    commit().handleLiveInputCompositionEnd('한그')
+    await settle()
+    expect(received.join('')).toBe('한그')
+  })
+
+  it('deletes a committed Hangul syllable as one character', async () => {
+    const { commit, received } = mount()
+    type(commit(), '한', true)
+    type(commit(), '한글', false)
+    await settle()
+    commit().handleLiveInputKeyPress({ nativeEvent: { key: 'Backspace' } })
+    commit().handleLiveInputChange({
+      nativeEvent: { text: '한', isComposing: false, inputType: 'deleteContentBackward' }
+    })
+    await settle()
+    expect(received.join('')).toBe('한글\x7f')
+  })
+
+  it('keeps the field for a forward delete, so the next Backspace still matches', async () => {
     const { commit, received } = mount()
     type(commit(), 'ls', false)
     await settle()
     await act(async () => {
-      await commit().handleLiveInputAccessoryBytes({ bytes: '\x7f', endsFieldSession: true })
+      await commit().handleLiveInputAccessoryBytes({ bytes: '\x1b[3~' })
     })
-    // The next keystroke lands on an empty field and is not diffed against the echoed "ls".
-    type(commit(), 'a', false)
+    commit().handleLiveInputKeyPress({ nativeEvent: { key: 'Backspace' } })
+    commit().handleLiveInputChange({
+      nativeEvent: { text: 'l', isComposing: false, inputType: 'deleteContentBackward' }
+    })
     await settle()
-    expect(received.join('')).toBe('ls\x7fa')
+    expect(received.join('')).toBe('ls\x1b[3~\x7f')
   })
 
   it('keeps vim-style motions in order after echoed text', async () => {

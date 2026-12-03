@@ -7,6 +7,41 @@ import {
 } from '../key-input/terminal-hardware-key-chord'
 import type { TerminalLiveAccessoryInput } from './terminal-live-accessory-input'
 import type { TerminalTextFieldKeyOptions } from './terminal-text-field-submit-binding'
+import {
+  traceKeyboard,
+  traceKeyCode,
+  traceSequenceName
+} from '../../platform/keyboard/keyboard-trace'
+import {
+  publishLiveInputPreedit,
+  toggleKeyboardReadout
+} from '../../platform/keyboard/keyboard-input-view-state'
+
+// Cmd+Ctrl+Option+K opens the keyboard readout; no system or terminal chord uses it.
+function isReadoutChord(event: KeyboardEvent): boolean {
+  return event.metaKey && event.ctrlKey && event.altKey && event.code === 'KeyK'
+}
+
+function decisionLabel(decision: ReturnType<typeof resolveTerminalHardwareKey>): {
+  readonly decision: string
+  readonly seq?: string
+  readonly len?: number
+  readonly endsField?: boolean
+} {
+  switch (decision.kind) {
+    case 'send':
+      return {
+        decision: 'send',
+        seq: traceSequenceName(decision.input.bytes),
+        len: decision.input.bytes.length,
+        endsField: decision.input.endsFieldSession === true
+      }
+    case 'command':
+      return { decision: `command:${decision.command}` }
+    default:
+      return { decision: decision.kind }
+  }
+}
 
 // Safari can re-deliver a key the input method processed once composition has ended; a chord
 // already sent from inside the composition swallows that echo instead of sending twice.
@@ -26,7 +61,43 @@ export function bindTerminalTextFieldSubmit(
     return () => {}
   }
   const field = node
+  // The browser's field binds without key options and is not traced.
+  const traced = keyOptions !== undefined
+  const trace = (event: string, fields: Parameters<typeof traceKeyboard>[1] = {}): void => {
+    if (traced) {
+      traceKeyboard(event, { fieldLen: field.value.length, ...fields })
+    }
+  }
+  const traceInput = (event: Event): void => {
+    if (event instanceof InputEvent) {
+      trace(event.type, {
+        inputType: event.inputType,
+        dataLen: event.data?.length ?? 0,
+        composing: event.isComposing
+      })
+    }
+  }
+  const traceFocus = (event: Event): void => trace(event.type)
+  const traceKeyUp = (event: Event): void => {
+    if (event instanceof KeyboardEvent) {
+      trace('keyup', {
+        code: traceKeyCode(event.code, {
+          ctrl: event.ctrlKey,
+          alt: event.altKey,
+          meta: event.metaKey
+        })
+      })
+    }
+  }
+  const updateComposition = (event: Event): void => {
+    if (event instanceof CompositionEvent) {
+      const data = event.data ?? ''
+      publishLiveInputPreedit(data)
+      trace('compositionupdate', { dataLen: data.length })
+    }
+  }
   const submitOnLineBreak = (event: Event): void => {
+    traceInput(event)
     if (!(event instanceof InputEvent)) {
       return
     }
@@ -42,9 +113,12 @@ export function bindTerminalTextFieldSubmit(
   let composedChord: { code: string; at: number } | null = null
   const startComposition = (): void => {
     composing = true
+    trace('compositionstart')
   }
   const endComposition = (): void => {
     composing = false
+    publishLiveInputPreedit('')
+    trace('compositionend')
     onCompositionEnd?.(field.value)
   }
   const deliver = (
@@ -74,6 +148,31 @@ export function bindTerminalTextFieldSubmit(
     }
     keyOptions?.onPhysicalKey?.(event)
     const imeKey = composing || event.isComposing || event.keyCode === 229
+    const keyFields = {
+      code: traceKeyCode(event.code, {
+        ctrl: event.ctrlKey,
+        alt: event.altKey,
+        meta: event.metaKey
+      }),
+      // Named keys only: a printable key's value is typed text.
+      named: /^[A-Z][A-Za-z0-9]+$/.test(event.key) ? event.key.slice(0, 24) : null,
+      mods: [
+        event.ctrlKey ? 'C' : '',
+        event.altKey ? 'A' : '',
+        event.shiftKey ? 'S' : '',
+        event.metaKey ? 'M' : ''
+      ].join(''),
+      repeat: event.repeat,
+      composing: imeKey,
+      hw: keyOptions?.hardwareKeyboard?.() ?? false
+    }
+    if (traced && isReadoutChord(event)) {
+      toggleKeyboardReadout()
+      trace('keydown', { ...keyFields, decision: 'readout-toggle' })
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     if (
       composedChord !== null &&
       !event.repeat &&
@@ -81,6 +180,7 @@ export function bindTerminalTextFieldSubmit(
       performance.now() - composedChord.at < COMPOSED_CHORD_ECHO_MS
     ) {
       composedChord = null
+      trace('keydown', { ...keyFields, decision: 'dropped', why: 'composed-echo' })
       event.preventDefault()
       event.stopPropagation()
       return
@@ -107,11 +207,19 @@ export function bindTerminalTextFieldSubmit(
     // A chord inside a Hangul word: the send commits the held syllable ahead of the chord's bytes,
     // the order a Korean input method on a Mac gives Terminal (word, then Esc / Ctrl+C / arrow).
     if (!deliver(decision, keyOptions?.onKeyCommand)) {
+      // Passed keys are the field's or the input method's: an edit, a typed character, a candidate.
+      trace('keydown', {
+        ...keyFields,
+        ...decisionLabel(decision),
+        ...(decision.kind !== 'pass' ? { why: 'not-taken' } : { to: imeKey ? 'ime' : 'field' })
+      })
       return
     }
+    trace('keydown', { ...keyFields, ...decisionLabel(decision) })
     composedChord = imeKey ? { code: event.code, at: performance.now() } : null
     // The send committed the marked text and emptied the field, so no composition is left to wait on.
     composing = false
+    publishLiveInputPreedit('')
     event.preventDefault()
     event.stopPropagation()
   }
@@ -119,7 +227,19 @@ export function bindTerminalTextFieldSubmit(
   field.addEventListener('compositionstart', startComposition)
   field.addEventListener('compositionend', endComposition)
   field.addEventListener('keydown', captureKeyChord, true)
+  if (traced) {
+    field.addEventListener('input', traceInput)
+    field.addEventListener('compositionupdate', updateComposition)
+    field.addEventListener('keyup', traceKeyUp)
+    field.addEventListener('focus', traceFocus)
+    field.addEventListener('blur', traceFocus)
+  }
   return () => {
+    field.removeEventListener('input', traceInput)
+    field.removeEventListener('compositionupdate', updateComposition)
+    field.removeEventListener('keyup', traceKeyUp)
+    field.removeEventListener('focus', traceFocus)
+    field.removeEventListener('blur', traceFocus)
     field.removeEventListener('beforeinput', submitOnLineBreak)
     field.removeEventListener('compositionstart', startComposition)
     field.removeEventListener('compositionend', endComposition)
