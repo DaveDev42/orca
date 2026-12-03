@@ -15,6 +15,7 @@ const screen = vi.hoisted(() => ({
   height: 667,
   keysInRail: false,
   keyboardLift: 0,
+  keyboardOcclusion: 0,
   hardwareKeyboard: false
 }))
 const rail = vi.hoisted(() => ({ openMoreKeys: vi.fn() }))
@@ -114,7 +115,8 @@ vi.mock('../i18n/use-mobile-translation', () => ({
   useMobileTranslation: () => (_key: string, fallback: string) => fallback
 }))
 vi.mock('../terminal/session/input-controls/use-mobile-session-keyboard-lift', () => ({
-  useMobileSessionKeyboardLift: () => screen.keyboardLift
+  useMobileSessionKeyboardLift: () => screen.keyboardLift,
+  useMobileSessionKeyboardOcclusion: () => screen.keyboardOcclusion
 }))
 vi.mock('../terminal/session/input-controls/live-input-capture', () => ({
   useLiveInputCaptureText: () => ''
@@ -214,6 +216,7 @@ afterEach(() => {
     height: 667,
     keysInRail: false,
     keyboardLift: 0,
+    keyboardOcclusion: 0,
     hardwareKeyboard: false
   })
   Object.assign(route, { back: null, focusEffects: [] })
@@ -264,6 +267,42 @@ it('hides the key row and its sheet while a hardware keyboard types', () => {
   expect(tree!.root.findAll((node) => isHost(node, 'Keys'))).toHaveLength(0)
   expect(tree!.root.findAll((node) => isHost(node, 'Sheet'))).toHaveLength(0)
   expect(tree!.root.findAll((node) => isHost(node, 'TextField'))).toHaveLength(1)
+})
+
+it('keeps the field focused out of sight and reserves the shortcut bar under a hardware keyboard', () => {
+  Object.assign(screen, {
+    width: 1024,
+    height: 1366,
+    hardwareKeyboard: true,
+    keyboardOcclusion: 69
+  })
+  act(() => {
+    tree = create(createElement(MobileSessionCommandDock, { controller, terminalHeight: 500 }))
+  })
+  const field = tree!.root.find((node) => isHost(node, 'TextField'))
+  const bar = field.parent?.parent
+  const barStyle = Object.assign({}, ...[bar?.props.style].flat(3).filter(Boolean))
+  expect(barStyle).toMatchObject({ position: 'absolute', opacity: 0 })
+  const dockStyle = Object.assign(
+    {},
+    ...[tree!.root.children[0]].map((node) =>
+      typeof node === 'string'
+        ? {}
+        : Object.assign({}, ...[node.props.style].flat(3).filter(Boolean))
+    )
+  )
+  expect(dockStyle.paddingBottom).toBe(69)
+  // A frame mostly off screen is capped at the shortcut bar's height.
+  Object.assign(screen, { keyboardOcclusion: 320 })
+  act(() => {
+    tree!.update(createElement(MobileSessionCommandDock, { controller, terminalHeight: 501 }))
+  })
+  const capped = tree!.root.children[0]
+  const cappedStyle =
+    typeof capped === 'string'
+      ? {}
+      : Object.assign({}, ...[capped.props.style].flat(3).filter(Boolean))
+  expect(cappedStyle.paddingBottom).toBe(90)
 })
 
 it('keeps the scrolling row for a page with no app bridge', () => {
