@@ -13,6 +13,7 @@ import type {
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
+import type { AgentRestoreApi } from './api/agent-restore/agent-restore-api'
 import type {
   ClaudeUsageApi,
   CodexUsageApi,
@@ -215,6 +216,8 @@ export type PreloadApi = {
   gitBash: RuntimeApi['gitBash']
   plugins: PluginsApi
   agentStatus: AgentStatusApi
+  /** Absent in web clients: only the desktop restores its own agent tabs. */
+  agentRestore?: AgentRestoreApi
   mobile: MobileApi
   speech: SpeechApi
 }
