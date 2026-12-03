@@ -207,7 +207,7 @@ export function HardwareKeyboardReadout({
   const lastKey = trace.lines.findLast((line) => line.text.startsWith('{"e":"keydown"'))
   const text = [
     `mode ${diagnostics.attached ? 'HARDWARE' : 'soft'}  why ${diagnostics.lastReason}`,
-    `native ${String(diagnostics.native)}  typed ${String(diagnostics.typed)}  softOverride ${String(diagnostics.softOverride)}`,
+    `native ${String(diagnostics.native)}  typed ${String(diagnostics.typed)}  threshold ${diagnostics.threshold}`,
     `lastPhysicalKey ${diagnostics.lastPhysicalKeyAgoMs ?? '-'} ms ago  occlusion ${diagnostics.softKeyboardHeight}`,
     `last ${lastKey?.text ?? '-'}`,
     `layout ${JSON.stringify(sessionLayout(controller, layout))}`,
