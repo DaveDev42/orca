@@ -10,6 +10,7 @@ import { isRpcResponse } from '../../../../../src/shared/remote-runtime/rpc/rpc-
 import type { RpcResponse } from '../../../transport/rpc/rpc-wire-types'
 import { BridgeConnectionSnapshotSchema } from './bridge-connection-snapshot'
 import { BridgeErrorCaptureSchema } from './bridge-error-capture'
+import { BridgeGrantsSchema } from './bridge-grants'
 import { BridgeInitRouteSchema } from './bridge-init-route'
 import { BridgePageRouteGrantsSchema } from './bridge-page-route-grants'
 import { BridgeSafeAreaInsetsSchema } from '../page-geometry/bridge-safe-area-insets'
@@ -48,15 +49,7 @@ import {
 
 export const BRIDGE_BINARY_FORMATS = ['jpeg', 'png'] as const
 
-export const BridgeGrantsSchema = z.object({
-  rpc: z.object({
-    maxPendingRequests: z.number().int().positive(),
-    maxSubscriptions: z.number().int().positive()
-  }),
-  native: z.array(z.string().min(1).max(64))
-})
-
-export type BridgeGrants = z.infer<typeof BridgeGrantsSchema>
+export { BridgeGrantsSchema, type BridgeGrants } from './bridge-grants'
 
 // Forward only nonsecret host profile fields: web SecureStore is empty, but the bridge already owns credentials/RPC and the page needs host labels to render.
 export const BridgeInitHostSchema = z.object({
@@ -297,6 +290,9 @@ const BridgeHostMessageSchema = z.union([
     terminalKeyRail: salvagedOptional('terminalKeyRail', BridgeTerminalKeyRailSchema).optional(),
     // Older pages strip this key; a locale this page does not ship is salvaged rather than refusing init.
     uiLocale: salvagedOptional('uiLocale', BridgeUiLocaleSchema).optional(),
+    /** Whether the shell sees a hardware keyboard connected. Absent means the shell cannot tell,
+     *  and the page reads the keyboard from its own keydowns. */
+    hardwareKeyboard: salvagedOptional('hardwareKeyboard', z.boolean()).optional(),
     host: BridgeInitHostSchema.optional(),
     // The status the shell's compatibility gate already read; older shells omit it and the page asks.
     // Opaque here: the page's status gate validates it with the reader it already loads.
