@@ -60,8 +60,28 @@ describe('resolveTerminalHardwareKey', () => {
     expect(resolveTerminalHardwareKey(key('Enter', 'Enter'), IOS)).toEqual({ kind: 'pass' })
   })
 
-  it('sends editing keys straight to the terminal with a hardware keyboard', () => {
-    expect(bytes(resolveTerminalHardwareKey(key('Backspace', 'Backspace'), HARDWARE))).toBe('\x7f')
+  it('leaves Backspace to the field in both modes, so one press deletes one character', () => {
+    for (const context of [IOS, HARDWARE]) {
+      expect(resolveTerminalHardwareKey(key('Backspace', 'Backspace'), context)).toEqual({
+        kind: 'pass'
+      })
+      expect(
+        resolveTerminalHardwareKey(key('Backspace', 'Backspace', { shiftKey: true }), context)
+      ).toEqual({ kind: 'pass' })
+      expect(
+        resolveTerminalHardwareKey(key('Backspace', 'Backspace', { repeat: true }), context)
+      ).toEqual({ kind: 'pass' })
+    }
+  })
+
+  it('sends forward delete without ending the field session, since it edits past the cursor', () => {
+    expect(resolveTerminalHardwareKey(key('Delete', 'Delete'), HARDWARE)).toEqual({
+      kind: 'send',
+      input: { bytes: '\x1b[3~' }
+    })
+  })
+
+  it('sends caret keys straight to the terminal with a hardware keyboard', () => {
     expect(bytes(resolveTerminalHardwareKey(key('Delete', 'Delete'), HARDWARE))).toBe('\x1b[3~')
     expect(bytes(resolveTerminalHardwareKey(key('ArrowLeft', 'ArrowLeft'), HARDWARE))).toBe(
       '\x1b[D'
@@ -198,8 +218,8 @@ describe('resolveTerminalHardwareKey', () => {
   it('repeats held keys', () => {
     const held = { repeat: true }
     expect(bytes(resolveTerminalHardwareKey(key('ArrowUp', 'ArrowUp', held), IOS))).toBe('\x1b[A')
-    expect(bytes(resolveTerminalHardwareKey(key('Backspace', 'Backspace', held), HARDWARE))).toBe(
-      '\x7f'
+    expect(bytes(resolveTerminalHardwareKey(key('Delete', 'Delete', held), HARDWARE))).toBe(
+      '\x1b[3~'
     )
     expect(
       bytes(resolveTerminalHardwareKey(key('h', 'KeyH', { ctrlKey: true, repeat: true }), IOS))

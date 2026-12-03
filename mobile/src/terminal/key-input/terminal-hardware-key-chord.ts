@@ -133,6 +133,10 @@ function send(input: TerminalLiveAccessoryInput | null): TerminalHardwareKeyDeci
   }
 }
 
+function sendKeepingField(input: TerminalLiveAccessoryInput | null): TerminalHardwareKeyDecision {
+  return input ? { kind: 'send', input: { bytes: input.bytes } } : PASS
+}
+
 function bytesOf(key: string, ctrl: boolean, alt: boolean, shift: boolean): string | null {
   const modifiers: ('ctrl' | 'alt' | 'shift')[] = []
   if (ctrl) {
@@ -281,18 +285,25 @@ export function resolveTerminalHardwareKey(
   }
   const specialKey = getTerminalLiveSpecialKeyId(key)
   if (specialKey) {
+    // Backspace never ends the field's session, with or without a hardware keyboard: while the
+    // field holds text the field deletes one character and the mirror sends one DEL for it, so the
+    // field and the terminal stay the same line; once it is empty onKeyPress sends the DEL itself.
+    if (key === 'Backspace' && !event.ctrlKey && !event.altKey) {
+      return PASS
+    }
     // Without a hardware keyboard the field edits its own text; onKeyPress forwards the key once it is empty.
     if (plain && FIELD_EDITING_KEYS.has(key) && !context.hardwareKeyboard) {
       return PASS
     }
-    return send(
-      createTerminalKeyChordInput({
-        key: specialKey,
-        ctrl: event.ctrlKey,
-        alt: event.altKey,
-        shift: event.shiftKey
-      })
-    )
+    const input = createTerminalKeyChordInput({
+      key: specialKey,
+      ctrl: event.ctrlKey,
+      alt: event.altKey,
+      shift: event.shiftKey
+    })
+    // Forward delete takes what follows the cursor, which the field's text never covers, so the
+    // field keeps its text and its mirror stays true.
+    return plain && key === 'Delete' ? sendKeepingField(input) : send(input)
   }
   if (!event.ctrlKey && !event.altKey) {
     return PASS
