@@ -47,7 +47,7 @@ beforeEach(() => {
 })
 
 describe('hardware keyboard detection', () => {
-  it('starts detached and attaches on a physical keydown', () => {
+  it('starts detached and attaches on a physical keydown with no on-screen keyboard', () => {
     expect(isHardwareKeyboardAttached()).toBe(false)
     noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
     expect(isHardwareKeyboardAttached()).toBe(true)
@@ -59,14 +59,49 @@ describe('hardware keyboard detection', () => {
     expect(isHardwareKeyboardAttached()).toBe(true)
   })
 
-  // 1028 on a real iPad: a tall occlusion reading under a hardware keyboard kept the mode off.
-  it('attaches on a physical keydown even while the reported frame is tall', () => {
-    softKeyboard.height = 320
+  // The iPhone trace from 2026-12-04: the on-screen keyboard reports real codes for some keys.
+  it('never enters under an iPhone on-screen keyboard, through taps, Korean taps, Return and blur', () => {
+    const changes = vi.fn()
+    subscribeHardwareKeyboard(changes)
+    publishNativeHardwareKeyboard(false)
+    moveSoftKeyboard(328)
+    noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
+    expect(isHardwareKeyboardAttached()).toBe(false)
+    for (let i = 0; i < 4; i += 1) {
+      advance(400)
+      noteHardwareKeyEvent({ key: 'ㅎ', code: 'Unidentified' })
+      expect(isHardwareKeyboardAttached()).toBe(false)
+    }
+    noteHardwareKeyEvent({ key: 'Enter', code: 'Enter' })
+    expect(isHardwareKeyboardAttached()).toBe(false)
+    moveSoftKeyboard(0)
+    expect(isHardwareKeyboardAttached()).toBe(false)
+    expect(changes).not.toHaveBeenCalled()
+  })
+
+  it('never enters under a tall keyboard when the shell cannot tell either', () => {
+    subscribeHardwareKeyboard(() => {})
+    moveSoftKeyboard(328)
+    noteHardwareKeyEvent({ key: 'Enter', code: 'Enter' })
+    moveSoftKeyboard(0)
+    expect(isHardwareKeyboardAttached()).toBe(false)
+  })
+
+  it('leaves at once when the occlusion grows tall in the mode', () => {
+    subscribeHardwareKeyboard(() => {})
+    moveSoftKeyboard(69)
+    noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
+    expect(isHardwareKeyboardAttached()).toBe(true)
+    moveSoftKeyboard(328)
+    expect(isHardwareKeyboardAttached()).toBe(false)
+    // Closing it does not bring the mode back; a new physical key under the short bar does.
+    moveSoftKeyboard(0)
+    expect(isHardwareKeyboardAttached()).toBe(false)
     noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
     expect(isHardwareKeyboardAttached()).toBe(true)
   })
 
-  it('ignores on-screen keydowns right after a physical key, and leaves on them later', () => {
+  it('leaves on an on-screen keydown a moment after the last physical one', () => {
     noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
     noteHardwareKeyEvent({ key: 'a', code: '' })
     expect(isHardwareKeyboardAttached()).toBe(true)
@@ -77,55 +112,19 @@ describe('hardware keyboard detection', () => {
     expect(isHardwareKeyboardAttached()).toBe(false)
   })
 
-  it('leaves when the on-screen keyboard frame grows tall after no physical key for a moment', () => {
-    const changes = vi.fn()
-    const unsubscribe = subscribeHardwareKeyboard(changes)
-    moveSoftKeyboard(69)
-    noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
-    expect(changes).toHaveBeenCalledTimes(1)
-    // A resize right after a key is the shortcut bar, not an on-screen keyboard.
-    moveSoftKeyboard(320)
-    expect(isHardwareKeyboardAttached()).toBe(true)
-    moveSoftKeyboard(69)
-    advance(2_000)
-    moveSoftKeyboard(320)
-    expect(isHardwareKeyboardAttached()).toBe(false)
-    moveSoftKeyboard(0)
-    expect(isHardwareKeyboardAttached()).toBe(false)
-    noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
-    expect(isHardwareKeyboardAttached()).toBe(true)
-    unsubscribe()
-  })
-
-  it('stays attached under a steady tall frame, which no change announced', () => {
-    softKeyboard.height = 320
+  it('follows the shell: connected enters under any occlusion, a disconnect leaves', () => {
     subscribeHardwareKeyboard(() => {})
-    noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
-    advance(5_000)
-    expect(isHardwareKeyboardAttached()).toBe(true)
-  })
-
-  it('follows the shell, whose false at launch does not veto a physical key', () => {
-    publishNativeHardwareKeyboard(false)
-    noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
-    expect(isHardwareKeyboardAttached()).toBe(true)
-    resetHardwareKeyboardForTests(() => clock)
+    moveSoftKeyboard(328)
     publishNativeHardwareKeyboard(true)
     expect(isHardwareKeyboardAttached()).toBe(true)
-    // A real disconnect clears the keydown reading too.
+    moveSoftKeyboard(69)
     noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
     publishNativeHardwareKeyboard(false)
     expect(isHardwareKeyboardAttached()).toBe(false)
-    publishNativeHardwareKeyboard(true)
-    expect(isHardwareKeyboardAttached()).toBe(true)
   })
 
-  it('leaves for a real on-screen keyboard raised while the shell still sees the hardware one', () => {
-    subscribeHardwareKeyboard(() => {})
-    publishNativeHardwareKeyboard(true)
-    advance(2_000)
-    moveSoftKeyboard(320)
-    expect(isHardwareKeyboardAttached()).toBe(false)
+  it("does not let a shell's false at launch veto a physical key under the short bar", () => {
+    publishNativeHardwareKeyboard(false)
     noteHardwareKeyEvent({ key: 'a', code: 'KeyA' })
     expect(isHardwareKeyboardAttached()).toBe(true)
   })
