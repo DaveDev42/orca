@@ -10,6 +10,7 @@ import { workspaceTeammateOf } from '../../../../bots/team-share/agent-workspace
 import { ensureBundledMobileWebBundleCheckedAsync } from '../mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../../../../pty/shell-startup/git-bash'
 import { sessionTabsHideAllAgentSessions } from '../session-tabs/session-tab-agent-status-projection'
+import { getOpenAgentTabRestoreStatusStore } from '../../../../agent-restore/open-agent-tab-restore-status-store'
 
 export const STATUS_METHODS = [
   defineMethod({
@@ -51,7 +52,9 @@ export const STATUS_METHODS = [
           ? { agentSessionsHidden: true }
           : {}),
         appVersion: snapshot.appVersion,
-        ...(teammate ? {} : { remoteUpdateSupport: snapshot.support })
+        ...(teammate ? {} : { remoteUpdateSupport: snapshot.support }),
+        // Paired clients get no restore record: it names this host's sessions.
+        ...(pairedDeviceId ? {} : { agentRestore: getOpenAgentTabRestoreStatusStore().snapshot() })
       }
     }
   })
