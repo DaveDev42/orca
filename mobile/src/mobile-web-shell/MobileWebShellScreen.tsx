@@ -148,6 +148,8 @@ export function MobileWebShellScreen({
   const noticeShown = banner !== null
   // Edge-to-edge disables adjustResize and zeroes WebView IME insets, so visualViewport never shrinks; publish native keyboard height to the page.
   const keyboardInset = Math.max(0, useKeyboardOcclusion())
+  // iOS reports a hardware keyboard connecting; null until it does, and on Android, where nothing does.
+  const [hardwareKeyboard, setHardwareKeyboard] = useState<boolean | null>(null)
   const pageFold = usePageFoldDivision()
   const pageInsets = pageSafeAreaInsets({
     insets: pageFold.safeAreaInsets,
@@ -258,6 +260,7 @@ export function MobileWebShellScreen({
     route: pageRoute,
     safeAreaInsets: pageInsets,
     keyboardInset,
+    hardwareKeyboard,
     pageGeometry: pageFold.geometry,
     foldDivision: pageFold.division,
     terminalKeyRail: keyRail.keys,
@@ -331,10 +334,6 @@ export function MobileWebShellScreen({
   useEffect(() => bridge.publishRoute(pageRoute), [bridge.publishRoute, pageRoute])
 
   usePublishedSafeAreaInsets(bridge.publishSafeAreaInsets, pageInsets)
-  const publishKeyboardInset = bridge.publishKeyboardInset
-  useEffect(() => {
-    publishKeyboardInset(keyboardInset)
-  }, [publishKeyboardInset, keyboardInset])
   usePublishedFoldDivision(bridge.publishFoldDivision, pageFold.division)
   usePublishedShellKeyRail(keyRail.keys, bridge, keyRail.inputOwner, keyRail.toolbar)
 
@@ -413,6 +412,7 @@ export function MobileWebShellScreen({
         onBackEdgeSwipe={bridge.sendBack}
         keyCommands={keyCommands.commands}
         onKeyCommand={(event) => bridge.sendKeyCommand(event.nativeEvent.id)}
+        onHardwareKeyboard={(event) => setHardwareKeyboard(event.nativeEvent.attached)}
         onExternalNavigation={shellExternalNavigationHandler(openUrlForPage)}
         onLoadState={(event) => {
           const parsed = parseMobileWebShellLoadState(event.nativeEvent)
