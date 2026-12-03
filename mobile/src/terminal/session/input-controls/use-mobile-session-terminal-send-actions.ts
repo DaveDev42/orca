@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { Keyboard } from 'react-native'
 import { translate } from '../../../i18n/mobile-i18n'
 import { triggerError } from '../../../platform/haptics/haptics'
@@ -16,7 +16,11 @@ import {
   TERMINAL_INPUT_SEND_OPTIONS
 } from '../../input-delivery/terminal-send-request'
 import { normalizeTerminalTextInput } from '../../live-input/terminal-text-input-normalization'
-import { encodeTerminalKeyForModes } from '../../key-input/terminal-key-mode-encoding'
+import {
+  encodeTerminalKeyForModes,
+  selectTerminalKeyEncoding
+} from '../../key-input/terminal-key-mode-encoding'
+import type { TerminalHardwareKeyCommand } from '../../key-input/terminal-hardware-key-chord'
 import { useTerminalTextFieldSubmitBinding } from '../../live-input/use-terminal-text-field-submit-binding'
 import { useAgentSendKeyboardDismissal } from './use-agent-send-keyboard-dismissal'
 import type { MobileSessionTerminalWebviewModel } from '../use-mobile-session-terminal-webview'
@@ -80,6 +84,10 @@ export function useMobileSessionTerminalSendActions(scope: MobileSessionTerminal
       )
     )
   }, [activeSessionTab, dismissKeyboardAfterAgentSend, handleLiveInputSubmit])
+  // Paste, clear and selection live in hooks composed after this one; they install the handler.
+  const hardwareKeyCommandRef = useRef<((command: TerminalHardwareKeyCommand) => boolean) | null>(
+    null
+  )
   const bindLiveInputField = useTerminalTextFieldSubmitBinding(
     liveInputRef,
     submitLiveInput,
@@ -90,7 +98,10 @@ export function useMobileSessionTerminalSendActions(scope: MobileSessionTerminal
       void handleAccessoryKey(input)
       return true
     },
-    handleLiveInputCompositionEnd
+    handleLiveInputCompositionEnd,
+    {
+      onKeyCommand: (command) => hardwareKeyCommandRef.current?.(command) ?? false
+    }
   )
 
   async function handleAccessoryKey(
@@ -108,11 +119,12 @@ export function useMobileSessionTerminalSendActions(scope: MobileSessionTerminal
       return false
     }
     // Encode first so the live-input commit sees the bytes the PTY will receive.
+    const modes = ptyModesRef.current.get(targetHandle)
     const encoded = {
       ...input,
       bytes: encodeTerminalKeyForModes(
-        input.bytes,
-        ptyModesRef.current.get(targetHandle),
+        selectTerminalKeyEncoding(input, modes, hostPlatform),
+        modes,
         hostPlatform
       )
     }
@@ -240,6 +252,7 @@ export function useMobileSessionTerminalSendActions(scope: MobileSessionTerminal
     dismissSoftwareKeyboard,
     dismissKeyboardAfterAgentSend,
     bindLiveInputField,
+    hardwareKeyCommandRef,
     submitLiveInput
   }
 }
