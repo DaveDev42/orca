@@ -8,6 +8,7 @@ import { reflow } from '../viewport/reflow'
 import { resumeTerminalDataReplyAuthority } from '../engine/query-reply'
 import { applyChromeColors, repositionOverlay } from '../selection/selection-overlay'
 import { cancelSelect } from '../selection/selection-mode'
+import { copyTerminalSelection } from '../selection/selection-menu-buttons'
 import { resetEvictionCounter } from '../selection/selection-state-and-eviction'
 import { applyTerminalTheme } from '../engine/terminal-theme'
 import { applyTerminalHostSettings } from '../engine/terminal-host-settings'
@@ -115,6 +116,17 @@ export function handleMsg(scope: TerminalDocumentScope, msg: TerminalHostMessage
     scope.committedTerm?.scrollToBottom()
     if (scope.term !== scope.committedTerm) {
       scope.term?.scrollToBottom()
+    }
+  } else if (msg.type === 'scroll-to-top') {
+    scope.pendingReplayScrollAnchorRows = null
+    suspendSurfaceTouchGestures(scope)
+    scope.committedTerm?.scrollToTop()
+    if (scope.term !== scope.committedTerm) {
+      scope.term?.scrollToTop()
+    }
+  } else if (msg.type === 'copy-selection') {
+    if (scope.selMode === 'select') {
+      copyTerminalSelection(scope)
     }
   } else if (msg.type === 'clear') {
     scope.pendingReplayScrollAnchorRows = null
