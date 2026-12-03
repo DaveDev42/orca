@@ -83,7 +83,8 @@ public class OrcaMobileWebShellModule: Module {
 
     View(OrcaMobileWebShellView.self) {
       Events(
-        "onLoadState", "onBridgeMessage", "onExternalNavigation", "onBackEdgeSwipe", "onKeyCommand")
+        "onLoadState", "onBridgeMessage", "onExternalNavigation", "onBackEdgeSwipe", "onKeyCommand",
+        "onHardwareKeyboard")
 
       Prop("generationDirectory") { (view: OrcaMobileWebShellView, value: String) in
         view.setGenerationDirectory(value)
