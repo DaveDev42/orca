@@ -3,22 +3,21 @@ import { currentSoftKeyboardHeight, subscribeSoftKeyboard } from './keyboard-occ
 import { traceKeyboard } from './keyboard-trace'
 
 /**
- * Whether a hardware keyboard is typing here. Evidence for it: the shell seeing a keyboard connect
- * (`publishNativeHardwareKeyboard(true)`), or a keydown carrying a physical key `code`. Evidence
- * against it: the shell seeing the keyboard disconnect, a keydown with no physical code (an
- * on-screen key), or the on-screen keyboard frame growing tall after no physical key for a moment.
+ * Whether a hardware keyboard is typing here.
  *
- * The occlusion height alone never vetoes the mode: an iPad with a hardware keyboard reports the
- * shortcut bar (or its floating pill), and a shell may report a frame that is mostly off screen,
- * so only a change to a tall frame while nothing physical is typing counts as an on-screen keyboard.
- * A shell's `false` at window entry is not a disconnect either: GameController may not know the
- * keyboard until its first key, so only a true→false move clears keydown evidence.
+ * Enter: the shell sees a keyboard connected, or a keydown with a physical `code` arrives while the
+ * occlusion is no taller than the hardware keyboard's shortcut bar.
+ * Leave: at once when the occlusion is taller than that (unless the shell sees a keyboard), on the
+ * shell's disconnect, or on an on-screen keydown a moment after the last physical one.
+ *
+ * A `code` alone proves nothing: iOS's on-screen keyboard reports real codes for some keys (the
+ * first Latin letter, Return), so a keydown under a tall on-screen keyboard is never evidence.
  */
 
-// iPadOS keeps a shortcut bar (about 55–70 pt) over a hardware keyboard; the smallest on-screen
-// keyboard is far taller.
-export const SOFT_KEYBOARD_MIN_HEIGHT = 150
-// A tall frame this soon after a physical key is the shortcut bar resizing, not an on-screen keyboard.
+// Above the iPad shortcut bar (about 55–70 pt, its floating pill less) and well below the smallest
+// on-screen keyboard (an iPhone's measures 328 pt with its bar). One number for entering and leaving.
+export const HARDWARE_KEYBOARD_MAX_OCCLUSION = 140
+// An on-screen keydown this soon after a physical key is an input method's, not a sign it left.
 const PHYSICAL_KEY_GRACE_MS = 1000
 
 type HardwareKeyEvent = { readonly code: string; readonly key: string }
@@ -27,30 +26,33 @@ export type HardwareKeyboardDiagnostics = {
   readonly attached: boolean
   readonly native: boolean | null
   readonly typed: boolean
-  readonly softOverride: boolean
   readonly lastReason: string
   readonly lastPhysicalKeyAgoMs: number | null
   readonly softKeyboardHeight: number
+  readonly threshold: number
 }
 
 let nativeAttached: boolean | null = null
+// A physical keydown arrived under a short occlusion, and nothing has disproved it since.
 let typedAttached = false
-// A real on-screen keyboard is up even though a hardware keyboard was seen.
-let softOverride = false
 let lastPhysicalKeyAt = Number.NEGATIVE_INFINITY
-let lastSoftHeight = 0
 let lastReason = 'start'
 let attachedSnapshot = false
 let observingSoftKeyboard = false
 let now: () => number = () => Date.now()
 const listeners = new Set<() => void>()
 
-function computeAttached(): boolean {
-  return (nativeAttached === true || typedAttached) && !softOverride
+function occlusionTall(height: number): boolean {
+  return height > HARDWARE_KEYBOARD_MAX_OCCLUSION
 }
 
-function settle(reason: string): void {
-  const next = computeAttached()
+function settle(reason: string, code?: string): void {
+  const occlusion = currentSoftKeyboardHeight()
+  if (occlusionTall(occlusion)) {
+    // An on-screen keyboard is up; whatever was typed came from it.
+    typedAttached = false
+  }
+  const next = nativeAttached === true || typedAttached
   if (next === attachedSnapshot) {
     return
   }
@@ -60,8 +62,9 @@ function settle(reason: string): void {
     reason,
     native: nativeAttached,
     typed: typedAttached,
-    softOverride,
-    occlusion: Math.round(currentSoftKeyboardHeight())
+    occlusion: Math.round(occlusion),
+    threshold: HARDWARE_KEYBOARD_MAX_OCCLUSION,
+    ...(code === undefined ? {} : { code })
   })
   for (const listener of listeners) {
     listener()
@@ -73,17 +76,12 @@ function observeSoftKeyboard(): void {
     return
   }
   observingSoftKeyboard = true
-  lastSoftHeight = currentSoftKeyboardHeight()
+  let lastHeight = currentSoftKeyboardHeight()
   const read = (): void => {
     const height = currentSoftKeyboardHeight()
-    const grewTall = lastSoftHeight < SOFT_KEYBOARD_MIN_HEIGHT && height >= SOFT_KEYBOARD_MIN_HEIGHT
-    traceKeyboard('occlusion', { from: Math.round(lastSoftHeight), to: Math.round(height) })
-    lastSoftHeight = height
-    if (grewTall && now() - lastPhysicalKeyAt > PHYSICAL_KEY_GRACE_MS) {
-      typedAttached = false
-      softOverride = true
-      settle('soft-frame')
-    }
+    traceKeyboard('occlusion', { from: Math.round(lastHeight), to: Math.round(height) })
+    lastHeight = height
+    settle(occlusionTall(height) ? 'tall-occlusion' : 'occlusion')
   }
   subscribeSoftKeyboard(read, read)
 }
@@ -96,36 +94,33 @@ export function publishNativeHardwareKeyboard(attached: boolean | null): void {
   const wasAttached = nativeAttached === true
   nativeAttached = attached
   traceKeyboard(attached === true ? 'native-connect' : 'native-disconnect', { native: attached })
-  if (attached === true) {
-    softOverride = false
-    settle('native-connect')
-    return
-  }
-  if (wasAttached) {
+  if (attached !== true && wasAttached) {
     typedAttached = false
-    settle('native-disconnect')
   }
+  settle(attached === true ? 'native-connect' : 'native-disconnect')
 }
 
-/** A keydown the live field saw. On-screen keyboards report no physical key code. */
+/** A keydown the live field saw. */
 export function noteHardwareKeyEvent(event: HardwareKeyEvent): void {
   observeSoftKeyboard()
   const physical = event.code !== '' && event.code !== 'Unidentified'
+  const traceCode = physical ? 'physical' : 'none'
   if (physical) {
     lastPhysicalKeyAt = now()
-    typedAttached = true
-    softOverride = false
-    settle('physical-keydown')
+    // Only a short occlusion lets a code count; settle() drops it again under a tall one.
+    if (!occlusionTall(currentSoftKeyboardHeight())) {
+      typedAttached = true
+    }
+    settle('physical-keydown', traceCode)
     return
   }
   // An input method reports its own keys as `Process`; that says nothing about the keyboard.
   if (event.key === 'Process' || event.key === 'Unidentified' || event.key === 'Dead') {
     return
   }
-  if (now() - lastPhysicalKeyAt > PHYSICAL_KEY_GRACE_MS && nativeAttached !== true) {
+  if (now() - lastPhysicalKeyAt > PHYSICAL_KEY_GRACE_MS) {
     typedAttached = false
-    softOverride = true
-    settle('soft-keydown')
+    settle('soft-keydown', traceCode)
   }
 }
 
@@ -150,12 +145,12 @@ export function hardwareKeyboardDiagnostics(): HardwareKeyboardDiagnostics {
     attached: attachedSnapshot,
     native: nativeAttached,
     typed: typedAttached,
-    softOverride,
     lastReason,
     lastPhysicalKeyAgoMs: Number.isFinite(lastPhysicalKeyAt)
       ? Math.round(now() - lastPhysicalKeyAt)
       : null,
-    softKeyboardHeight: Math.round(currentSoftKeyboardHeight())
+    softKeyboardHeight: Math.round(currentSoftKeyboardHeight()),
+    threshold: HARDWARE_KEYBOARD_MAX_OCCLUSION
   }
 }
 
@@ -163,9 +158,7 @@ export function hardwareKeyboardDiagnostics(): HardwareKeyboardDiagnostics {
 export function resetHardwareKeyboardForTests(clock?: () => number): void {
   nativeAttached = null
   typedAttached = false
-  softOverride = false
   lastPhysicalKeyAt = Number.NEGATIVE_INFINITY
-  lastSoftHeight = 0
   lastReason = 'start'
   attachedSnapshot = false
   observingSoftKeyboard = false
