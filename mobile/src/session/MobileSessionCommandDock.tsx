@@ -29,6 +29,7 @@ import { MobileDictationLiveContext } from '../dictation/mobile-dictation-live-c
 import { getResponsiveLayoutMetrics } from '../layout/responsive-layout-metrics'
 import { useTerminalInInstalledApp } from '../terminal/session/accessory-keys/terminal-in-installed-app'
 import { usePhoneDockExpansion } from '../terminal/session/accessory-keys/use-phone-dock-expansion'
+import { useHardwareKeyboardAttached } from '../platform/keyboard/hardware-keyboard'
 
 // Native iOS reports the lift as the keyboard starts its 250 ms move; Android and the page (even on an iPhone) report it once it has landed.
 const IOS_KEYBOARD_MOTION_MS = 250
@@ -70,7 +71,9 @@ export function MobileSessionCommandDock({
     useTerminalInInstalledApp() &&
     !getResponsiveLayoutMetrics(windowSize.width, windowSize.height).isTabletLayout
   const { insets } = controller
-  const phoneDock = phoneBar && !rail.keysInRail
+  // A hardware keyboard has Esc, Ctrl, Tab and the arrows itself, so the key row steps aside.
+  const hardwareKeyboard = useHardwareKeyboardAttached()
+  const phoneDock = phoneBar && !rail.keysInRail && !hardwareKeyboard
   const expansion = usePhoneDockExpansion({
     controller,
     enabled: phoneDock,
@@ -110,7 +113,7 @@ export function MobileSessionCommandDock({
         liftStyle
       ]}
     >
-      {(!phoneDock || expansion.sheetScope !== null) && (
+      {!hardwareKeyboard && (!phoneDock || expansion.sheetScope !== null) && (
         <MobileTerminalMoreKeysSheet
           key={phoneDock ? expansion.sheetScope : 'row-or-rail'}
           controller={controller}
@@ -120,7 +123,7 @@ export function MobileSessionCommandDock({
           onClose={phoneDock ? expansion.collapse : rail.closeMoreKeys}
         />
       )}
-      {rail.keysInRail ? null : (
+      {rail.keysInRail || hardwareKeyboard ? null : (
         <MobileSessionAccessoryKeys
           controller={controller}
           variant={phoneBar ? 'phoneBar' : 'row'}
