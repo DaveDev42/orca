@@ -7,6 +7,7 @@ import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../../../hosts/platform-probe/runt
 import { ensureBundledMobileWebBundleCheckedAsync } from '../mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../../../../pty/shell-startup/git-bash'
 import { sessionTabsHideAllAgentSessions } from '../session-tabs/session-tab-agent-status-projection'
+import { getOpenAgentTabRestoreStatusStore } from '../../../../agent-restore/open-agent-tab-restore-status-store'
 
 export const STATUS_METHODS = [
   defineMethod({
@@ -38,7 +39,9 @@ export const STATUS_METHODS = [
           ? { agentSessionsHidden: true }
           : {}),
         appVersion: snapshot.appVersion,
-        remoteUpdateSupport: snapshot.support
+        remoteUpdateSupport: snapshot.support,
+        // Paired clients get no restore record: it names this host's sessions.
+        ...(pairedDeviceId ? {} : { agentRestore: getOpenAgentTabRestoreStatusStore().snapshot() })
       }
     }
   })
