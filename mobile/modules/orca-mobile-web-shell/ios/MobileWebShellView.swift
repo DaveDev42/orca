@@ -9,6 +9,7 @@ final class OrcaMobileWebShellView: ExpoView, MobileWebShellDocumentSink,
   let onExternalNavigation = EventDispatcher()
   let onBackEdgeSwipe = EventDispatcher()
   let onKeyCommand = EventDispatcher()
+  let onHardwareKeyboard = EventDispatcher()
 
   // The page's own Back: the stack's swipe is off while the page claims Back, and a strip overlay would eat taps.
   private let backEdgePan = UIPanGestureRecognizer()
@@ -20,11 +21,17 @@ final class OrcaMobileWebShellView: ExpoView, MobileWebShellDocumentSink,
   private lazy var shellKeyCommands = MobileWebShellKeyCommands(view: self) { [weak self] id in
     self?.onKeyCommand(["id": id])
   }
+  private lazy var hardwareKeyboard = MobileWebShellHardwareKeyboard { [weak self] attached in
+    self?.onHardwareKeyboard(["attached": attached])
+  }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
     document?.loadWhenIsolated()
     shellKeyCommands.refresh()
+    if window != nil {
+      hardwareKeyboard.report()
+    }
   }
 
   required init(appContext: AppContext? = nil) {
