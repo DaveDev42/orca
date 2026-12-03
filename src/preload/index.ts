@@ -104,6 +104,7 @@ import { automationsApi } from './api/automations/automations-bridge'
 import { e2eApi } from './api/diagnostics/e2e-bridge'
 import { mobileApi } from './api/mobile/mobile-bridge'
 import { agentStatusApi } from './api/agent-status/agent-status-bridge'
+import { agentRestoreApi } from './api/agent-restore/agent-restore-bridge'
 import { speechApi } from './api/speech/speech-bridge'
 
 installBrowserFindListener()
@@ -224,6 +225,7 @@ const api = {
   e2e: e2eApi,
   mobile: mobileApi,
   agentStatus: agentStatusApi,
+  agentRestore: agentRestoreApi,
   speech: speechApi
 } satisfies PreloadApi
 

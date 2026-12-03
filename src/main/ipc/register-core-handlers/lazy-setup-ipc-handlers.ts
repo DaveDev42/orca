@@ -23,6 +23,12 @@ export const PREFLIGHT_IPC_CHANNELS = [
   'preflight:detectRemoteWindowsTerminalCapabilities'
 ] as const
 
+export const AGENT_RESTORE_IPC_CHANNELS = [
+  'agentRestore:report',
+  'agentRestore:setEnabled',
+  'agentRestore:liveSessionIds'
+] as const
+
 export const ONBOARDING_IPC_CHANNELS = [
   'onboarding:get',
   'onboarding:update',
@@ -80,6 +86,11 @@ export function registerLazySetupIpcHandlers(
   registerLazyIpcHandleGroup(PREFLIGHT_IPC_CHANNELS, async (ipc) => {
     const { registerPreflightHandlers } = await import('../preflight/preflight')
     registerPreflightHandlers(store, ipc)
+  })
+  registerLazyIpcHandleGroup(AGENT_RESTORE_IPC_CHANNELS, async (ipc) => {
+    const { registerOpenAgentTabRestoreHandlers } =
+      await import('../../agent-restore/open-agent-tab-restore-ipc')
+    registerOpenAgentTabRestoreHandlers(ipc)
   })
   registerLazyIpcHandleGroup(ONBOARDING_IPC_CHANNELS, async (ipc) => {
     const { registerOnboardingHandlers } = await import('../onboarding')
