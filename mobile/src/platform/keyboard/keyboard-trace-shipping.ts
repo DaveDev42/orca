@@ -1,5 +1,5 @@
 import * as z from 'zod'
-import { APPEND_MOBILE_KEYBOARD_TRACE_METHOD } from '../../../../src/shared/remote-runtime/diagnostics/mobile-keyboard-trace-contract'
+import { APPEND_MOBILE_KEYBOARD_TRACE_METHOD } from '../../../../src/shared/remote-runtime/diagnostics/mobile-keyboard-trace-method'
 import type { UnvalidatedRpcRequestPort } from '../../transport/rpc/unvalidated-rpc-request-port'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
