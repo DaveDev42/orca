@@ -3,6 +3,10 @@ import { Keyboard } from 'react-native'
 import { translate } from '../../../i18n/mobile-i18n'
 import { triggerError } from '../../../platform/haptics/haptics'
 import { currentSoftKeyboardHeight } from '../../../platform/keyboard/keyboard-occlusion'
+import {
+  isHardwareKeyboardAttached,
+  noteHardwareKeyEvent
+} from '../../../platform/keyboard/hardware-keyboard'
 import type { createTerminalLiveAccessoryInput } from '../../live-input/terminal-live-accessory-input'
 import { sendTerminalLiveAccessoryRawBytes } from '../../live-input/terminal-live-accessory-raw-send'
 import {
@@ -77,10 +81,12 @@ export function useMobileSessionTerminalSendActions(scope: MobileSessionTerminal
       generation: getSendCompletionGeneration(),
       interaction: getLiveInteractionGeneration()
     }
+    // Dismissing blurs the field, and a hardware keyboard has no other way back into the terminal.
+    const keepsField = isHardwareKeyboardAttached()
     void submit.then((accepted) =>
       dismissKeyboardAfterAgentSend(
         sendOrigin,
-        accepted && sendOrigin.interaction === getLiveInteractionGeneration()
+        accepted && !keepsField && sendOrigin.interaction === getLiveInteractionGeneration()
       )
     )
   }, [activeSessionTab, dismissKeyboardAfterAgentSend, handleLiveInputSubmit])
@@ -100,7 +106,9 @@ export function useMobileSessionTerminalSendActions(scope: MobileSessionTerminal
     },
     handleLiveInputCompositionEnd,
     {
-      onKeyCommand: (command) => hardwareKeyCommandRef.current?.(command) ?? false
+      hardwareKeyboard: isHardwareKeyboardAttached,
+      onKeyCommand: (command) => hardwareKeyCommandRef.current?.(command) ?? false,
+      onPhysicalKey: noteHardwareKeyEvent
     }
   )
 

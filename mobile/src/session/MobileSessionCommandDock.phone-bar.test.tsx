@@ -10,7 +10,13 @@ import type { MobileSessionController } from './use-mobile-session-controller'
 import { MobileSessionCommandDock } from './MobileSessionCommandDock'
 
 // Installed phones show sessions as the page in the app's WebView, so the dock runs as the page build.
-const screen = vi.hoisted(() => ({ width: 375, height: 667, keysInRail: false, keyboardLift: 0 }))
+const screen = vi.hoisted(() => ({
+  width: 375,
+  height: 667,
+  keysInRail: false,
+  keyboardLift: 0,
+  hardwareKeyboard: false
+}))
 const rail = vi.hoisted(() => ({ openMoreKeys: vi.fn() }))
 const pickImages = vi.hoisted(() => vi.fn<MediaPicker['pickImages']>())
 vi.mock('../platform/media-picking/media-picker', () => ({
@@ -99,6 +105,9 @@ vi.mock('../terminal/session/accessory-keys/use-session-terminal-key-rail', () =
     openMoreKeys: rail.openMoreKeys,
     closeMoreKeys: () => {}
   })
+}))
+vi.mock('../platform/keyboard/hardware-keyboard', () => ({
+  useHardwareKeyboardAttached: () => screen.hardwareKeyboard
 }))
 vi.mock('../components/motion/sheet-motion-values', () => ({ SHEET_CURVE: [0, 0, 1, 1] }))
 vi.mock('../i18n/use-mobile-translation', () => ({
@@ -200,7 +209,13 @@ let tree: ReactTestRenderer | null = null
 afterEach(() => {
   act(() => tree?.unmount())
   tree = null
-  Object.assign(screen, { width: 375, height: 667, keysInRail: false, keyboardLift: 0 })
+  Object.assign(screen, {
+    width: 375,
+    height: 667,
+    keysInRail: false,
+    keyboardLift: 0,
+    hardwareKeyboard: false
+  })
   Object.assign(route, { back: null, focusEffects: [] })
   vi.clearAllMocks()
   vi.useRealTimers()
@@ -238,6 +253,17 @@ it('keeps the scrolling row on a tablet', () => {
 it('leaves the keys to the Duo rail', () => {
   screen.keysInRail = true
   expect(renderDock(true).keyRows).toBe(0)
+})
+
+it('hides the key row and its sheet while a hardware keyboard types', () => {
+  Object.assign(screen, { width: 1024, height: 1366, hardwareKeyboard: true })
+  const dock = createElement(MobileSessionCommandDock, { controller, terminalHeight: 500 })
+  act(() => {
+    tree = create(dock)
+  })
+  expect(tree!.root.findAll((node) => isHost(node, 'Keys'))).toHaveLength(0)
+  expect(tree!.root.findAll((node) => isHost(node, 'Sheet'))).toHaveLength(0)
+  expect(tree!.root.findAll((node) => isHost(node, 'TextField'))).toHaveLength(1)
 })
 
 it('keeps the scrolling row for a page with no app bridge', () => {
