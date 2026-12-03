@@ -17,6 +17,7 @@ import { getTabIdsAwaitingHostHydrationRemount } from '@/components/terminal-pan
 import { emitAutomationsChangedWindowEvent } from '@/components/automations/events/automations-changed-window-event'
 import { emitWorkspaceCleanupRunFinishedWindowEvent } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
 import { createBackgroundSleepingAgentWakeDispatcher } from '@/lib/agent-session/resume/wake-sleeping-agents-in-background'
+import { installOpenAgentTabRestore } from '@/lib/agent-session/resume/open-tab-restore/open-agent-tab-restore-install'
 import { remoteRuntimeTerminalColorPush } from '@/runtime/hosted-terminals/streams/remote-runtime-terminal-color-push'
 import { resetAgentHookCompletionNotificationCoordinators } from '../../components/terminal-pane/agent-completion/hook-lane/agent-hook-completion-notifications'
 import { useAppStore } from '../../store/index'
@@ -92,6 +93,10 @@ export function installAppLifetimeIpcEvents(): () => void {
   }
   const backgroundWakeDispatcher = createBackgroundSleepingAgentWakeDispatcher()
   unsubs.push(backgroundWakeDispatcher.dispose)
+  // The desktop restores its own agent tabs; a paired web client's host does that for it.
+  if (!isPairedWebClientWindow()) {
+    unsubs.push(installOpenAgentTabRestore())
+  }
   unsubs.push(
     window.api.automations.onChanged((payload) => emitAutomationsChangedWindowEvent(payload))
   )
