@@ -23,6 +23,7 @@ import type { BridgeHapticsKind } from '../bridge/native-capabilities/bridge-hap
 import { createBridgeHost } from '../host-bridge/bridge-host'
 import { latestBridgeCallbacks } from './bridge-latest-callbacks'
 import { usePageAppPresence } from './use-page-app-presence'
+import { usePublishedKeyboardReadings } from './use-published-keyboard-readings'
 import type { BridgeHost, BridgeNavigateBackOutcome } from '../host-bridge/bridge-host-contract'
 import type { BridgeSessionBack } from '../host-bridge/bridge-host-back'
 import type { BridgeKeyCommands } from '../bridge/native-capabilities/bridge-key-commands'
@@ -63,6 +64,8 @@ export type MobileWebShellBridgeView = {
   readonly publishRoute: (route: BridgeInitRoute) => void
   readonly publishSafeAreaInsets: (insets: BridgeSafeAreaInsets) => void
   readonly publishKeyboardInset: (height: number) => void
+  /** Hands the mounted host the hardware-keyboard reading; dropped with no host, as the insets are. */
+  readonly publishHardwareKeyboard: (attached: boolean | null) => void
   /** Hands the mounted host a moved fold; dropped with no host, as the insets are. */
   readonly publishFoldDivision: (division: BridgeFoldDivision | null) => void
   /** Tells the mounted host the key rail shows or hides; dropped with no host. */
@@ -86,6 +89,8 @@ export type MobileWebShellBridgeArgs = {
   route: BridgeInitRoute
   safeAreaInsets: BridgeSafeAreaInsets
   keyboardInset: number
+  /** What the first `init` of a new host carries; null while the shell cannot tell. */
+  hardwareKeyboard?: boolean | null
   /** What the first `init` of a new host carries; later moves go through `publishFoldDivision`. */
   pageGeometry?: BridgePageGeometry
   foldDivision: BridgeFoldDivision | null
@@ -169,6 +174,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       route: latest.route,
       safeAreaInsets: latest.safeAreaInsets,
       keyboardInset: latest.keyboardInset,
+      hardwareKeyboard: latest.hardwareKeyboard ?? null,
       pageGeometry: latest.pageGeometry,
       foldDivision: latest.foldDivision,
       terminalKeyRail: latest.terminalKeyRail,
@@ -273,6 +279,12 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
             mounted.host.publishKeyboardInset(height)
           }
         },
+        publishHardwareKeyboard: (attached: boolean | null) => {
+          const mounted = hostRef.current
+          if (mounted !== null && mounted.sessionId === sessionId) {
+            mounted.host.publishHardwareKeyboard(attached)
+          }
+        },
         publishFoldDivision: (division: BridgeFoldDivision | null) => {
           const mounted = hostRef.current
           if (mounted !== null && mounted.sessionId === sessionId) {
@@ -296,6 +308,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       })),
     [buildId, client, sessionId, snapshot]
   )
+  usePublishedKeyboardReadings(hostPublishers, args.keyboardInset, args.hardwareKeyboard ?? null)
 
   return {
     bridgeEnabled: ready !== null,

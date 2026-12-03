@@ -35,6 +35,9 @@ export type OrcaMobileWebShellViewProps = ViewProps & {
   // over system behavior, while this view is in a window. Each press fires onKeyCommand with its id.
   keyCommands?: readonly MobileWebShellKeyCommand[]
   onKeyCommand?: (event: NativeSyntheticEvent<{ id: string }>) => void
+  // iOS only: whether a hardware keyboard is connected (GameController's GCKeyboard), once when the
+  // view enters a window and again on every connect and disconnect.
+  onHardwareKeyboard?: (event: NativeSyntheticEvent<{ attached: boolean }>) => void
 }
 
 /** One chord as the page claimed it; see bridge-key-commands.ts for the validated wire shape. */
