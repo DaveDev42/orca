@@ -12,6 +12,7 @@ import { emitPtyListeners, createPtyExitPayload } from './daemon-pty-listener-em
 import type { DaemonPtyRouterExitEvent } from '../../protocol/daemon-pty-router-events'
 import { logWslPaneDiagnostic } from '../wsl/daemon-wsl-diagnostic-log'
 import { classifyWslBridgeExit, WSL_DISTRO_LOSS_EXIT_CODE } from '../wsl/daemon-wsl-bridge-exit'
+import { noteWslHostLossForAgentRestore } from '../../../agent-restore/wsl-host-return-notifier'
 import { isProvenProcessExit } from '../../../../shared/terminal/pty/lifecycle/terminal-exit-cause'
 import { DaemonPtyPreservedHostLoss } from './daemon-pty-preserved-host-loss'
 import type { DaemonPtyAdapterOptions } from './daemon-pty-adapter-options'
@@ -291,6 +292,7 @@ export class DaemonPtyAdapter extends DaemonPtyPreservedHostLoss implements IPty
       this.finishExit(sessionId, exit)
       return
     }
+    noteWslHostLossForAgentRestore(wslDistro)
     this.finishExit(sessionId, {
       code: WSL_DISTRO_LOSS_EXIT_CODE,
       incarnationId: exit.incarnationId,
