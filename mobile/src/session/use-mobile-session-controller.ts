@@ -34,6 +34,7 @@ import { useMobileSessionTerminalInput } from '../terminal/session/input-control
 import { useMobileSessionAccessorySelection } from '../terminal/session/accessory-keys/use-mobile-session-accessory-selection'
 import { useTerminalDockKeys } from '../terminal/session/accessory-keys/use-terminal-dock-keys'
 import { useMobileSessionAttachments } from '../files/attachments/use-mobile-session-attachments'
+import { useTerminalHardwareKeyCommands } from '../terminal/session/input-controls/use-terminal-hardware-key-commands'
 import { useMobileSessionTerminalCreateActions } from '../terminal/session/creation/use-mobile-session-terminal-create-actions'
 import { useMobileSessionContentCreateActions } from './use-mobile-session-content-create-actions'
 import { useMobileSessionCloseActions } from './tabs/use-mobile-session-close-actions'
@@ -138,6 +139,7 @@ export function useMobileSessionController() {
     })
   })
   const attachments = Object.assign(dockKeys, useMobileSessionAttachments(dockKeys))
+  useTerminalHardwareKeyCommands(attachments)
   const terminalCreateActions = Object.assign(
     attachments,
     useMobileSessionTerminalCreateActions(attachments)
