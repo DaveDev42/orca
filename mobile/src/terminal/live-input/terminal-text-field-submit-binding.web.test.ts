@@ -6,6 +6,10 @@ import type { TextInputInstance } from 'react-native'
 import type { TerminalHardwareKeyCommand } from '../key-input/terminal-hardware-key-chord'
 import type { TerminalLiveAccessoryInput } from './terminal-live-accessory-input'
 import { bindTerminalTextFieldSubmit } from './terminal-text-field-submit-binding.web'
+import {
+  readKeyboardTrace,
+  resetKeyboardTraceForTests
+} from '../../platform/keyboard/keyboard-trace'
 
 vi.mock('../../platform/host-os', () => ({ hostOs: () => 'ios' }))
 
@@ -70,14 +74,23 @@ describe('hardware chords on the live field', () => {
     expect(sent).toEqual(['\x1b', '\x03', '\x1bb', '\x00'])
   })
 
-  it('leaves Backspace and the caret keys to the field until a hardware keyboard is attached', () => {
+  it('leaves the caret keys to the field until a hardware keyboard is attached', () => {
     field.value = 'ls'
     expect(press({ key: 'Backspace', code: 'Backspace' }).defaultPrevented).toBe(false)
     expect(press({ key: 'ArrowLeft', code: 'ArrowLeft' }).defaultPrevented).toBe(false)
     hardware = true
-    expect(press({ key: 'Backspace', code: 'Backspace' }).defaultPrevented).toBe(true)
     expect(press({ key: 'ArrowLeft', code: 'ArrowLeft' }).defaultPrevented).toBe(true)
-    expect(sent).toEqual(['\x7f', '\x1b[D'])
+    expect(sent).toEqual(['\x1b[D'])
+  })
+
+  it('leaves Backspace to the field with a hardware keyboard too, so one press is one character', () => {
+    hardware = true
+    field.value = 'abc'
+    expect(press({ key: 'Backspace', code: 'Backspace' }).defaultPrevented).toBe(false)
+    expect(press({ key: 'Backspace', code: 'Backspace', repeat: true }).defaultPrevented).toBe(
+      false
+    )
+    expect(sent).toEqual([])
   })
 
   it('runs Cmd terminal commands and leaves Cmd+C and Cmd+W to the system', () => {
@@ -94,9 +107,9 @@ describe('hardware chords on the live field', () => {
     hardware = true
     for (let i = 0; i < 3; i += 1) {
       press({ key: 'ArrowDown', code: 'ArrowDown', repeat: i > 0 })
-      press({ key: 'Backspace', code: 'Backspace', repeat: i > 0 })
+      press({ key: 'Delete', code: 'Delete', repeat: i > 0 })
     }
-    expect(sent).toEqual(['\x1b[B', '\x7f', '\x1b[B', '\x7f', '\x1b[B', '\x7f'])
+    expect(sent).toEqual(['\x1b[B', '\x1b[3~', '\x1b[B', '\x1b[3~', '\x1b[B', '\x1b[3~'])
   })
 })
 
@@ -163,6 +176,51 @@ describe('chords during Hangul composition', () => {
         .defaultPrevented
     ).toBe(false)
     expect(press({ key: 'Escape', code: 'Escape', isComposing: true }).defaultPrevented).toBe(false)
+    expect(sent).toEqual([])
+  })
+})
+
+describe('the keyboard trace', () => {
+  beforeEach(() => {
+    resetKeyboardTraceForTests()
+  })
+
+  it('records key classes, decisions and lengths, never what was typed', () => {
+    hardware = true
+    for (const [key, code] of [
+      ['s', 'KeyS'],
+      ['e', 'KeyE'],
+      ['c', 'KeyC'],
+      ['ㄱ', 'KeyR'],
+      ['😀', '']
+    ]) {
+      press({ key, code })
+      field.value += key
+      field.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: key }))
+    }
+    field.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }))
+    field.dispatchEvent(new CompositionEvent('compositionupdate', { data: '한' }))
+    field.dispatchEvent(new CompositionEvent('compositionend', { data: '한' }))
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    press({ key: 'Escape', code: 'Escape' })
+    press({ key: 'c', code: 'KeyC', ctrlKey: true })
+    const text = readKeyboardTrace(0, 0)
+      .lines.map((line) => line.text)
+      .join('\n')
+    expect(text).not.toMatch(/:"(s|e|c|ㄱ|😀|한|sec)"/)
+    expect(text).not.toMatch(/[ㄱ😀한]/u)
+    expect(text).not.toContain('KeyS')
+    expect(text).toContain('"code":"print"')
+    expect(text).toContain('"seq":"ESC"')
+    expect(text).toContain('"seq":"^C"')
+    expect(text).toContain('"code":"KeyC"')
+    expect(text).toContain('"dataLen":1')
+    vi.restoreAllMocks()
+  })
+
+  it('opens the readout on Cmd+Ctrl+Option+K and sends nothing', () => {
+    const event = press({ key: 'k', code: 'KeyK', metaKey: true, ctrlKey: true, altKey: true })
+    expect(event.defaultPrevented).toBe(true)
     expect(sent).toEqual([])
   })
 })
