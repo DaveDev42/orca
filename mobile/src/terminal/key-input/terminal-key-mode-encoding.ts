@@ -5,6 +5,7 @@ import {
   TERMINAL_KITTY_SHIFT_ENTER_INPUT
 } from '../../../../src/shared/terminal/protocol/input-modes/terminal-modified-enter-encoding'
 import type { TerminalModes } from '../webview/terminal-webview-contract'
+import type { TerminalLiveAccessoryInput } from '../live-input/terminal-live-accessory-input'
 
 // eslint-disable-next-line no-control-regex -- unmodified CSI cursor keys
 const UNMODIFIED_CURSOR_KEY = /^\x1b\[([ABCDHF])$/
@@ -31,4 +32,30 @@ export function encodeTerminalKeyForModes(
     modes?.applicationCursorKeysMode === true && modes.kittyKeyboardFlags === 0
   const cursorKey = legacyApplicationCursor ? UNMODIFIED_CURSOR_KEY.exec(bytes) : null
   return cursorKey ? `\x1bO${cursorKey[1]}` : bytes
+}
+
+/**
+ * The form a key takes in this pane, before mode encoding: xterm's native sequence where desktop
+ * leaves the key to xterm (kitty negotiated, a Windows host's ConPTY, a non-agent full-screen
+ * program), and Orca's readline fallback otherwise.
+ */
+export function selectTerminalKeyEncoding(
+  input: Pick<TerminalLiveAccessoryInput, 'bytes' | 'variants'>,
+  modes: TerminalModes | undefined,
+  hostPlatform?: NodeJS.Platform
+): string {
+  const variants = input.variants
+  if (!variants) {
+    return input.bytes
+  }
+  if (variants.kitty !== undefined && (modes?.kittyKeyboardFlags ?? 0) > 0) {
+    return variants.kitty
+  }
+  if (variants.windowsHost !== undefined && hostPlatform === 'win32') {
+    return variants.windowsHost
+  }
+  if (variants.altScreen !== undefined && modes?.altScreen === true) {
+    return variants.altScreen
+  }
+  return input.bytes
 }
