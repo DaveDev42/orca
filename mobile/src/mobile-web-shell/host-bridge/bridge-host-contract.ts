@@ -101,6 +101,8 @@ export type BridgeHostOptions = {
   safeAreaInsets?: BridgeSafeAreaInsets
   // Default to zero; publishKeyboardInset moves native keyboard height later.
   keyboardInset?: number
+  /** Whether a hardware keyboard is connected; null or absent when the shell cannot tell. */
+  hardwareKeyboard?: boolean | null
   // Default to dark; publishColorScheme moves the app's resolved scheme later.
   colorScheme?: BridgeColorScheme
   /** The fold splitting the page on a partially folded device. None when absent; moved later with
@@ -174,6 +176,8 @@ export type BridgeHost = {
   publishRoute: (next: BridgeInitRoute) => void
   publishSafeAreaInsets: (next: BridgeSafeAreaInsets) => void
   publishKeyboardInset: (next: number) => void
+  /** Moves the hardware-keyboard reading on the insets' lane; null when the shell cannot tell. */
+  publishHardwareKeyboard: (next: boolean | null) => void
   /** Hands this session a moved fold over the same re-sent `init`. */
   publishPageGeometry: (next: BridgePageGeometry) => void
   publishFoldDivision: (next: BridgeFoldDivision | null) => void
