@@ -6,8 +6,8 @@ import os.log
 // process-wide step number (`#12`) that only ever grows, so native and JavaScript lines (`js: ...`) interleave in
 // the order they really ran (Console.app, process filter on the app). Mutations log a `->` line before the call and
 // a `<-` line after it with the route and hardware rate. A clean cold dictation start in a Bluetooth car is:
-// setCategory, setActive(true), ONE `route change n=1` into BluetoothHFP, route settled, `voice processing skipped
-// (Bluetooth HFP input ...)`, mic tap installed, engine start, cue start, recording started. A second `route change
+// setCategory, setActive(true), ONE `route change n=1` into BluetoothHFP, route settled, setVoiceProcessingEnabled,
+// `input flags`, mic tap installed, engine start, cue start, recording started, `mic mode`. A second `route change
 // n=`, an `engine configuration change running=false`, an `interruption began` or a `secondary audio hint` during
 // one press is the flap, and its step number says which call it followed.
 private let orcaAudioLog = OSLog(subsystem: "com.davedev42.orca.mobile", category: "orca-audio")
@@ -37,8 +37,8 @@ class AudioEngine {
     private var silenceHintObserver: Any?
     private var pendingEngineRestart: DispatchWorkItem?
 
-    // Whether this engine runs Apple's voice-processing I/O. Always false since build 1033 (one plain capture path
-    // on every route, see setup()); the voice-processing branches stay only so the rebase onto upstream is small.
+    // Whether this engine runs Apple's voice-processing I/O. Always true since build 1034 (one capture path with
+    // voice processing on every route, see setup()); the plain-I/O branches remain for the tap and format code.
     private var usesVoiceProcessing = false
     // The format the mic tap was installed with. Without voice processing the tap runs at the input's hardware
     // format (an input node cannot be tapped at another rate) and a converter brings it to voiceIOFormat.
@@ -267,24 +267,24 @@ class AudioEngine {
     // again on the same engine (media-services rebuild): the cue player is attached once and the tap replaced.
     func setup() throws {
         let input = avAudioEngine.inputNode
-        // One capture path for every input: the plain I/O unit on whatever route iOS chose, tapped at the hardware
-        // format and converted to 16 kHz mono. Dictation only records (the one sound is a short cue whose samples
-        // the tap drops), so voice processing's echo canceller has nothing to do, and it was the source of two
-        // faults: on a car's hands-free link bringing it up flapped the route (builds 1017, 1020), and its input
-        // mute, left set when a built-in-mic recording ended, zeroed every later plain-I/O recording in the same app
-        // run (build 1028). Trade-off: the built-in mic loses voice processing's noise suppression and gain control;
-        // the per-second input level in the trace is there to compare. Upstream #55006 made the same move.
-        usesVoiceProcessing = false
-        if input.isVoiceProcessingEnabled {
-            // A fresh engine never has it; only an older path on this engine could have left it on.
-            do {
-                try input.setVoiceProcessingEnabled(false)
-                orcaAudioLogLine("voice processing was on; disabled (setup)")
-            } catch {
-                orcaAudioLogLine("voice processing disable failed (setup): \(error)")
-            }
+        // One capture path for every input route, voice processing on all of them (Dave 2026-12-04), so the system
+        // microphone mode (Voice Isolation) applies to the car's hands-free mic too. Builds 1017 and 1020 flapped a
+        // Tesla three or four times per press with voice processing on HFP; this build keeps what can limit that:
+        // the session is active and the route settled before the graph is built, voice processing is enabled once
+        // here before the single engine start, never bypassed or reconfigured, and every route change is counted in
+        // the trace (`route change n=`). Its input mute is never used (see ensureInputUnmuted()).
+        usesVoiceProcessing = true
+        if !input.isVoiceProcessingEnabled {
+            orcaAudioLogLine("-> setVoiceProcessingEnabled true (session active=\(sessionActive)) \(orcaAudioRouteSummary())")
+            try input.setVoiceProcessingEnabled(true)
+            orcaAudioLogLine("<- setVoiceProcessingEnabled ok in-fmt=\(input.inputFormat(forBus: 0)) out-fmt=\(avAudioEngine.outputNode.outputFormat(forBus: 0)) \(orcaAudioRouteSummary())")
         }
-        orcaAudioLogLine("capture: plain I/O on the current route in-fmt=\(input.outputFormat(forBus: 0)) \(orcaAudioRouteSummary())")
+        if #available(iOS 17.0, *) {
+            // Other apps are interrupted (the category is not mixable), so this should not matter; it is logged
+            // because ducking is what a car shows as its volume dipping and coming back.
+            let ducking = input.voiceProcessingOtherAudioDuckingConfiguration
+            orcaAudioLogLine("voice processing other-audio ducking advanced=\(ducking.enableAdvancedDucking) level=\(ducking.duckingLevel.rawValue)")
+        }
 
         // Never muted, whatever the route: see ensureInputUnmuted().
         ensureInputUnmuted("setup")
@@ -401,6 +401,16 @@ class AudioEngine {
             }
         }
         orcaAudioLogLine("input flags (\(reason))\(fixed.isEmpty ? "" : " unmuted=[\(fixed.joined(separator: ","))]") \(inputFlagsSummary())")
+    }
+
+    // The system microphone mode (Control Center > Mic Mode) applies to voice-processing input. Apps cannot set it:
+    // preferredMicrophoneMode and activeMicrophoneMode are read-only, the module's setMicrophoneModeIOS opens the
+    // system picker, and the choice is remembered per app. Traced at each start so a car test shows whether Voice
+    // Isolation is active on the hands-free mic.
+    private func traceMicrophoneMode() {
+        if #available(iOS 15.0, *) {
+            orcaAudioLogLine("mic mode preferred=\(orcaMicrophoneModeName(AVCaptureDevice.preferredMicrophoneMode)) active=\(orcaMicrophoneModeName(AVCaptureDevice.activeMicrophoneMode)) in=[\(orcaAudioPortList(AVAudioSession.sharedInstance().currentRoute.inputs))]")
+        }
     }
 
     // Voice-processing and mute state of this engine's input node and of the app, plus the session's preferred input.
@@ -654,6 +664,7 @@ class AudioEngine {
             resetInputLevelWindow()
         } else {
             ensureInputUnmuted("recording start")
+            traceMicrophoneMode()
             resetInputLevelWindow()
         }
         orcaAudioLogLine("recording \(isRecording ? "started" : "stopped") \(orcaAudioRouteSummary())")
@@ -801,5 +812,15 @@ class AudioEngine {
         let adjustedValue = pow(normalizedValue, expFactor)
 
         return adjustedValue
+    }
+}
+
+@available(iOS 15.0, *)
+func orcaMicrophoneModeName(_ mode: AVCaptureDevice.MicrophoneMode) -> String {
+    switch mode {
+    case .standard: return "standard"
+    case .wideSpectrum: return "wideSpectrum"
+    case .voiceIsolation: return "voiceIsolation"
+    @unknown default: return "unknown(\(mode.rawValue))"
     }
 }
