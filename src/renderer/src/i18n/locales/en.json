@@ -25259,7 +25259,15 @@
           "correctionWordDescription": "Say it to take back what you just said: “at four, {{word}}, at five”.",
           "correctionWordOff": "None"
         },
-        "localOnlyNotice": "Talk instead of typing in any pane. These settings apply to this computer only; {{host}} keeps its own."
+        "localOnlyNotice": "Talk instead of typing in any pane. These settings apply to this computer only; {{host}} keeps its own.",
+        "stylePrompt": {
+          "label": "Style prompt",
+          "empty": "None. Sample sentences here steer punctuation and spelling in Whisper and OpenAI-compatible models.",
+          "edit": "Edit",
+          "hint": "Write a sentence or two the way you want dictation to come out. Leave empty for none.",
+          "cancel": "Cancel",
+          "save": "Save"
+        }
       },
       "advanced": {
         "localOnlyNotice": "Low-level compatibility settings for troubleshooting. These settings are saved on this computer, not on {{host}}."
