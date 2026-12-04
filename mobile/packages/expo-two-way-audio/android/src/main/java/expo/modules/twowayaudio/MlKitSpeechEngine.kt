@@ -22,6 +22,9 @@ import kotlinx.coroutines.withContext
 // Google's on-device model on Android 12+. AICore owns the models, so nothing ships in the APK.
 @RequiresApi(31)
 internal class MlKitSpeechEngine : OnDeviceSpeechEngine {
+  // ML Kit GenAI speech takes only a locale and a mode: no prompt, context or biasing option.
+  override val name = "mlkit"
+
   override suspend fun resolve(candidates: List<Locale>): SpeechTarget? {
     for (locale in candidates) {
       var pending: SpeechTarget? = null
@@ -55,6 +58,7 @@ internal class MlKitSpeechEngine : OnDeviceSpeechEngine {
   override suspend fun recognize(
     target: SpeechTarget,
     audio: PcmQueue,
+    hints: List<String>,
     onText: (String, String) -> Unit
   ): String = client(target.locale, target.variant).use { recognizer ->
     PacedPcmPipe().use { pipe ->
