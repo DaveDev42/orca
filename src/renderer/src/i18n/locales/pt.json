@@ -25292,7 +25292,15 @@
           "removeLabel": "Remover provedor compatível com OpenAI",
           "setUp": "Configurar"
         },
-        "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias."
+        "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias.",
+        "stylePrompt": {
+          "label": "Prompt de estilo",
+          "empty": "Nenhum. Frases de exemplo aqui orientam a pontuação e a grafia no Whisper e em modelos compatíveis com a OpenAI.",
+          "edit": "Editar",
+          "hint": "Escreva uma ou duas frases do jeito que você quer que o ditado saia. Deixe vazio para nenhum.",
+          "cancel": "Cancelar",
+          "save": "Salvar"
+        }
       },
       "advanced": {
         "localOnlyNotice": "Configurações de compatibilidade de baixo nível para solução de problemas. Estas configurações ficam salvas neste computador, não em {{host}}."
