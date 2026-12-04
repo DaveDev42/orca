@@ -23102,7 +23102,15 @@
           "correctionWordDescription": "说出这个词即可撤回刚说的内容：“四点，{{word}}，五点”",
           "correctionWordOff": "无"
         },
-        "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置"
+        "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置",
+        "stylePrompt": {
+          "label": "风格提示",
+          "empty": "无。在此填写示例句子，可引导 Whisper 及兼容 OpenAI 的模型的标点和拼写。",
+          "edit": "编辑",
+          "hint": "按你希望听写呈现的样子写一两句话。留空则不使用。",
+          "cancel": "取消",
+          "save": "保存"
+        }
       },
       "advanced": {
         "localOnlyNotice": "排查问题用的底层兼容性设置。这些设置保存在此电脑上，而不是 {{host}}"
