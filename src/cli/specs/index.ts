@@ -29,7 +29,7 @@ import { BOT_COMPOSIO_COMMAND_SPECS } from './bot-composio'
 import { WEBHOOK_COMMAND_SPECS } from './webhooks'
 import { AGENT_CONVERSATION_COMMAND_SPECS } from './agent-conversations'
 import { DIAGNOSTICS_COMMAND_SPECS } from './diagnostics'
-import { SPEECH_COMMAND_SPECS } from './speech'
+import { SPEECH_COMMAND_SPECS, SPEECH_VOICE_COMMAND_SPECS } from './speech'
 import { TERMINAL_DAEMON_COMMAND_SPECS } from './terminal-daemon'
 import { EMULATOR_COMMAND_SPECS } from './emulator'
 import { INTROSPECTION_COMMAND_SPECS } from './introspection'
@@ -83,6 +83,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...WEBHOOK_COMMAND_SPECS,
   ...DIAGNOSTICS_COMMAND_SPECS,
   ...SPEECH_COMMAND_SPECS,
+  ...SPEECH_VOICE_COMMAND_SPECS,
   ...TERMINAL_DAEMON_COMMAND_SPECS,
   ...INTROSPECTION_COMMAND_SPECS,
   ...ENVIRONMENT_COMMAND_SPECS,
