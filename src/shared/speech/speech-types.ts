@@ -132,6 +132,8 @@ export type VoiceSettings = {
   unloadModelAfterMinutes: number | null
   /** Seconds of silence that end a toggled dictation; null never does. Absent = 60. */
   stopAfterSilenceSeconds?: number | null
+  /** Ms of quiet after speech that ends a phone's tap-started dictation (600-3000). Absent = 1600. */
+  mobileAutoStopSilenceMs?: number
   /** 'off' keeps on-device recognition on the CPU, for machines whose GPU driver hard-crashes. Absent = 'auto'. */
   speechGpu?: SpeechGpuMode
   /** Personal dictionary, used in every repo; each repo adds its own Repo.dictationTerms. */

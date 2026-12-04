@@ -1,10 +1,11 @@
+import { DEFAULT_AUTO_STOP_SILENCE_MS } from '../../../src/shared/speech/dictation/dictation-auto-stop-window'
 // Adaptive energy VAD for ending a tap-mode dictation once the speaker stops talking.
 // The meter's own analyzer reads "speech" against a slow noise floor and feeds a minutes-long
 // forgotten-mic guard; this one decides in about a second and a half, so it must cope with a
 // loud steady floor (a car on the road) where a fixed threshold would never see silence.
 
-/** Audio below the speech threshold for this long, after speech, ends the dictation. Tune here. */
-export const AUTO_STOP_SILENCE_MS = 1600
+/** Audio below the speech threshold for this long, after speech, ends the dictation; the computer's Voice setting can change it. */
+export const AUTO_STOP_SILENCE_MS = DEFAULT_AUTO_STOP_SILENCE_MS
 /** Voiced audio needed (leaky, so a click does not count) before silence may end the dictation. */
 export const AUTO_STOP_SPEECH_START_MS = 300
 /** The first stretch only measures the noise floor; no speech is judged in it. */
@@ -57,6 +58,8 @@ export type AutoStopVad = {
   /** Feeds one window of mono samples (-1..1); true once, when speech has ended. */
   readonly push: (samples: Float32Array, durationMs: number) => boolean
   readonly reset: () => void
+  /** The silence after speech that ends the dictation, from the next push on. */
+  readonly setSilenceMs: (ms: number) => void
   /** Whether speech was detected yet, for tests and diagnostics. */
   readonly speechStarted: () => boolean
   readonly noiseFloor: () => number
@@ -73,7 +76,8 @@ function rmsOf(samples: Float32Array): number {
   return Math.sqrt(sum / samples.length)
 }
 
-export function createAutoStopVad(): AutoStopVad {
+export function createAutoStopVad(endAfterSilenceMs = AUTO_STOP_SILENCE_MS): AutoStopVad {
+  let endSilenceMs = endAfterSilenceMs
   let floor = FLOOR_MIN
   let calibratedMs = 0
   let calibrationMin = Number.POSITIVE_INFINITY
@@ -202,12 +206,20 @@ export function createAutoStopVad(): AutoStopVad {
       return false
     }
     silenceMs += durationMs
-    if (silenceMs >= AUTO_STOP_SILENCE_MS) {
+    if (silenceMs >= endSilenceMs) {
       ended = true
       return true
     }
     return false
   }
 
-  return { push, reset, speechStarted: () => started, noiseFloor: () => floor }
+  return {
+    push,
+    reset,
+    setSilenceMs: (ms) => {
+      endSilenceMs = ms
+    },
+    speechStarted: () => started,
+    noiseFloor: () => floor
+  }
 }
