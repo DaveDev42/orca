@@ -1006,7 +1006,8 @@ import {
   OpenAiSpeechKeySet,
   SpeechModelAction,
   SpeechModelDelete,
-  SpeechSetupRead
+  SpeechSetupRead,
+  SpeechVoiceSettingsUpdate
 } from './speech/speech-params'
 import {
   RepoAddRemote,
@@ -2392,6 +2393,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'speech.openAiKey.clear': null,
   'speech.openAiKey.set': OpenAiSpeechKeySet,
   'speech.openAiKey.status': null,
+  'speech.voiceSettings.get': null,
+  'speech.voiceSettings.update': SpeechVoiceSettingsUpdate,
   'ssh.addTarget': SshTargetAdd,
   'ssh.browseDir': SshBrowseDir,
   'ssh.connect': SshConnect,

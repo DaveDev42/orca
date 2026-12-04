@@ -238,7 +238,15 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   {
     name: 'speech',
-    keys: ['speech openai-key status', 'speech openai-key set', 'speech openai-key clear'],
+    keys: [
+      'speech openai-key status',
+      'speech openai-key set',
+      'speech openai-key clear',
+      'speech settings show',
+      'speech settings set',
+      'speech vocabulary import',
+      'speech vocabulary export'
+    ],
     load: async () => (await import('../speech/speech.js')).SPEECH_HANDLERS
   },
   {
