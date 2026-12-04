@@ -23997,7 +23997,9 @@
           "add": "Hinzufügen",
           "repoNameHint": "Repo-Namen als Hinweis verwenden",
           "repoNameHintDescription": "Hilft, den Namen des Repos zu erkennen.",
-          "repoSaveFailed": "Die Begriffe des Repos konnten nicht gespeichert werden. Auf dem Host dieses Repos ist eventuell ein Orca-Update nötig."
+          "repoSaveFailed": "Die Begriffe des Repos konnten nicht gespeichert werden. Auf dem Host dieses Repos ist eventuell ein Orca-Update nötig.",
+          "cloudPrompt": "Vokabular an Cloud-Transkription senden",
+          "cloudPromptDescription": "Fügt deine Begriffe als Prompt zu OpenAI- und OpenAI-kompatiblen Anfragen hinzu."
         },
         "micTest": {
           "test": "Testen",

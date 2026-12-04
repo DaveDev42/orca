@@ -25073,7 +25073,9 @@
           "add": "Add",
           "repoNameHint": "Use the repo name as a hint",
           "repoNameHintDescription": "Helps recognize the repo's name.",
-          "repoSaveFailed": "Couldn't save the repo's terms. The host running this repo may need an Orca update."
+          "repoSaveFailed": "Couldn't save the repo's terms. The host running this repo may need an Orca update.",
+          "cloudPrompt": "Send vocabulary to cloud transcription",
+          "cloudPromptDescription": "Adds your terms as a prompt to OpenAI and OpenAI-compatible requests."
         },
         "micTest": {
           "test": "Test",

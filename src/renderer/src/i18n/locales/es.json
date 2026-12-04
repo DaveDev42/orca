@@ -23463,7 +23463,9 @@
           "add": "Añadir",
           "repoNameHint": "Usar el nombre del repo como pista",
           "repoNameHintDescription": "Ayuda a reconocer el nombre del repo.",
-          "repoSaveFailed": "No se pudieron guardar los términos del repo. Puede que el host de este repo necesite actualizar Orca."
+          "repoSaveFailed": "No se pudieron guardar los términos del repo. Puede que el host de este repo necesite actualizar Orca.",
+          "cloudPrompt": "Enviar el vocabulario a la transcripción en la nube",
+          "cloudPromptDescription": "Añade tus términos como prompt a las solicitudes de OpenAI y compatibles con OpenAI."
         },
         "micTest": {
           "test": "Probar",
