@@ -12,6 +12,7 @@ import type {
   MobileDictationTranscriptSoFar
 } from './mobile-dictation-audio-chunk'
 import { cancelDesktopDictation } from './mobile-dictation-desktop-start'
+import { traceOnDeviceReady } from './mobile-dictation-on-device-trace'
 import {
   chooseMobileDictationRoute,
   peekMobileDictationHostRoute,
@@ -145,7 +146,7 @@ export async function armMobileDictationEngine(
   if (route.kind === 'host' || speech === null) {
     return { kind: 'host' }
   }
-  const refused = await startOnDeviceSpeech(speech)
+  const { failure: refused, info } = await startOnDeviceSpeech(speech)
   if (!isCurrent()) {
     if (refused === null) {
       speech.cancel()
@@ -153,7 +154,7 @@ export async function armMobileDictationEngine(
     return null
   }
   if (refused === null) {
-    return route
+    return { ...route, info, readyAt: Date.now() }
   }
   if (!route.fallback) {
     throw new Error(
@@ -163,30 +164,53 @@ export async function armMobileDictationEngine(
   return { kind: 'host' }
 }
 
-// Recording started on the phone: no computer round trip, text read on the drain tick, audio held for a replay.
+// Recording started on the phone: no computer round trip, text pushed or read on the drain tick, audio held for a replay.
 export function commitMobileDictationOnDevice(
   run: MobileDictationRun,
   dictationId: string,
-  fallback: boolean
+  route: Extract<MobileDictationRoute, { kind: 'device' }>,
+  pressedAt: number
 ): void {
   const speech = run.speech.current
   if (speech === null) {
     return
   }
-  run.engine.current = {
+  const info = route.info ?? null
+  const pushed = info?.switches.push === true && speech.subscribe !== undefined
+  traceOnDeviceReady(dictationId, info, pushed, (route.readyAt ?? pressedAt) - pressedAt)
+  let latest = ''
+  const engine: Extract<MobileDictationEngine, { kind: 'device' }> = {
     kind: 'device',
-    fallback,
+    fallback: route.fallback,
+    info,
+    finishing: false,
+    latest: () => latest,
     stopReading: readOnDeviceSpeech(
       speech,
       (text) => {
         if (run.activeId.current === dictationId) {
+          if (latest === '' && text !== '') {
+            traceDictationTiming('first-partial', {
+              u: dictationId,
+              dur: Date.now() - pressedAt,
+              pushed: pushed ? 1 : 0
+            })
+          }
+          latest = text
           // Lowest rank: once a fallback replays the audio, the computer's numbered text replaces the phone's.
           run.keptTranscript.note(dictationId, text, Number.NEGATIVE_INFINITY)
         }
       },
-      () => void fallBackMobileDictationToHost(run, dictationId, false)
+      // While a fast finish still reads, its own outcome decides; a session the finish ended is not a failure.
+      () => {
+        if (!engine.finishing) {
+          void fallBackMobileDictationToHost(run, dictationId, false)
+        }
+      },
+      { pushed }
     )
   }
+  run.engine.current = engine
   // The recording keeps the phone's audio for a replay; nothing goes to the computer while the phone hears it.
   run.audioPhase.current = 'closed'
   run.heldAudio.current.clear()
@@ -197,28 +221,6 @@ export function commitMobileDictationOnDevice(
   }
 }
 
-// The phone's final text, or a replay to the computer when the phone could not give one.
-export async function finishMobileDictationOnDevice(
-  run: MobileDictationRun,
-  engine: Extract<MobileDictationEngine, { kind: 'device' }>,
-  dictationId: string,
-  emptyTranscriptMessage: string,
-  isCurrent: () => boolean
-): Promise<void> {
-  engine.stopReading()
-  const speech = run.speech.current
-  const finished = speech === null ? null : await speech.finish().catch(() => null)
-  if (!isCurrent()) {
-    return
-  }
-  if (finished === null || finished.failure !== null || finished.text === null) {
-    await fallBackMobileDictationToHost(run, dictationId, true)
-    return
-  }
-  traceDictationTiming('text-received', { u: dictationId, len: finished.text.trim().length })
-  settleMobileDictation(run, finished.text.trim(), emptyTranscriptMessage)
-}
-
 const HOST_ENGINE = { kind: 'host' } as const
 
 // Pick the engine, open the mic from the tap, then start the phone's recognizer or the computer's session.
@@ -227,6 +229,7 @@ export async function startMobileDictation(
   capture: DictationCapture
 ): Promise<void> {
   const client = run.client.current
+  const pressedAt = Date.now()
   const generation = run.generation.current + 1
   run.generation.current = generation
   run.stopWhenStarted.current = false
@@ -277,9 +280,11 @@ export async function startMobileDictation(
   }
   const dictationId = createMobileDictationId()
   run.activeId.current = dictationId
-  beginDictationTrace(dictationId, engine.kind === 'device' ? 'phone' : 'computer')
+  beginDictationTrace(dictationId, engine.kind === 'device' ? 'phone' : 'computer', undefined, {
+    dur: Date.now() - pressedAt
+  })
   if (engine.kind === 'device') {
-    commitMobileDictationOnDevice(run, dictationId, engine.fallback)
+    commitMobileDictationOnDevice(run, dictationId, engine, pressedAt)
   } else if (client) {
     await startMobileDictationOnHost(run, client, dictationId, generation)
   }
