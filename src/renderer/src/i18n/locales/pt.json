@@ -25304,6 +25304,10 @@
           "hint": "Escreva uma ou duas frases do jeito que você quer que o ditado saia. Deixe vazio para nenhum.",
           "cancel": "Cancelar",
           "save": "Salvar"
+        },
+        "phoneQuietStop": {
+          "label": "O telefone para após uma pausa de",
+          "short": "Mais curto encerra o ditado no telefone mais cedo depois que você para de falar."
         }
       },
       "advanced": {
