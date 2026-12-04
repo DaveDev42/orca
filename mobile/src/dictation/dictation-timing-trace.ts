@@ -40,10 +40,15 @@ export function setDictationTraceEnabled(next: boolean): void {
   enabled = next
 }
 
-/** Marks the start of a dictation; later events without an id belong to it. */
-export function beginDictationTrace(u: string, route: 'phone' | 'computer', engine?: string): void {
+/** Marks the start of a dictation; later events without an id belong to it. dur: ms from the press to the open mic. */
+export function beginDictationTrace(
+  u: string,
+  route: 'phone' | 'computer',
+  engine?: string,
+  fields: Pick<DictationTimingFields, 'dur'> = {}
+): void {
   current = { u, route }
-  traceDictationTiming('start', { u, route, engine })
+  traceDictationTiming('start', { ...fields, u, route, engine })
 }
 
 export function traceDictationTiming(
@@ -53,11 +58,13 @@ export function traceDictationTiming(
   if (!enabled) {
     return
   }
-  const same = current !== null && (fields.u === undefined || fields.u === current.u)
+  // A prewarm happens between dictations, so it never takes the last one's id.
+  const owner = event === 'prewarm' ? null : current
+  const same = owner !== null && (fields.u === undefined || fields.u === owner.u)
   const text = dictationTimingLine(event, {
     ...fields,
-    u: fields.u ?? current?.u,
-    route: fields.route ?? (same ? current?.route : undefined)
+    u: fields.u ?? owner?.u,
+    route: fields.route ?? (same ? owner?.route : undefined)
   })
   if (text === null) {
     return
