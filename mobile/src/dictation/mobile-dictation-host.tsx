@@ -22,6 +22,7 @@ import { useMobileDictationAutoStop } from './use-mobile-dictation-auto-stop'
 import { requestMobileDictationAutoSend } from './mobile-dictation-auto-send'
 import { loadDictationAutoSend, loadDictationAutoStop } from '../storage/preferences'
 import { DEFAULT_STOP_AFTER_SILENCE_SECONDS } from '../../../src/shared/speech/dictation/dictation-silence-stop'
+import { DEFAULT_AUTO_STOP_SILENCE_MS } from '../../../src/shared/speech/dictation/dictation-auto-stop-window'
 import { insertMobileDictationAway } from './mobile-dictation-away-insert'
 import { useDictationCapture } from '../platform/audio-capture/dictation-capture'
 import { nativeChatDictationCopy } from './mobile-session-native-chat-dictation-copy'
@@ -200,12 +201,18 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     (message) => say(message)
   )
 
-  useMobileDictationAutoStop(dictation, owner?.dictationMode, autoStopEnabled, () => {
-    endedByQuietRef.current = true
-    quietLog('native-dictation quiet auto-stop')
-    say(forkDictationCopy.stoppedAfterQuiet())
-    stop()
-  })
+  useMobileDictationAutoStop(
+    dictation,
+    owner?.dictationMode,
+    autoStopEnabled,
+    owner?.autoStopSilenceMs ?? DEFAULT_AUTO_STOP_SILENCE_MS,
+    () => {
+      endedByQuietRef.current = true
+      quietLog('native-dictation quiet auto-stop')
+      say(forkDictationCopy.stoppedAfterQuiet())
+      stop()
+    }
+  )
 
   // Screens subscribe to the live dictation; the host's context only changes when its owner or pill does.
   const liveRef = useRef<UseMobileDictationResult>(dictation)
