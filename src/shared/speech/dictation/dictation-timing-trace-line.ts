@@ -15,6 +15,13 @@ export const DICTATION_TIMING_EVENTS = [
   'last-chunk-sent',
   'text-received',
   'text-committed',
+  // Phone page, on-device route ("This phone"): the recognizer prewarmed before a press, the start resolved (with
+  // whether a prewarmed recognizer served it and the phone's switches), the first words, and a final that did not
+  // arrive within the bounded wait.
+  'prewarm',
+  'recognizer-ready',
+  'first-partial',
+  'final-timeout',
   // Desktop, for a dictation the phone sent it.
   'host-finish',
   'host-transcribed',
@@ -37,11 +44,31 @@ export type DictationTimingFields = {
   len?: number
   /** Milliseconds of quiet the phone waited for. */
   quietMs?: number
+  /** How a start met the prewarmed recognizer. */
+  prewarm?: 'hit' | 'warming' | 'miss' | 'off' | 'none'
+  /** A prewarm's outcome. */
+  state?: 'ready' | 'needs-download' | 'unsupported' | 'failed' | 'busy' | 'off'
+  /** Vocabulary hints that reached the recognizer, and the cap applied. Counts only, never the terms. */
+  hints?: number
+  hintCap?: number
+  /** The phone's on-device switches for this dictation, 1 on and 0 off. */
+  prewarmOn?: 0 | 1
+  pushOn?: 0 | 1
+  fastOn?: 0 | 1
+  hintsOn?: 0 | 1
+  /** Whether the text arrived as pushed frames (1) or by polling (0). */
+  pushed?: 0 | 1
+  /** The bounded wait for the recognizer's final, in milliseconds. */
+  waitMs?: number
 }
 
 const ID_RE = /^[A-Za-z0-9:._-]{1,80}$/
 const ROUTES = new Set(['phone', 'computer'])
 const STOPS = new Set(['quiet', 'user', 'limit'])
+const PREWARM_USES = new Set(['hit', 'warming', 'miss', 'off', 'none'])
+const PREWARM_STATES = new Set(['ready', 'needs-download', 'unsupported', 'failed', 'busy', 'off'])
+const NUMBER_FIELDS = ['dur', 'len', 'quietMs', 'hints', 'hintCap', 'waitMs'] as const
+const FLAG_FIELDS = ['prewarmOn', 'pushOn', 'fastOn', 'hintsOn', 'pushed'] as const
 
 function count(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
@@ -70,9 +97,21 @@ export function dictationTimingLine(event: string, fields: DictationTimingFields
   if (typeof fields.by === 'string' && STOPS.has(fields.by)) {
     line.by = fields.by
   }
-  for (const key of ['dur', 'len', 'quietMs'] as const) {
+  if (typeof fields.prewarm === 'string' && PREWARM_USES.has(fields.prewarm)) {
+    line.prewarm = fields.prewarm
+  }
+  if (typeof fields.state === 'string' && PREWARM_STATES.has(fields.state)) {
+    line.state = fields.state
+  }
+  for (const key of NUMBER_FIELDS) {
     const value = count(fields[key])
     if (value !== undefined) {
+      line[key] = value
+    }
+  }
+  for (const key of FLAG_FIELDS) {
+    const value = fields[key]
+    if (value === 0 || value === 1) {
       line[key] = value
     }
   }
