@@ -24024,7 +24024,11 @@
           "repoNameHintDescription": "Depo adının tanınmasına yardımcı olur.",
           "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Orca güncellemesi gerekebilir.",
           "cloudPrompt": "Kelime dağarcığını bulut transkripsiyonuna gönder",
-          "cloudPromptDescription": "Terimlerinizi OpenAI ve OpenAI uyumlu isteklere istem olarak ekler."
+          "cloudPromptDescription": "Terimlerinizi OpenAI ve OpenAI uyumlu isteklere istem olarak ekler.",
+          "imported": "{{added}} içe aktarıldı. Zaten var {{duplicates}}, terim değil {{skipped}}, sınırın üstünde {{overCap}}.",
+          "copied": "Liste TSV olarak kopyalandı.",
+          "import": "Listeyi içe aktar…",
+          "copyList": "TSV olarak kopyala"
         },
         "micTest": {
           "test": "Test et",
