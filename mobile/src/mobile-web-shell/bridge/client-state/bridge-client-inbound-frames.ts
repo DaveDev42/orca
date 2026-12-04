@@ -1,5 +1,6 @@
 import { utf8ByteLength } from '../protocol/bridge-caps'
 import type { BridgeTerminalKeyId } from '../native-capabilities/bridge-terminal-key'
+import type { BridgeSpeechRead } from '../native-capabilities/bridge-speech-verbs'
 import { BridgeReplyRefusedError } from './bridge-client-errors'
 import type { BridgeRpcClientDiagnostic } from './bridge-client-diagnostics'
 import type { BridgeClientRequests } from './bridge-client-requests'
@@ -27,6 +28,7 @@ export type BridgeInboundFramePort = {
   acceptAppResumed: (round: number, reloading: boolean) => void
   acceptTerminalKey: (key: BridgeTerminalKeyId, inputOwner?: string) => void
   acceptKeyCommand: (id: string) => void
+  acceptSpeechText: (read: BridgeSpeechRead) => void
 }
 
 function describeStreamFailure(error: unknown): string {
@@ -86,6 +88,14 @@ export function createBridgeInboundFrameReader(
         return
       case 'keyCommand':
         port.acceptKeyCommand(message.id)
+        return
+      case 'speechText':
+        port.acceptSpeechText({
+          revision: message.revision,
+          committed: message.committed,
+          tentative: message.tentative,
+          failure: message.failure
+        })
         return
       case 'reply':
         if (!requests.has(message.id)) {

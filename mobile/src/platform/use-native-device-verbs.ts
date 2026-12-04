@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { BridgeNativeVerb } from '../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import type { BRIDGE_STORE_VERB } from '../mobile-web-shell/bridge/native-capabilities/bridge-store-verb'
 import { useMediaHandleRegistry } from '../mobile-web-shell/native-capabilities/use-media-handle-registry'
@@ -9,6 +9,13 @@ import {
 } from './audio-capture/native-audio-device'
 import { createNativeSpeechServer } from './speech/native-speech'
 import { nativeSpeechDeviceEngine } from './speech/native-speech-device'
+import {
+  BRIDGE_SPEECH_SESSION_GRANT,
+  type BridgeSpeechRead
+} from '../mobile-web-shell/bridge/native-capabilities/bridge-speech-verbs'
+import { loadOnDeviceSpeechSwitches } from '../storage/on-device-speech-switches'
+
+export type SpeechTextSender = (read: BridgeSpeechRead) => boolean
 import { serveNativeClipboardVerb } from './clipboard/native-clipboard'
 import { serveNativeAnnounceVerb } from './accessibility/native-accessibility-announce'
 import { serveNativeLinkOpenVerb } from './external-links/native-link-open-verb'
@@ -31,8 +38,19 @@ export type NativeDeviceVerb = Exclude<
 export function useNativeDeviceVerbs(
   sessionId: string | null,
   // The page's own host: a direct pairing counts only if it reaches as far as this host relays.
-  hostId: string
-): (verb: NativeDeviceVerb, params: unknown) => Promise<unknown> {
+  hostId: string,
+  // This page's grants; the speech server reads the session extensions from them at each call.
+  routeGrants: readonly string[] = []
+): {
+  serve: (verb: NativeDeviceVerb, params: unknown) => Promise<unknown>
+  // Hands over the bridge's speechText sender, which exists only after these verbs do.
+  pushSpeechTextWith: (send: SpeechTextSender) => void
+} {
+  const pushSpeechText = useRef<SpeechTextSender>(() => false)
+  const grantsRef = useRef(routeGrants)
+  useEffect(() => {
+    grantsRef.current = routeGrants
+  }, [routeGrants])
   const registry = useMediaHandleRegistry({ sessionId, discard: discardStagedMedia })
   const serveMedia = useMemo(
     () => createNativeMediaVerbServer(nativeMediaDeviceDeps(registry)),
@@ -45,11 +63,18 @@ export function useNativeDeviceVerbs(
   )
   useEffect(() => () => audio.dispose(), [audio])
   const speech = useMemo(
-    () => recomputeOn([sessionId], () => createNativeSpeechServer(nativeSpeechDeviceEngine)),
+    () =>
+      recomputeOn([sessionId], () =>
+        createNativeSpeechServer(nativeSpeechDeviceEngine, {
+          sessionGrant: () => grantsRef.current.includes(BRIDGE_SPEECH_SESSION_GRANT),
+          push: (read) => pushSpeechText.current(read),
+          switches: loadOnDeviceSpeechSwitches
+        })
+      ),
     [sessionId]
   )
   useEffect(() => () => speech.dispose(), [speech])
-  return useMemo(
+  const serve = useMemo<(verb: NativeDeviceVerb, params: unknown) => Promise<unknown>>(
     () => (verb, params) => {
       if (verb === 'native.clipboard.write' || verb === 'native.clipboard.read') {
         return serveNativeClipboardVerb(verb, params)
@@ -81,4 +106,8 @@ export function useNativeDeviceVerbs(
     },
     [audio, hostId, serveMedia, speech]
   )
+  const pushSpeechTextWith = useCallback((send: SpeechTextSender) => {
+    pushSpeechText.current = send
+  }, [])
+  return useMemo(() => ({ serve, pushSpeechTextWith }), [serve, pushSpeechTextWith])
 }

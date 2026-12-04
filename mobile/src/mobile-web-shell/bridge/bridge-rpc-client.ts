@@ -41,6 +41,7 @@ import { createBridgeInboundFrameReader } from './client-state/bridge-client-inb
 import { createBridgeClientNotifications } from './client-state/bridge-client-notifications'
 import { createKeyCommandRegistry } from '../../hardware-keyboard/key-command-registry'
 import { createBridgeClientTerminalKeys } from './client-state/bridge-client-terminal-keys'
+import { deliverPushedSpeechText } from './native-capabilities/pushed-speech-text'
 import { createPageBackConsumers } from './page-lifecycle/page-back-consumers'
 import { BridgeClientRequests } from './client-state/bridge-client-requests'
 import {
@@ -142,6 +143,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
   const swapSafety = pageDocument === undefined ? null : createPageSwapSafety(pageDocument)
   const readInboundFrame = createBridgeInboundFrameReader({
     acceptKeyCommand: (id) => keyCommands.accept(id),
+    acceptSpeechText: deliverPushedSpeechText,
     requests,
     subscriptions,
     report,
