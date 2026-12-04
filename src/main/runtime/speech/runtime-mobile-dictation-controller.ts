@@ -16,6 +16,7 @@ import { hostDictationTerms } from './runtime-dictation-terms'
 import { dictationTextSettingsFor } from '../../../shared/speech/dictation/dictation-cleanup'
 import type { DictationTerm } from '../../../shared/speech/dictation/dictation-dictionary'
 import { cleanUpDictatedText } from '../../speech/dictation-cleanup-service'
+import { traceHostDictationTiming } from '../../diagnostics/dictation-timing-trace'
 import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generation/execution/commit-message-agent-environment'
 import {
   DictationTranscript,
@@ -28,6 +29,7 @@ type MobileDictationSession = {
   clientId: string
   /** The dictionary it was transcribed with, which cleanup spells by too. */
   terms: DictationTerm[]
+  modelId: string
   state: 'starting' | 'active' | 'closing'
   transcript: DictationTranscript
   errors: string[]
@@ -86,6 +88,7 @@ export class RuntimeMobileDictationController {
       owner,
       clientId,
       terms,
+      modelId,
       state: 'starting',
       transcript: new DictationTranscript(),
       errors: [],
@@ -163,6 +166,9 @@ export class RuntimeMobileDictationController {
     agentEnv?: CommitMessageAgentEnvironmentResolvers
   ): Promise<{ dictationId: string; text: string }> {
     const session = this.requireOwnedSession(params)
+    const trace = { u: session.id, route: 'computer' as const, engine: session.modelId }
+    const finishAt = performance.now()
+    traceHostDictationTiming('host-finish', trace)
     for (const chunk of session.chunkOrder.drain()) {
       this.feedChunk(session, chunk)
     }
@@ -171,16 +177,25 @@ export class RuntimeMobileDictationController {
       throw new Error(session.errors[0])
     }
     const heard = session.transcript.snapshot().text
+    const transcribedAt = performance.now()
+    traceHostDictationTiming('host-transcribed', {
+      ...trace,
+      dur: transcribedAt - finishAt,
+      len: heard.length
+    })
     // The phone waits out cleanup inside its finish deadline; on any failure it gets the words as heard.
     const store = this.requireStore()
     const cleaned = await cleanUpDictatedText(
       { text: heard, terms: session.terms },
       { getSettings: () => store.getSettings(), getAgentEnvResolvers: () => agentEnv }
     )
-    return {
-      dictationId: params.dictationId,
-      text: cleaned.status === 'cleaned' ? cleaned.text : heard
-    }
+    const text = cleaned.status === 'cleaned' ? cleaned.text : heard
+    traceHostDictationTiming('host-cleaned', {
+      ...trace,
+      dur: performance.now() - transcribedAt,
+      len: text.length
+    })
+    return { dictationId: params.dictationId, text }
   }
 
   async cancel(params: {
