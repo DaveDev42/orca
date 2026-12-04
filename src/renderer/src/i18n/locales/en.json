@@ -25075,7 +25075,11 @@
           "repoNameHintDescription": "Helps recognize the repo's name.",
           "repoSaveFailed": "Couldn't save the repo's terms. The host running this repo may need an Orca update.",
           "cloudPrompt": "Send vocabulary to cloud transcription",
-          "cloudPromptDescription": "Adds your terms as a prompt to OpenAI and OpenAI-compatible requests."
+          "cloudPromptDescription": "Adds your terms as a prompt to OpenAI and OpenAI-compatible requests.",
+          "imported": "Imported {{added}}. Already there {{duplicates}}, not terms {{skipped}}, over the limit {{overCap}}.",
+          "copied": "Copied the list as TSV.",
+          "import": "Import list…",
+          "copyList": "Copy as TSV"
         },
         "micTest": {
           "test": "Test",

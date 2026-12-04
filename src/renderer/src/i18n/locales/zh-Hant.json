@@ -23689,7 +23689,11 @@
           "repoNameHintDescription": "幫助辨識儲存庫名稱。",
           "repoSaveFailed": "無法儲存儲存庫的術語。執行此儲存庫的主機可能需要更新 Orca。",
           "cloudPrompt": "將詞彙傳送到雲端轉錄",
-          "cloudPromptDescription": "將你的術語作為提示加入 OpenAI 與相容 OpenAI 的請求。"
+          "cloudPromptDescription": "將你的術語作為提示加入 OpenAI 與相容 OpenAI 的請求。",
+          "imported": "已匯入 {{added}} 項。已存在 {{duplicates}}，非術語 {{skipped}}，超出上限 {{overCap}}。",
+          "copied": "已將清單複製為 TSV。",
+          "import": "匯入清單…",
+          "copyList": "複製為 TSV"
         },
         "micTest": {
           "test": "測試",

@@ -22951,7 +22951,11 @@
           "repoNameHintDescription": "リポジトリ名を認識しやすくします。",
           "repoSaveFailed": "リポジトリの用語を保存できませんでした。このリポジトリのホストで Orca の更新が必要かもしれません。",
           "cloudPrompt": "語彙をクラウド文字起こしに送信",
-          "cloudPromptDescription": "OpenAI と OpenAI 互換のリクエストに用語をプロンプトとして追加します。"
+          "cloudPromptDescription": "OpenAI と OpenAI 互換のリクエストに用語をプロンプトとして追加します。",
+          "imported": "{{added}} 件を取り込みました。既存 {{duplicates}}、用語でない行 {{skipped}}、上限超過 {{overCap}}。",
+          "copied": "リストを TSV としてコピーしました。",
+          "import": "リストを取り込む…",
+          "copyList": "TSV としてコピー"
         },
         "micTest": {
           "test": "テスト",
