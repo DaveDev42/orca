@@ -23623,6 +23623,10 @@
           "hint": "Escribe una o dos frases tal como quieres que salga el dictado. Déjalo vacío para no usar ninguno.",
           "cancel": "Cancelar",
           "save": "Guardar"
+        },
+        "phoneQuietStop": {
+          "label": "El teléfono se detiene tras una pausa de",
+          "short": "Más corto termina antes el dictado en el teléfono cuando dejas de hablar."
         }
       },
       "advanced": {
