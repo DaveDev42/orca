@@ -6,6 +6,7 @@ export function useMobileDictationAutoStop(
   dictation: Pick<UseMobileDictationResult, 'isRecording' | 'meter'>,
   dictationMode: string | undefined,
   enabled: boolean,
+  silenceMs: number,
   onQuiet: () => void
 ): void {
   const { meter } = dictation
@@ -15,6 +16,6 @@ export function useMobileDictationAutoStop(
     if (!watching) {
       return
     }
-    return meter.onSpeechEnd(() => quiet())
-  }, [meter, watching])
+    return meter.onSpeechEnd(() => quiet(), silenceMs)
+  }, [meter, watching, silenceMs])
 }

@@ -49,3 +49,18 @@ describe('RuntimeMobileSpeechCatalog recommended model', () => {
     expect(await recommendedIds({ speechGpu: 'auto' }, 'ko-KR')).toEqual(['whisper-large-v3-turbo'])
   })
 })
+
+describe('RuntimeMobileSpeechCatalog phone auto-stop window', () => {
+  it('tells the phone the saved quiet window, held to its range, and 1600 ms when none is saved', async () => {
+    const read = async (voice: Partial<VoiceSettings>) => {
+      const store = partialRuntimeStore({
+        getSettings: () => ({ voice: { ...getDefaultVoiceSettings(), ...voice } })
+      })
+      return (await new RuntimeMobileSpeechCatalog(() => store).list({})).autoStopSilenceMs
+    }
+    expect(await read({})).toBe(1600)
+    expect(await read({ mobileAutoStopSilenceMs: 1000 })).toBe(1000)
+    expect(await read({ mobileAutoStopSilenceMs: 50 })).toBe(600)
+    expect(await read({ mobileAutoStopSilenceMs: 99_999 })).toBe(3000)
+  })
+})
