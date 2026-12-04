@@ -33,13 +33,16 @@ import {
 } from './bridge-native-verbs'
 import { imageResultSchema, type BridgeImageRunParams } from './bridge-image-verbs'
 import {
+  BRIDGE_SPEECH_SESSION_GRANT,
   BRIDGE_SPEECH_VERB,
+  speechPrewarmResultSchema,
   speechCancelResultSchema,
   speechFinishResultSchema,
   speechReadResultSchema,
   speechStartResultSchema,
   speechStatusResultSchema,
   type BridgeSpeechFinish,
+  type BridgeSpeechPrewarm,
   type BridgeSpeechRead,
   type BridgeSpeechStartResult,
   type BridgeSpeechStatusResult
@@ -81,7 +84,11 @@ export type NativeVerbs = {
   // Without it dictation goes to the computer exactly as before.
   canRecognizeSpeech: boolean
   speechStatus: (locale: string) => Promise<BridgeSpeechStatusResult>
-  speechStart: (locale: string) => Promise<BridgeSpeechStartResult>
+  // The shell knows the session extensions: prewarm, hints on start, the start's info and pushed text frames.
+  canSpeechSession: boolean
+  // hints are sent only with the extensions; an older shell refuses the key.
+  speechStart: (locale: string, hints?: readonly string[]) => Promise<BridgeSpeechStartResult>
+  speechPrewarm: (locale: string, hints: readonly string[]) => Promise<BridgeSpeechPrewarm>
   speechRead: () => Promise<BridgeSpeechRead>
   speechFinish: () => Promise<BridgeSpeechFinish>
   speechCancel: () => Promise<void>
@@ -233,10 +240,25 @@ export function useNativeVerbs(): NativeVerbs {
         await call('native.image.act', { action: 'run', ...params }, imageResultSchema)
       },
       canRecognizeSpeech: has(BRIDGE_SPEECH_VERB),
+      canSpeechSession: has(BRIDGE_SPEECH_VERB) && has(BRIDGE_SPEECH_SESSION_GRANT),
       speechStatus: (locale) =>
         call(BRIDGE_SPEECH_VERB, { action: 'status', locale }, speechStatusResultSchema),
-      speechStart: (locale) =>
-        call(BRIDGE_SPEECH_VERB, { action: 'start', locale }, speechStartResultSchema),
+      speechStart: (locale, hints) =>
+        call(
+          BRIDGE_SPEECH_VERB,
+          has(BRIDGE_SPEECH_SESSION_GRANT) && hints !== undefined
+            ? { action: 'start', locale, hints: [...hints] }
+            : { action: 'start', locale },
+          speechStartResultSchema
+        ),
+      speechPrewarm: (locale, hints) =>
+        has(BRIDGE_SPEECH_SESSION_GRANT)
+          ? call(
+              BRIDGE_SPEECH_VERB,
+              { action: 'prewarm', locale, hints: [...hints] },
+              speechPrewarmResultSchema
+            )
+          : Promise.resolve({ state: 'off' as const, ms: 0, hints: 0 }),
       speechRead: () => call(BRIDGE_SPEECH_VERB, { action: 'read' }, speechReadResultSchema),
       speechFinish: () => call(BRIDGE_SPEECH_VERB, { action: 'finish' }, speechFinishResultSchema),
       speechCancel: async () => {
