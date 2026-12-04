@@ -7,6 +7,10 @@ import {
   createDictationTextPipeline,
   type DictationTextSettings
 } from '../../shared/speech/dictation/dictation-text-pipeline'
+import {
+  dictationTranscriptionPrompts,
+  type TranscriptionPromptSettings
+} from '../../shared/speech/dictation/transcription-prompt'
 import { getCatalogModel } from './model-catalog'
 import type { ModelManager } from './model-manager'
 import { sileroVadLanded } from './speech-vad-model'
@@ -76,14 +80,14 @@ export class SttService {
     sink: SttEventSink,
     terms: readonly DictationTerm[] = [],
     owner = 'desktop',
-    voice?: Partial<DictationTextSettings>
+    voice?: Partial<DictationTextSettings & TranscriptionPromptSettings>
   ): Promise<void> {
     const clean = createDictationTextPipeline(getCatalogModel(modelId), voice, terms)
     return startSttDictation(
       this.state,
       modelId,
       clean ? cleanTranscriptEvents(sink, clean) : sink,
-      dictationVocabulary(terms),
+      dictationTranscriptionPrompts(voice, dictationVocabulary(terms)),
       owner,
       voice?.dictationLanguage
     )
