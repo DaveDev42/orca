@@ -24,6 +24,15 @@ describe('dictation timing trace', () => {
     ])
   })
 
+  it('never gives a prewarm between dictations the last dictation id', () => {
+    beginDictationTrace('md-3', 'phone', undefined, { dur: 140 })
+    traceDictationTiming('prewarm', { state: 'ready', dur: 90 })
+    expect(events()).toEqual([
+      { e: 'start', u: 'md-3', route: 'phone', dur: 140 },
+      { e: 'prewarm', state: 'ready', dur: 90 }
+    ])
+  })
+
   it('writes nothing when switched off', () => {
     setDictationTraceEnabled(false)
     beginDictationTrace('md-2', 'phone')
