@@ -8,6 +8,7 @@ import {
   type ViewStyle
 } from 'react-native'
 import { ChevronDown, Keyboard as KeyboardIcon, Plus } from 'lucide-react-native'
+import { usePrewarmWhenMicShown } from '../../../dictation/mobile-dictation-prewarm'
 import { ActionSheetModal } from '../../../components/sheets/ActionSheetModal'
 import { mobileNativeChatAttachActions } from '../../../session/native-chat/composer/attachments/mobile-native-chat-attach-actions'
 import { stylesSheet as sessionStylesSheet } from '../../../session/mobile-session-styles'
@@ -65,6 +66,7 @@ type MobileTerminalLeadingButtonProps = {
 /** The mic, or Retry for a recording that failed. */
 export function MobileTerminalInputActions(props: MobileTerminalDictationButtonProps) {
   const live = useContext(MobileDictationLiveContext)
+  usePrewarmWhenMicShown(props.dictationEnabled !== false)
   // A kept failure is cleared by every start and Retry, so it never shows while dictating.
   const failureReason = live?.failureReason ?? null
   return failureReason !== null && live ? (

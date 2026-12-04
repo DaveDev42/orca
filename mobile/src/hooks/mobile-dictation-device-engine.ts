@@ -1,19 +1,30 @@
 import type {
   BridgeSpeechFailure,
-  BridgeSpeechRead
+  BridgeSpeechRead,
+  BridgeSpeechSessionInfo
 } from '../mobile-web-shell/bridge/native-capabilities/bridge-speech-verbs'
 import type { OnDeviceSpeech } from '../platform/speech/on-device-speech-contract'
 import { DICTATION_CAPTURE_DRAIN_INTERVAL_MS } from '../platform/audio-capture/dictation-capture-contract'
 import { translate, type Translate } from '../i18n/mobile-i18n'
 
 // Which engine hears this dictation. fallback: a failed phone session may replay its audio to the computer (Automatic only).
+// info: what the shell said about this start (null from a shell without the session extensions). latest: the text so
+// far, cleaned, for a finish that stops waiting on the recognizer's final.
 export type MobileDictationEngine =
   | { kind: 'host' }
-  | { kind: 'device'; fallback: boolean; stopReading: () => void }
+  | {
+      kind: 'device'
+      fallback: boolean
+      stopReading: () => void
+      latest: () => string
+      // Set once a stop is finishing it: reading may go on (fast finish) but no longer reports failures.
+      finishing: boolean
+      info: BridgeSpeechSessionInfo | null
+    }
 
 export type MobileDictationRoute =
   | { kind: 'host' }
-  | { kind: 'device'; fallback: boolean }
+  | { kind: 'device'; fallback: boolean; info?: BridgeSpeechSessionInfo | null; readyAt?: number }
   | { kind: 'phone-unavailable'; busy: boolean }
 
 // Only a computer answer is remembered: it is what skips the status round trip before the microphone opens, and a
@@ -61,15 +72,17 @@ export async function chooseMobileDictationRoute(
   return fallback ? { kind: 'host' } : { kind: 'phone-unavailable', busy: status.status === 'busy' }
 }
 
-// Arms the phone's recognizer; null means it refused or failed, and the caller decides between the computer and an error.
+// Arms the phone's recognizer; a failure means it refused or failed, and the caller decides between the computer and an error.
 export async function startOnDeviceSpeech(
   speech: OnDeviceSpeech
-): Promise<BridgeSpeechFailure | null> {
+): Promise<{ failure: BridgeSpeechFailure | null; info: BridgeSpeechSessionInfo | null }> {
   try {
     const started = await speech.start()
-    return started.started ? null : (started.reason ?? 'failed')
+    return started.started
+      ? { failure: null, info: started.info ?? null }
+      : { failure: started.reason ?? 'failed', info: null }
   } catch {
-    return 'failed'
+    return { failure: 'failed', info: null }
   }
 }
 
@@ -79,18 +92,29 @@ function onDeviceTranscriptSoFar(read: Pick<BridgeSpeechRead, 'committed' | 'ten
   return committed && tentative ? `${committed} ${tentative}` : committed || tentative
 }
 
-// The bridge has no push lane, so poll at the audio drain's pace, one read in flight at a time. A failure stops polling and is reported once.
+// With pushed text the read is only a safety net for a lost frame or a shell that stopped pushing.
+export const PUSHED_SPEECH_FALLBACK_READ_MS = 1_000
+
+// Pushed frames when the shell pushes (speech.subscribe and the start's push switch), otherwise a poll at the audio
+// drain's pace; one read in flight at a time either way. The highest revision wins across both. A failure stops
+// reading and is reported once.
 export function readOnDeviceSpeech(
   speech: OnDeviceSpeech,
   onText: (text: string) => void,
   onFailure: (failure: BridgeSpeechFailure) => void,
-  intervalMs: number = DICTATION_CAPTURE_DRAIN_INTERVAL_MS
+  options: { pushed?: boolean; intervalMs?: number } = {}
 ): () => void {
   let revision = -1
   let stopped = false
   let timer: ReturnType<typeof setTimeout> | null = null
+  const unsubscribe =
+    options.pushed === true && speech.subscribe ? speech.subscribe((read) => take(read)) : null
+  const intervalMs =
+    options.intervalMs ??
+    (unsubscribe !== null ? PUSHED_SPEECH_FALLBACK_READ_MS : DICTATION_CAPTURE_DRAIN_INTERVAL_MS)
   const stop = () => {
     stopped = true
+    unsubscribe?.()
     if (timer !== null) {
       clearTimeout(timer)
     }
@@ -101,21 +125,26 @@ export function readOnDeviceSpeech(
       onFailure(failure)
     }
   }
+  function take(read: BridgeSpeechRead): void {
+    if (stopped) {
+      return
+    }
+    if (read.failure !== null) {
+      fail(read.failure)
+      return
+    }
+    if (read.revision > revision) {
+      revision = read.revision
+      onText(onDeviceTranscriptSoFar(read))
+    }
+  }
   const tick = () => {
     void speech.read().then(
       (read) => {
-        if (stopped) {
-          return
+        take(read)
+        if (!stopped) {
+          timer = setTimeout(tick, intervalMs)
         }
-        if (read.failure !== null) {
-          fail(read.failure)
-          return
-        }
-        if (read.revision > revision) {
-          revision = read.revision
-          onText(onDeviceTranscriptSoFar(read))
-        }
-        timer = setTimeout(tick, intervalMs)
       },
       () => fail('failed')
     )
