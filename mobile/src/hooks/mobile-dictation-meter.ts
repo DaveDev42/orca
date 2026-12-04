@@ -12,7 +12,7 @@ import {
   DICTATION_SAMPLE_RATE,
   PCM_BYTES_PER_SAMPLE
 } from '../../../src/shared/rpc-contract/speech/speech-params'
-import { createAutoStopVad } from '../dictation/dictation-auto-stop-vad'
+import { AUTO_STOP_SILENCE_MS, createAutoStopVad } from '../dictation/dictation-auto-stop-vad'
 import type { DictationCapture } from '../platform/audio-capture/dictation-capture-contract'
 
 const WINDOW_MS = 50
@@ -33,8 +33,8 @@ export type MobileDictationMeter = {
   readonly stop: () => void
   /** Date.now() when a pushed window last measured as speech; 0 until then. */
   readonly lastSpeechAt: () => number
-  /** Calls the listener once per recording, when the speaker has been quiet long enough after speaking. */
-  readonly onSpeechEnd: (listener: () => void) => () => void
+  /** Calls the listener once per recording, when the speaker has been quiet for `silenceMs` after speaking. */
+  readonly onSpeechEnd: (listener: () => void, silenceMs?: number) => () => void
 }
 
 const IDLE_METER: MobileDictationMeterState = { ...DEFAULT_DICTATION_METER, startedAt: 0 }
@@ -150,7 +150,8 @@ export function createMobileDictationMeter(): MobileDictationMeter {
     },
     stop,
     lastSpeechAt: () => lastSpeechAt,
-    onSpeechEnd: (listener) => {
+    onSpeechEnd: (listener, silenceMs = AUTO_STOP_SILENCE_MS) => {
+      vad.setSilenceMs(silenceMs)
       speechEndListeners.add(listener)
       return () => {
         speechEndListeners.delete(listener)
