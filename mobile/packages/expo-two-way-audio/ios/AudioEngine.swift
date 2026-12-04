@@ -68,6 +68,20 @@ class AudioEngine {
     private var inputBuffer = [Float](repeating: 0, count: 2048)
     private var inputBufferIndex = 0
 
+    // Silent-input watchdog (2026-12-04: three recordings in a row over a car's HFP link after it reconnected were
+    // 8-15 s of exact-zero samples while the session, route, tap and engine all reported ok). Each recording is
+    // watched for its first second; on Bluetooth HFP a silent second moves this recording to the built-in mic once,
+    // on any other input it is only traced. The tap feeds it on the audio thread, so it sits behind a lock.
+    private let silentInputLock = NSLock()
+    private var silentInput = SilentInputDetector(windowSeconds: AudioEngine.silentInputWindowSeconds)
+    // Bumped per recording start so a late check from an earlier recording does nothing.
+    private var recordingGeneration = 0
+    // The generation the detector is watching, read by the audio thread under silentInputLock.
+    private var silentInputWatchGeneration = 0
+    // This recording already fell back; the next recording starts on the default (Bluetooth) input again.
+    private var silentInputFallbackActive = false
+    private static let silentInputWindowSeconds: TimeInterval = 1.0
+
     enum AudioEngineError: Error {
         case audioFormatError
     }
@@ -331,8 +345,10 @@ class AudioEngine {
         orcaAudioLogLine("mic tap installed fmt=\(tapFormat) convert=\(converter != nil) voice-processing=\(usesVoiceProcessing)")
         let tapConverter = converter
         input.installTap(onBus: 0, bufferSize: 2048, format: tapFormat) { [weak self] buffer, _ in
-            guard let self = self, self.isRecording,
-                  ProcessInfo.processInfo.systemUptime >= self.micMutedUntil else { return }
+            guard let self = self, self.isRecording else { return }
+            // Before the cue mute: a working mic is not exact zero while the cue plays either.
+            self.watchSilentInput(buffer)
+            guard ProcessInfo.processInfo.systemUptime >= self.micMutedUntil else { return }
             let ready: AVAudioPCMBuffer?
             if let tapConverter {
                 ready = AudioEngine.convert(buffer, with: tapConverter)
@@ -441,6 +457,124 @@ class AudioEngine {
         onMicDataCallback?(data)
     }
 
+    // MARK: silent-input watchdog
+
+    private func currentInputPortType() -> AVAudioSession.Port? {
+        AVAudioSession.sharedInstance().currentRoute.inputs.first?.portType
+    }
+
+    // Main thread, from toggleRecording once a recording really started.
+    private func beginSilentInputWatch() {
+        recordingGeneration += 1
+        restartSilentInputWindow()
+    }
+
+    // Main thread. Starts one watch window for the current recording; the tap may deliver no buffers at all, so a
+    // tick just past the window decides that case.
+    private func restartSilentInputWindow() {
+        let generation = recordingGeneration
+        silentInputLock.lock()
+        silentInput.begin(at: ProcessInfo.processInfo.systemUptime)
+        silentInputWatchGeneration = generation
+        silentInputLock.unlock()
+        DispatchQueue.main.asyncAfter(deadline: .now() + AudioEngine.silentInputWindowSeconds + 0.05) { [weak self] in
+            guard let self = self, self.recordingGeneration == generation, self.isRecording else { return }
+            self.silentInputLock.lock()
+            let verdict = self.silentInput.tick(at: ProcessInfo.processInfo.systemUptime)
+            self.silentInputLock.unlock()
+            self.handleSilentInputVerdict(verdict, generation: generation)
+        }
+    }
+
+    // Main thread. A fallback lasts one recording: the preferred input goes back to the default here, while the
+    // session is already released, so the next recording tries Bluetooth again without renegotiating a live link.
+    private func endSilentInputWatch() {
+        silentInputLock.lock()
+        silentInput.end()
+        silentInputLock.unlock()
+        guard silentInputFallbackActive else { return }
+        silentInputFallbackActive = false
+        do {
+            try AVAudioSession.sharedInstance().setPreferredInput(nil)
+            orcaAudioLogLine("silent-input fallback cleared (next recording uses the default input) \(orcaAudioRouteSummary())")
+        } catch {
+            orcaAudioLogLine("silent-input fallback clear failed: \(error)")
+        }
+    }
+
+    // Audio thread.
+    private func watchSilentInput(_ buffer: AVAudioPCMBuffer) {
+        guard let channel = buffer.floatChannelData?[0] else { return }
+        let samples = UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength))
+        silentInputLock.lock()
+        let verdict = silentInput.feed(samples, at: ProcessInfo.processInfo.systemUptime)
+        let generation = silentInputWatchGeneration
+        silentInputLock.unlock()
+        guard verdict != .pending else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.handleSilentInputVerdict(verdict, generation: generation)
+        }
+    }
+
+    // Main thread. Called once per watch (the detector returns a verdict once).
+    private func handleSilentInputVerdict(_ verdict: SilentInputDetector.Verdict, generation: Int) {
+        guard generation == recordingGeneration, isRecording, !isTornDown else { return }
+        let port = currentInputPortType()?.rawValue ?? "none"
+        switch verdict {
+        case .pending:
+            return
+        case .heard:
+            orcaAudioLogLine("input heard on \(port)\(silentInputFallbackActive ? " (after silent-input fallback)" : "")")
+        case let .silent(buffers, frames):
+            let detail = "buffers=\(buffers) frames=\(frames) in \(Int(AudioEngine.silentInputWindowSeconds * 1000)) ms"
+            if silentInputFallbackActive {
+                orcaAudioLogLine("silent input on \(port) again after the fallback (\(detail)); recording continues as is")
+            } else if currentInputPortType() == .bluetoothHFP {
+                orcaAudioLogLine("silent input on \(port), falling back (\(detail))")
+                fallBackToBuiltInMic()
+            } else {
+                orcaAudioLogLine("silent input on \(port) (\(detail)); not Bluetooth, no fallback")
+            }
+        }
+    }
+
+    // Main thread, recording on a silent Bluetooth HFP input. Same steps the configuration-change path takes (stop,
+    // tap follows the input format, one start); the session stays active and the recording keeps going. iOS ties a
+    // hands-free link's input and output together, so the output usually leaves the car too; the trace says where.
+    private func fallBackToBuiltInMic() {
+        silentInputFallbackActive = true
+        let session = AVAudioSession.sharedInstance()
+        guard let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) else {
+            orcaAudioLogLine("silent-input fallback failed: no built-in mic among the inputs; recording continues as is")
+            return
+        }
+        do {
+            orcaAudioLogLine("-> setPreferredInput builtInMic (silent-input fallback) \(orcaAudioRouteSummary())")
+            try session.setPreferredInput(builtIn)
+            orcaAudioLogLine("<- setPreferredInput ok \(orcaAudioRouteSummary())")
+        } catch {
+            orcaAudioLogLine("silent-input fallback failed: setPreferredInput: \(error); recording continues as is")
+            return
+        }
+        avAudioEngine.stop()
+        do {
+            try installMicTap()
+        } catch {
+            orcaAudioLogLine("silent-input fallback: mic tap could not follow the new input: \(error)")
+        }
+        if startEngine(reason: "silent-input fallback") {
+            // Watch the built-in mic for one window too, so the trace says whether the fallback brought sound.
+            restartSilentInputWindow()
+        } else {
+            // Keep recording as before: back to the default input and the engine as it was.
+            orcaAudioLogLine("silent-input fallback failed: engine did not start on the built-in mic; going back to the default input")
+            try? session.setPreferredInput(nil)
+            if !startEngine(reason: "silent-input fallback undo") {
+                orcaAudioLogLine("silent-input fallback undo: engine did not start")
+            }
+        }
+    }
+
     func start() {
         guard !isTornDown else { return }
         startEngine(reason: "init")
@@ -524,6 +658,11 @@ class AudioEngine {
             setVoiceInputMuted(false)
         }
         orcaAudioLogLine("recording \(isRecording ? "started" : "stopped") \(orcaAudioRouteSummary())")
+        if isRecording && !wasRecording {
+            beginSilentInputWatch()
+        } else if !isRecording {
+            endSilentInputWatch()
+        }
 
         return isRecording
     }
