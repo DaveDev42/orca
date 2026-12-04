@@ -31,6 +31,7 @@ import { latestBridgeCallbacks } from './bridge-latest-callbacks'
 import { usePageAppPresence } from './use-page-app-presence'
 import { usePublishedKeyboardReadings } from './use-published-keyboard-readings'
 import type { BridgeHost, BridgeNavigateBackOutcome } from '../host-bridge/bridge-host-contract'
+import { mountedHost, type MountedBridgeHost } from './mounted-host'
 import type { BridgeSessionBack } from '../host-bridge/bridge-host-back'
 import type { BridgeKeyCommands } from '../bridge/native-capabilities/bridge-key-commands'
 import type { BridgeNativeVerb } from '../bridge/native-capabilities/bridge-native-verbs'
@@ -50,7 +51,6 @@ class BridgeViewGoneError extends Error {
 
 // Stamp both refs with their session: React attaches replacement refs before retired cleanup, which must not post teardown frames into the new page.
 type MountedView = { sessionId: string; handle: OrcaMobileWebShellViewHandle }
-type MountedHost = { sessionId: string; host: BridgeHost }
 type EstablishedBack = { sessionId: string; back: BridgeSessionBack }
 
 export type MobileWebShellBridgeMessageEvent = {
@@ -80,6 +80,8 @@ export type MobileWebShellBridgeView = {
   readonly sendTerminalKey: (key: BridgeTerminalKeyId, inputOwner?: string) => boolean
   /** Hands the page one press of a claimed chord. False with no host, or an id it does not hold. */
   readonly sendKeyCommand: (id: string) => boolean
+  /** Hands the page the live recognizer's text. False with no host, or a page not granted it. */
+  readonly sendSpeechText: BridgeHost['sendSpeechText']
   /**
    * Hands the mounted host one Back press. False when there is no host, or when the document it
    * serves never said it takes one — the caller then leaves the key to the navigator.
@@ -152,7 +154,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
   const sessionId = ready?.sessionId ?? null
   const buildId = ready?.buildId ?? null
   const viewRef = useRef<MountedView | null>(null)
-  const hostRef = useRef<MountedHost | null>(null)
+  const hostRef = useRef<MountedBridgeHost | null>(null)
   // Preserve Back across same-document client rebuilds, stamped by session so the next document cannot inherit it.
   const establishedBackRef = useRef<EstablishedBack | null>(null)
   // Hold fresh props in a ref so renders cannot rebuild the host and settle pending work; paneKey updates publish init without remounting (ruling 33.1).
@@ -329,10 +331,8 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       [framesWithoutHost, sessionId]
     ),
     ...hostPublishers,
-    sendKeyCommand: (id: string) => {
-      const mounted = hostRef.current
-      return mounted?.sessionId === sessionId && mounted.host.sendKeyCommand(id)
-    },
+    sendKeyCommand: (id: string) => mountedHost(hostRef, sessionId)?.sendKeyCommand(id) === true,
+    sendSpeechText: (read) => mountedHost(hostRef, sessionId)?.sendSpeechText(read) === true,
     // Fenced on the session the way inbound frames are, and answering false rather than throwing
     // when there is no host: the caller is a hardware key handler, and a press it cannot forward
     // is one the navigator has to be left to answer.
