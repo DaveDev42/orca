@@ -23,6 +23,7 @@ import {
   BRIDGE_KEY_COMMAND_FRAME,
   BridgeKeyCommandIdSchema
 } from '../native-capabilities/bridge-key-commands'
+import { speechTextFrameSchema } from '../native-capabilities/bridge-speech-text-frame'
 import {
   BRIDGE_TERMINAL_KEY_FRAME,
   BridgeTerminalKeyIdSchema,
@@ -257,6 +258,7 @@ const BridgeHostMessageSchema = z.union([
     type: z.literal(BRIDGE_KEY_COMMAND_FRAME),
     id: BridgeKeyCommandIdSchema
   }),
+  speechTextFrameSchema,
   z.object({
     v: versionSchema,
     type: z.literal('end'),
