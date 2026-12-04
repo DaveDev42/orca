@@ -7,6 +7,7 @@ import {
 } from '../../source-control/ai/source-control-ai-operation-resolution'
 import type { VoiceSettings } from '../speech-types'
 import type { DictationTextSettings } from './dictation-text-pipeline'
+import type { TranscriptionPromptSettings } from './transcription-prompt'
 
 export const DEFAULT_DICTATION_CORRECTION_WORD = 'scratch that'
 
@@ -64,7 +65,7 @@ export function activeDictationCorrectionWord(
 /** What the host's text passes need from its settings for one dictation. */
 export function dictationTextSettingsFor(
   settings: SourceControlAiSettingsInput & { voice?: VoiceSettings }
-): Partial<DictationTextSettings> | undefined {
+): Partial<DictationTextSettings & TranscriptionPromptSettings> | undefined {
   const cue = activeDictationCorrectionWord(settings)
   return cue ? { ...settings.voice, correctionWord: cue } : settings.voice
 }
