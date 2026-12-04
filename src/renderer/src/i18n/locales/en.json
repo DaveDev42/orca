@@ -25239,6 +25239,10 @@
           "hint": "Write a sentence or two the way you want dictation to come out. Leave empty for none.",
           "cancel": "Cancel",
           "save": "Save"
+        },
+        "phoneQuietStop": {
+          "label": "Phone stops after a pause of",
+          "short": "Shorter ends phone dictation sooner after you stop talking."
         }
       },
       "advanced": {

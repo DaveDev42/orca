@@ -24148,6 +24148,10 @@
           "hint": "Dikte sonucunun nasıl görünmesini istiyorsanız öyle bir iki cümle yazın. Hiçbiri için boş bırakın.",
           "cancel": "İptal",
           "save": "Kaydet"
+        },
+        "phoneQuietStop": {
+          "label": "Telefon şu kadar duraklamadan sonra durur",
+          "short": "Daha kısa, konuşmayı bıraktıktan sonra telefondaki dikteyi daha erken bitirir."
         }
       },
       "advanced": {

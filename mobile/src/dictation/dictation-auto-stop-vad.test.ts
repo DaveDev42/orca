@@ -35,9 +35,9 @@ const SPEECH_ENVELOPE = [
 
 function run(
   scene: Scene,
-  parts: readonly (readonly ['floor' | 'speech', number])[]
+  parts: readonly (readonly ['floor' | 'speech', number])[],
+  vad = createAutoStopVad()
 ): { endedAtMs: number | null; vad: ReturnType<typeof createAutoStopVad> } {
-  const vad = createAutoStopVad()
   let t = 0
   let seed = 1
   let endedAtMs: number | null = null
@@ -106,6 +106,21 @@ const QUIET: Scene = { floor: 0.004, speech: 0.08 }
 const CAR: Scene = { floor: 0.03, speech: 0.14 }
 
 describe('createAutoStopVad', () => {
+  it('ends after the quiet window it is given, sooner than the default', () => {
+    const parts = [
+      ['floor', PRELUDE_MS],
+      ['speech', 2000],
+      ['floor', 4000]
+    ] as const
+    const short = createAutoStopVad()
+    short.setSilenceMs(1000)
+    const quick = run(QUIET, parts, short).endedAtMs! - (PRELUDE_MS + 2000)
+    const usual = run(QUIET, parts).endedAtMs! - (PRELUDE_MS + 2000)
+    expect(quick).toBeGreaterThanOrEqual(1000 - 300)
+    expect(quick).toBeLessThan(1000 + 200)
+    expect(usual - quick).toBeGreaterThanOrEqual(500)
+  })
+
   it('ends once after silence that follows speech', () => {
     const { endedAtMs } = run(QUIET, [
       ['floor', PRELUDE_MS],

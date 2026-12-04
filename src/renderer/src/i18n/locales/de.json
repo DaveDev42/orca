@@ -24138,6 +24138,10 @@
           "hint": "Schreibe ein oder zwei Sätze so, wie das Diktat aussehen soll. Leer lassen für keinen.",
           "cancel": "Abbrechen",
           "save": "Speichern"
+        },
+        "phoneQuietStop": {
+          "label": "Telefon stoppt nach einer Pause von",
+          "short": "Kürzer beendet das Diktat auf dem Telefon früher, nachdem du aufhörst zu sprechen."
         }
       },
       "advanced": {
