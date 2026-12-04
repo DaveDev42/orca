@@ -169,11 +169,9 @@ export function MobileWebShellScreen({
     readWorkspaceKey
   } = usePageHostSnapshot(hostId, route.pathname, ownsHostArea)
   // Create the media registry before the bridge; staged files belong to this page session.
-  const serveDeviceVerb = useNativeDeviceVerbs(
-    readySessionId,
-    hostId,
-    routeGrants.includes('native.media.skipped')
-  )
+  // The recognizer pushes its text through the bridge built below, handed over once it exists.
+  const deviceVerbs = useNativeDeviceVerbs(readySessionId, hostId, routeGrants)
+  const serveDeviceVerb = deviceVerbs.serve
   const serveHostFile = useNativeHostFileVerbs(hostId, readySessionId)
   const serveImageAction = useNativeImageActions(readySessionId)
   // Read the shell's storage for this host.
@@ -328,6 +326,7 @@ export function MobileWebShellScreen({
     // The stream survives dropped frames; keep a count because diagnostics print only once per host.
     onBinaryFramesDropped: reportDroppedBinaryFrames
   })
+  useEffect(() => deviceVerbs.pushSpeechTextWith(bridge.sendSpeechText))
 
   // paneKey changes keep the session mounted; the host deduplicates routes and preserves in-flight frames.
   useShellPageStorageRefresh(refreshStorage, bridge.publishStorage)
