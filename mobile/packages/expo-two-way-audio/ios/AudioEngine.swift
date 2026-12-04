@@ -12,7 +12,36 @@ import os.log
 // one press is the flap, and its step number says which call it followed.
 private let orcaAudioLog = OSLog(subsystem: "com.davedev42.orca.mobile", category: "orca-audio")
 
+// The last session/engine step this process took (a `-> ` call, a cue, a tap install) and when, so every route
+// change line can say which step it followed and how long after: one press in the car then shows which step makes
+// the link renegotiate.
+private let orcaAudioStepLock = NSLock()
+private var orcaAudioLastStep: (name: String, at: TimeInterval)?
+
+func orcaAudioLastStepDescription() -> String {
+    orcaAudioStepLock.lock()
+    defer { orcaAudioStepLock.unlock() }
+    guard let last = orcaAudioLastStep else { return "after=none" }
+    let ms = Int((ProcessInfo.processInfo.systemUptime - last.at) * 1000)
+    return "after=\"\(last.name)\" +\(ms)ms"
+}
+
+private func orcaAudioNoteStep(_ message: String) {
+    let name: String
+    if message.hasPrefix("-> ") {
+        name = String(message.dropFirst(3).split(separator: " ").prefix(3).joined(separator: " "))
+    } else if message.hasPrefix("cue ") || message.hasPrefix("mic tap installed") {
+        name = String(message.split(separator: " ").prefix(3).joined(separator: " "))
+    } else {
+        return
+    }
+    orcaAudioStepLock.lock()
+    orcaAudioLastStep = (name, ProcessInfo.processInfo.systemUptime)
+    orcaAudioStepLock.unlock()
+}
+
 func orcaAudioLogLine(_ message: String) {
+    orcaAudioNoteStep(message)
     // The trace assigns the step under its own lock, so device-log numbers and the shipped trace always agree.
     let step = OrcaAudioTrace.shared.record(message)
     os_log("[orca-audio] #%{public}d %{public}@", log: orcaAudioLog, type: .default, step, message)
@@ -37,9 +66,10 @@ class AudioEngine {
     private var silenceHintObserver: Any?
     private var pendingEngineRestart: DispatchWorkItem?
 
-    // Whether this engine runs Apple's voice-processing I/O, decided per route in setup() from the two switches below.
-    private static let voiceProcessingOnHandsFree = false
-    private static let voiceProcessingOnOtherInputs = true
+    // Whether this engine runs Apple's voice-processing I/O, decided per route in setup() from the tunables.
+    // The phone's Voice settings switches (OrcaAudioTunables), read once per engine: a change applies from the next
+    // recording, since every recording builds a new engine.
+    private let tunables = OrcaAudioTunables.load(from: .standard)
     private var usesVoiceProcessing = false
     // The format the mic tap was installed with. Without voice processing the tap runs at the input's hardware
     // format (an input node cannot be tapped at another rate) and a converter brings it to voiceIOFormat.
@@ -70,14 +100,17 @@ class AudioEngine {
 
     // Silent-input watchdog (2026-12-04: car recordings of 8-15 s of exact-zero samples while the session, route,
     // tap and engine all reported ok). Each recording is watched for its first second; a silent second is traced
-    // with the input flags and any app-wide input mute is cleared. It never changes the input route. The tap feeds
-    // it on the audio thread, so it sits behind a lock.
+    // with the input flags. With the zero-input fallback switch on, a silent hands-free input moves this recording to
+    // the phone mic; otherwise any app-wide input mute is cleared and the route is left alone. The tap feeds it on
+    // the audio thread, so it sits behind a lock.
     private let silentInputLock = NSLock()
     private var silentInput = SilentInputDetector(windowSeconds: AudioEngine.silentInputWindowSeconds)
     // Bumped per recording start so a late check from an earlier recording does nothing.
     private var recordingGeneration = 0
     // The generation the detector is watching, read by the audio thread under silentInputLock.
     private var silentInputWatchGeneration = 0
+    // This recording fell back to the phone mic (zero-input fallback switch); cleared when it ends.
+    private var silentInputFallbackActive = false
     // Per-recording trace: `rec r<N>` (N = recordingGeneration, per app run; the line's boot id names the run).
     private var recordingStartedUptime: TimeInterval = 0
     private var routeChangesAtRecordingStart = 0
@@ -141,7 +174,7 @@ class AudioEngine {
                     count = " n=\(self.routeChangesSinceActivate)"
                 }
                 let rec = (self?.isRecording ?? false) ? " \(self?.recordingTag ?? "")" : ""
-                orcaAudioLogLine("route change\(count)\(rec) reason=\(orcaRouteChangeReasonName(reason)) \(orcaAudioRouteSummary())\(previous)")
+                orcaAudioLogLine("route change\(count)\(rec) reason=\(orcaRouteChangeReasonName(reason)) \(orcaAudioLastStepDescription()) \(orcaAudioRouteSummary())\(previous)")
             }
         // Log only. Another app's primary audio starting or stopping (a music app the car told to play, say) is the
         // other half of a call/media ping-pong, and it never shows as a route change of ours.
@@ -155,8 +188,9 @@ class AudioEngine {
             }
         // The idle observers in OrcaAudioTrace stay quiet while this engine's own observers log the same events.
         OrcaAudioTrace.shared.setEngineAttached(true)
-        orcaAudioLogLine("engine init (cold start) \(orcaAudioSessionSummary())")
+        orcaAudioLogLine("engine init (cold start) tunables: \(tunables.traceDescription) \(orcaAudioSessionSummary())")
         self.configureAudioSession()
+        self.enableVoiceProcessingBeforeActivationIfAsked()
         self.activateAudioSession()
         self.waitForBluetoothRouteToSettle()
         do {
@@ -170,6 +204,30 @@ class AudioEngine {
         self.start()
     }
 
+    // The "decide once" variant for a hands-free route: voice processing is enabled while the session is still
+    // inactive, so the one setActive(true) brings up the link with everything already declared and nothing is
+    // reconfigured afterwards. Only when the tunables ask for voice processing on hands-free, this order, the
+    // Bluetooth mic, and a hands-free input is available. setup() keeps it if the route turns out hands-free.
+    private func enableVoiceProcessingBeforeActivationIfAsked() {
+        guard tunables.voiceProcessingOnHandsFree, tunables.enableVoiceProcessingBeforeActivation,
+              !tunables.phoneMicWhileHandsFreeConnected else { return }
+        let session = AVAudioSession.sharedInstance()
+        let hfpAvailable = session.availableInputs?.contains { $0.portType == .bluetoothHFP } ?? false
+        guard hfpAvailable else {
+            orcaAudioLogLine("voice processing before activation skipped (no Bluetooth HFP input available)")
+            return
+        }
+        let input = avAudioEngine.inputNode
+        guard !input.isVoiceProcessingEnabled else { return }
+        do {
+            orcaAudioLogLine("-> setVoiceProcessingEnabled true (before activation) \(orcaAudioRouteSummary())")
+            try input.setVoiceProcessingEnabled(true)
+            orcaAudioLogLine("<- setVoiceProcessingEnabled ok (before activation) in-fmt=\(input.inputFormat(forBus: 0)) \(orcaAudioRouteSummary())")
+        } catch {
+            orcaAudioLogLine("<- setVoiceProcessingEnabled failed (before activation): \(error)")
+        }
+    }
+
     // Route changes seen since this engine last activated the session; the log's `n=` makes a flap countable.
     private var routeChangesSinceActivate = 0
 
@@ -178,6 +236,10 @@ class AudioEngine {
     // Bluetooth hands-free input exists and is not current yet. Never waits without Bluetooth.
     private func waitForBluetoothRouteToSettle() {
         let session = AVAudioSession.sharedInstance()
+        if tunables.phoneMicWhileHandsFreeConnected {
+            orcaAudioLogLine("route settle skipped (phone mic while hands-free connected) \(orcaAudioRouteSummary())")
+            return
+        }
         let hfpAvailable = session.availableInputs?.contains { $0.portType == .bluetoothHFP } ?? false
         guard hfpAvailable else {
             orcaAudioLogLine("route settle skipped (no Bluetooth HFP input) \(orcaAudioRouteSummary())")
@@ -215,7 +277,12 @@ class AudioEngine {
         }
     }
 
-    private static let sessionCategoryOptions: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetooth]
+    // Bluetooth mic (default): allowBluetooth, so a car's hands-free link carries the mic (and puts the car in call
+    // mode). Phone mic: no allowBluetooth, so the input stays the built-in mic; allowBluetoothA2DP keeps the output
+    // (the cue) on the car's media route, so music is not switched to a call.
+    private var sessionCategoryOptions: AVAudioSession.CategoryOptions {
+        tunables.phoneMicWhileHandsFreeConnected ? [.defaultToSpeaker, .allowBluetoothA2DP] : [.defaultToSpeaker, .allowBluetooth]
+    }
 
     // Idempotent: each write is skipped when the session already holds that value, so a session something else left
     // active (or a media-services rebuild) is never renegotiated for a no-op.
@@ -224,13 +291,15 @@ class AudioEngine {
 
         // One category/mode/options write. Only HFP is needed (the mic is the Bluetooth hands-free input);
         // allowBluetoothA2DP adds a second Bluetooth profile the car would negotiate for nothing here.
+        let options = sessionCategoryOptions
+        let optionsText = orcaCategoryOptionsDescription(options)
         if session.category == .playAndRecord && session.mode == .voiceChat
-            && session.categoryOptions == AudioEngine.sessionCategoryOptions {
-            orcaAudioLogLine("setCategory skipped (already playAndRecord voiceChat [defaultToSpeaker, allowBluetooth])")
+            && session.categoryOptions == options {
+            orcaAudioLogLine("setCategory skipped (already playAndRecord voiceChat \(optionsText))")
         } else {
             do {
-                orcaAudioLogLine("-> setCategory playAndRecord voiceChat [defaultToSpeaker, allowBluetooth] (was \(session.category.rawValue) \(session.mode.rawValue) opts=\(session.categoryOptions.rawValue))")
-                try session.setCategory(.playAndRecord, mode: .voiceChat, options: AudioEngine.sessionCategoryOptions)
+                orcaAudioLogLine("-> setCategory playAndRecord voiceChat \(optionsText) (was \(session.category.rawValue) \(session.mode.rawValue) opts=\(session.categoryOptions.rawValue))")
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
                 orcaAudioLogLine("<- setCategory ok \(orcaAudioRouteSummary())")
             } catch {
                 orcaAudioLogLine("<- setCategory failed: \(error.localizedDescription)")
@@ -275,14 +344,14 @@ class AudioEngine {
     // again on the same engine (media-services rebuild): the cue player is attached once and the tap replaced.
     func setup() throws {
         let input = avAudioEngine.inputNode
-        // Voice processing per route, from two named switches (traced at every recording start). Defaults are the
+        // Voice processing per route, from the tunables (traced at every recording start). Defaults are the
         // behaviour since build 1021: off on a Bluetooth hands-free input (builds 1017 and 1020 flapped a Tesla three
         // or four times per press with it on; the car does its own echo and noise handling, and nothing but a short
         // cue plays), on for every other input. Voice processing on HFP is what would let the system mic mode (Voice
-        // Isolation) apply in the car; flip voiceProcessingOnHandsFree to try it. Its input mute is never used
+        // Isolation) apply in the car; the phone's Voice settings switch it. Its input mute is never used
         // (see ensureInputUnmuted()), so neither setting can leave a later recording muted.
         let onHandsFree = AVAudioSession.sharedInstance().currentRoute.inputs.contains { $0.portType == .bluetoothHFP }
-        usesVoiceProcessing = onHandsFree ? AudioEngine.voiceProcessingOnHandsFree : AudioEngine.voiceProcessingOnOtherInputs
+        usesVoiceProcessing = onHandsFree ? tunables.voiceProcessingOnHandsFree : tunables.voiceProcessingOnOtherInputs
         if usesVoiceProcessing && !input.isVoiceProcessingEnabled {
             orcaAudioLogLine("-> setVoiceProcessingEnabled true (hands-free=\(onHandsFree), session active=\(sessionActive)) \(orcaAudioRouteSummary())")
             try input.setVoiceProcessingEnabled(true)
@@ -427,8 +496,14 @@ class AudioEngine {
     // preferredMicrophoneMode and activeMicrophoneMode are read-only, the module's setMicrophoneModeIOS opens the
     // system picker, and the choice is remembered per app. Traced at each start so a car test shows whether Voice
     // Isolation is active on the hands-free mic.
+    private static var microphoneModeHintTraced = false
+
     private func traceMicrophoneMode() {
         if #available(iOS 15.0, *) {
+            if AVCaptureDevice.preferredMicrophoneMode != .voiceIsolation && !AudioEngine.microphoneModeHintTraced {
+                AudioEngine.microphoneModeHintTraced = true
+                orcaAudioLogLine("mic mode hint (once per app run): preferred is not voiceIsolation; Settings > Voice > Mic mode opens the picker")
+            }
             orcaAudioLogLine("mic mode preferred=\(orcaMicrophoneModeName(AVCaptureDevice.preferredMicrophoneMode)) active=\(orcaMicrophoneModeName(AVCaptureDevice.activeMicrophoneMode)) in=[\(orcaAudioPortList(AVAudioSession.sharedInstance().currentRoute.inputs))]")
         }
     }
@@ -556,11 +631,20 @@ class AudioEngine {
         }
     }
 
-    // Main thread.
+    // Main thread. A fallback lasts one recording: the preferred input goes back to the default here, while the
+    // session is already released, so the next recording tries Bluetooth again without renegotiating a live link.
     private func endSilentInputWatch() {
         silentInputLock.lock()
         silentInput.end()
         silentInputLock.unlock()
+        guard silentInputFallbackActive else { return }
+        silentInputFallbackActive = false
+        do {
+            try AVAudioSession.sharedInstance().setPreferredInput(nil)
+            orcaAudioLogLine("silent-input fallback cleared (next recording uses the default input) \(orcaAudioRouteSummary())")
+        } catch {
+            orcaAudioLogLine("silent-input fallback clear failed: \(error)")
+        }
     }
 
     // Audio thread.
@@ -597,13 +681,60 @@ class AudioEngine {
         case .pending:
             return
         case .heard:
-            orcaAudioLogLine("input heard on \(port)")
+            orcaAudioLogLine("input heard on \(port)\(silentInputFallbackActive ? " (after the silent-input fallback)" : "")")
         case let .silent(buffers, frames):
             // Trace only: the input stays whatever route iOS chose (Dave 2026-12-04: never pick a device). A leftover
             // app-wide input mute is the one known cause, so clear it and say so.
             let detail = "buffers=\(buffers) frames=\(frames) in \(Int(AudioEngine.silentInputWindowSeconds * 1000)) ms"
-            orcaAudioLogLine("silent input on \(port) (\(detail)) \(inputFlagsSummary())")
-            ensureInputUnmuted("silent input")
+            if silentInputFallbackActive {
+                orcaAudioLogLine("silent input on \(port) again after the fallback (\(detail)) \(inputFlagsSummary()); recording continues as is")
+            } else if currentInputPortType() == .bluetoothHFP && tunables.zeroInputFallbackToPhoneMic {
+                orcaAudioLogLine("silent input on \(port), falling back to the phone mic (\(detail)) \(inputFlagsSummary())")
+                fallBackToBuiltInMic()
+            } else {
+                orcaAudioLogLine("silent input on \(port) (\(detail)) fallback=\(tunables.zeroInputFallbackToPhoneMic ? "on" : "off") \(inputFlagsSummary())")
+                ensureInputUnmuted("silent input")
+            }
+        }
+    }
+
+    // Main thread, recording on a silent Bluetooth HFP input with the zero-input fallback switch on. Same steps the
+    // configuration-change path takes (stop, tap follows the input format, one start); the session stays active and
+    // the recording keeps going. iOS ties a hands-free link's input and output together, so the output usually
+    // leaves the car too; the trace says where. The preferred input goes back to the default when this recording ends.
+    private func fallBackToBuiltInMic() {
+        silentInputFallbackActive = true
+        // A leftover app-wide mute zeroes the built-in mic as well, so clear it first.
+        ensureInputUnmuted("silent-input fallback")
+        let session = AVAudioSession.sharedInstance()
+        guard let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) else {
+            orcaAudioLogLine("silent-input fallback failed: no built-in mic among the inputs; recording continues as is")
+            return
+        }
+        do {
+            orcaAudioLogLine("-> setPreferredInput builtInMic (silent-input fallback) \(orcaAudioRouteSummary())")
+            try session.setPreferredInput(builtIn)
+            orcaAudioLogLine("<- setPreferredInput ok \(orcaAudioRouteSummary())")
+        } catch {
+            orcaAudioLogLine("silent-input fallback failed: setPreferredInput: \(error); recording continues as is")
+            return
+        }
+        avAudioEngine.stop()
+        do {
+            try installMicTap()
+        } catch {
+            orcaAudioLogLine("silent-input fallback: mic tap could not follow the new input: \(error)")
+        }
+        if startEngine(reason: "silent-input fallback") {
+            // Watch the built-in mic for one window too, so the trace says whether the fallback brought sound.
+            restartSilentInputWindow()
+        } else {
+            // Keep recording as before: back to the default input and the engine as it was.
+            orcaAudioLogLine("silent-input fallback failed: engine did not start on the built-in mic; going back to the default input")
+            try? session.setPreferredInput(nil)
+            if !startEngine(reason: "silent-input fallback undo") {
+                orcaAudioLogLine("silent-input fallback undo: engine did not start")
+            }
         }
     }
 
@@ -712,7 +843,7 @@ class AudioEngine {
             recordingStartedUptime = ProcessInfo.processInfo.systemUptime
             routeChangesAtRecordingStart = routeChangesSinceActivate
             let session = AVAudioSession.sharedInstance()
-            orcaAudioLogLine("\(recordingTag) begin \(orcaAudioRouteSummary()) io-buf=\(String(format: "%.4f", session.ioBufferDuration)) other-audio=\(session.isOtherAudioPlaying) vp-on-hfp=\(AudioEngine.voiceProcessingOnHandsFree) vp-on-other=\(AudioEngine.voiceProcessingOnOtherInputs) \(inputFlagsSummary())")
+            orcaAudioLogLine("\(recordingTag) begin \(orcaAudioRouteSummary()) io-buf=\(String(format: "%.4f", session.ioBufferDuration)) other-audio=\(session.isOtherAudioPlaying) tunables: \(tunables.traceDescription) \(inputFlagsSummary())")
             traceMicrophoneMode()
         } else if !isRecording {
             if wasRecording {
