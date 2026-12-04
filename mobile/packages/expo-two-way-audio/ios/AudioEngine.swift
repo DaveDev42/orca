@@ -296,7 +296,8 @@ class AudioEngine {
             }
         }
 
-        setVoiceInputMuted(!isRecording)
+        // Never muted, whatever the route: see ensureInputUnmuted().
+        ensureInputUnmuted("setup")
 
         if usesVoiceProcessing {
             // Voice processing runs input and output as one unit, so keep the output side wired even though nothing plays.
@@ -384,11 +385,43 @@ class AudioEngine {
         return output
     }
 
-    // Without voice processing there is no input mute; the tap's isRecording gate drops the samples instead and the
-    // I/O keeps running, so muting never opens or closes the hands-free link either way.
-    private func setVoiceInputMuted(_ muted: Bool) {
-        guard usesVoiceProcessing else { return }
-        avAudioEngine.inputNode.isVoiceProcessingInputMuted = muted
+    // Input mute is never used as the "not recording" gate; the tap's isRecording check drops samples instead.
+    // A voice-processing engine released with its input muted (what every stop did through build 1030) can leave
+    // the app's input muted: on iOS 17+ the app-wide input mute (AVAudioApplication.isInputMuted) zeroes the
+    // samples of every audio client in the process, and a mute set while the session is inactive is stored and
+    // applied at the next activation. In one app run (build 1028, 2026-12-04) thirteen car (HFP, plain I/O)
+    // recordings were fine, one built-in-mic recording with voice processing ran, and every car recording after it
+    // in that run was exact zeros until the app restarted. So every setup, start and release asserts unmuted on
+    // both levels and traces the flags.
+    private func ensureInputUnmuted(_ reason: String) {
+        let input = avAudioEngine.inputNode
+        var fixed: [String] = []
+        if input.isVoiceProcessingEnabled && input.isVoiceProcessingInputMuted {
+            input.isVoiceProcessingInputMuted = false
+            fixed.append("vp-input-muted")
+        }
+        if #available(iOS 17.0, *) {
+            if AVAudioApplication.shared.isInputMuted {
+                do {
+                    try AVAudioApplication.shared.setInputMuted(false)
+                    fixed.append("app-input-muted")
+                } catch {
+                    orcaAudioLogLine("app input unmute failed (\(reason)): \(error)")
+                }
+            }
+        }
+        orcaAudioLogLine("input flags (\(reason))\(fixed.isEmpty ? "" : " unmuted=[\(fixed.joined(separator: ","))]") \(inputFlagsSummary())")
+    }
+
+    // Voice-processing and mute state of this engine's input node and of the app, plus the session's preferred input.
+    private func inputFlagsSummary() -> String {
+        let input = avAudioEngine.inputNode
+        var appMuted = "n/a"
+        if #available(iOS 17.0, *) {
+            appMuted = "\(AVAudioApplication.shared.isInputMuted)"
+        }
+        let preferred = AVAudioSession.sharedInstance().preferredInput?.portType.rawValue ?? "none"
+        return "vp=\(input.isVoiceProcessingEnabled) vp-muted=\(input.isVoiceProcessingInputMuted) vp-bypassed=\(input.isVoiceProcessingBypassed) app-input-muted=\(appMuted) preferred-in=\(preferred)"
     }
 
     // Only for the plain I/O path: a hardware format that moved under a stopped engine (configuration change) would
@@ -445,11 +478,24 @@ class AudioEngine {
         var int16Samples = [Int16](repeating: 0, count: frameCount)
 
         for i in 0..<frameCount {
-            let floatSample = max(-1.0, min(1.0, channelData[i]))
+            let raw = channelData[i]
+            let magnitude = abs(raw)
+            levelPeak = max(levelPeak, magnitude)
+            levelSumSquares += Double(raw) * Double(raw)
+            if raw == 0 { levelZeroFrames += 1 }
+            let floatSample = max(-1.0, min(1.0, raw))
             int16Samples[i] = Int16(floatSample * Float(Int16.max))
 
             inputBuffer[inputBufferIndex] = floatSample
             inputBufferIndex = (inputBufferIndex + 1) % inputBuffer.count
+        }
+
+        levelFrames += frameCount
+        if Double(levelFrames) >= buffer.format.sampleRate * AudioEngine.levelWindowSeconds {
+            let rms = sqrt(levelSumSquares / Double(levelFrames))
+            let zeroPercent = Int((Double(levelZeroFrames) * 100 / Double(levelFrames)).rounded())
+            orcaAudioLogLine("input level peak=\(String(format: "%.5f", levelPeak)) rms=\(String(format: "%.5f", rms)) zero=\(zeroPercent)% frames=\(levelFrames)")
+            resetInputLevelWindow()
         }
 
         let data = Data(bytes: int16Samples, count: frameCount * MemoryLayout<Int16>.size)
@@ -530,10 +576,10 @@ class AudioEngine {
             if silentInputFallbackActive {
                 orcaAudioLogLine("silent input on \(port) again after the fallback (\(detail)); recording continues as is")
             } else if currentInputPortType() == .bluetoothHFP {
-                orcaAudioLogLine("silent input on \(port), falling back (\(detail))")
+                orcaAudioLogLine("silent input on \(port), falling back (\(detail)) \(inputFlagsSummary())")
                 fallBackToBuiltInMic()
             } else {
-                orcaAudioLogLine("silent input on \(port) (\(detail)); not Bluetooth, no fallback")
+                orcaAudioLogLine("silent input on \(port) (\(detail)); not Bluetooth, no fallback \(inputFlagsSummary())")
             }
         }
     }
@@ -543,6 +589,8 @@ class AudioEngine {
     // hands-free link's input and output together, so the output usually leaves the car too; the trace says where.
     private func fallBackToBuiltInMic() {
         silentInputFallbackActive = true
+        // A leftover app-wide mute zeroes the built-in mic as well, so clear it first.
+        ensureInputUnmuted("silent-input fallback")
         let session = AVAudioSession.sharedInstance()
         guard let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) else {
             orcaAudioLogLine("silent-input fallback failed: no built-in mic among the inputs; recording continues as is")
@@ -573,6 +621,20 @@ class AudioEngine {
                 orcaAudioLogLine("silent-input fallback undo: engine did not start")
             }
         }
+    }
+
+    // Input level per ~1 s of delivered audio while recording: numbers only, so the trace shows a dead input.
+    private var levelPeak: Float = 0
+    private var levelSumSquares: Double = 0
+    private var levelFrames = 0
+    private var levelZeroFrames = 0
+    private static let levelWindowSeconds: Double = 1.0
+
+    private func resetInputLevelWindow() {
+        levelPeak = 0
+        levelSumSquares = 0
+        levelFrames = 0
+        levelZeroFrames = 0
     }
 
     func start() {
@@ -630,14 +692,12 @@ class AudioEngine {
                 }
             } catch {
                 isRecording = false
-                setVoiceInputMuted(true)
                 orcaAudioLogLine("could not activate microphone recording: \(error)")
                 return false
             }
             // One start path for every caller (also cancels a queued configuration-change restart).
             if !avAudioEngine.isRunning && !startEngine(reason: "toggleRecording") {
                 isRecording = false
-                setVoiceInputMuted(true)
                 orcaAudioLogLine("could not activate microphone recording: engine did not start")
                 return false
             }
@@ -651,11 +711,12 @@ class AudioEngine {
             playCue("stop", stopCueBuffer, seconds: 0.08)
         }
         if !isRecording {
-            setVoiceInputMuted(true)
             inputBuffer = [Float](repeating: 0, count: 2048)
             updateInputVolume()
+            resetInputLevelWindow()
         } else {
-            setVoiceInputMuted(false)
+            ensureInputUnmuted("recording start")
+            resetInputLevelWindow()
         }
         orcaAudioLogLine("recording \(isRecording ? "started" : "stopped") \(orcaAudioRouteSummary())")
         if isRecording && !wasRecording {
@@ -693,8 +754,18 @@ class AudioEngine {
         // Stop I/O first; deactivating a session with running I/O returns a busy error. Drop the input tap and give
         // the session back right away (notifyOthersOnDeactivation): a lingering session keeps a Bluetooth car in
         // call mode and other apps' music stays stopped.
+        ensureInputUnmuted("release")
         avAudioEngine.stop()
         avAudioEngine.inputNode.removeTap(onBus: 0)
+        // Leave nothing of the voice-processing unit behind for the next engine in this process.
+        if avAudioEngine.inputNode.isVoiceProcessingEnabled {
+            do {
+                try avAudioEngine.inputNode.setVoiceProcessingEnabled(false)
+                orcaAudioLogLine("voice processing disabled (release)")
+            } catch {
+                orcaAudioLogLine("voice processing disable failed (release): \(error)")
+            }
+        }
         stopRecording()
     }
 
