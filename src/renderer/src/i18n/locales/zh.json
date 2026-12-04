@@ -22988,7 +22988,9 @@
           "add": "添加",
           "repoNameHint": "将仓库名用作提示",
           "repoNameHintDescription": "帮助识别仓库名称",
-          "repoSaveFailed": "无法保存仓库的术语，运行此仓库的主机可能需要更新 Orca"
+          "repoSaveFailed": "无法保存仓库的术语，运行此仓库的主机可能需要更新 Orca",
+          "cloudPrompt": "将词汇发送到云端转录",
+          "cloudPromptDescription": "将你的术语作为提示添加到 OpenAI 及兼容 OpenAI 的请求中。"
         },
         "micTest": {
           "test": "测试",
