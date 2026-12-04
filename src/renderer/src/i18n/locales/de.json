@@ -24126,7 +24126,15 @@
           "removeLabel": "OpenAI-kompatiblen Anbieter entfernen",
           "setUp": "Einrichten"
         },
-        "localOnlyNotice": "Sprich, statt in einem beliebigen Bereich zu tippen. Diese Einstellungen gelten nur für diesen Computer; {{host}} behält seine eigenen."
+        "localOnlyNotice": "Sprich, statt in einem beliebigen Bereich zu tippen. Diese Einstellungen gelten nur für diesen Computer; {{host}} behält seine eigenen.",
+        "stylePrompt": {
+          "label": "Stil-Prompt",
+          "empty": "Keiner. Beispielsätze hier lenken Zeichensetzung und Schreibweise in Whisper- und OpenAI-kompatiblen Modellen.",
+          "edit": "Bearbeiten",
+          "hint": "Schreibe ein oder zwei Sätze so, wie das Diktat aussehen soll. Leer lassen für keinen.",
+          "cancel": "Abbrechen",
+          "save": "Speichern"
+        }
       },
       "advanced": {
         "localOnlyNotice": "Systemnahe Kompatibilitätseinstellungen zur Fehlerbehebung. Diese Einstellungen werden auf diesem Computer gespeichert, nicht auf {{host}}."

@@ -2,6 +2,7 @@ import type { VoiceSettings } from '../../../../../shared/speech/speech-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { VoiceStylePromptSetting } from './VoiceStylePromptSetting'
 import { VoiceVocabularySetting } from './VoiceVocabularySetting'
 
 type VoiceWordsSettingsProps = {
@@ -24,6 +25,10 @@ export function VoiceWordsSettings({
         onChange={() =>
           onUpdateVoiceSettings({ removeFillerWords: !voiceSettings.removeFillerWords })
         }
+      />
+      <VoiceStylePromptSetting
+        prompt={voiceSettings.transcriptionPrompt}
+        onSave={(transcriptionPrompt) => onUpdateVoiceSettings({ transcriptionPrompt })}
       />
       <div data-settings-row="" className="py-3">
         <VoiceVocabularySetting
