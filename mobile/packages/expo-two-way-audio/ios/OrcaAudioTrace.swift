@@ -13,7 +13,8 @@ struct OrcaAudioTraceEntry {
 
 final class OrcaAudioTrace {
     static let shared = OrcaAudioTrace()
-    static let capacity = 2000
+    // Room for a car day between shipments: a recording adds about 15 lines plus one input-level line per second.
+    static let capacity = 6000
     static let maxTextLength = 500
 
     // One app launch. Step numbers restart at 1 in a new boot, so the desktop file keys on (boot, step).

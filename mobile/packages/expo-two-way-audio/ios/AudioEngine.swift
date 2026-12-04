@@ -37,8 +37,9 @@ class AudioEngine {
     private var silenceHintObserver: Any?
     private var pendingEngineRestart: DispatchWorkItem?
 
-    // Whether this engine runs Apple's voice-processing I/O. Always true since build 1034 (one capture path with
-    // voice processing on every route, see setup()); the plain-I/O branches remain for the tap and format code.
+    // Whether this engine runs Apple's voice-processing I/O, decided per route in setup() from the two switches below.
+    private static let voiceProcessingOnHandsFree = false
+    private static let voiceProcessingOnOtherInputs = true
     private var usesVoiceProcessing = false
     // The format the mic tap was installed with. Without voice processing the tap runs at the input's hardware
     // format (an input node cannot be tapped at another rate) and a converter brings it to voiceIOFormat.
@@ -77,6 +78,12 @@ class AudioEngine {
     private var recordingGeneration = 0
     // The generation the detector is watching, read by the audio thread under silentInputLock.
     private var silentInputWatchGeneration = 0
+    // Per-recording trace: `rec r<N>` (N = recordingGeneration, per app run; the line's boot id names the run).
+    private var recordingStartedUptime: TimeInterval = 0
+    private var routeChangesAtRecordingStart = 0
+    // Audio thread, under silentInputLock: whether this recording has delivered a non-zero sample yet.
+    private var firstSoundSeen = true
+    private var recordingTag: String { "rec r\(recordingGeneration)" }
     private static let silentInputWindowSeconds: TimeInterval = 1.0
 
     enum AudioEngineError: Error {
@@ -133,7 +140,8 @@ class AudioEngine {
                     self.routeChangesSinceActivate += 1
                     count = " n=\(self.routeChangesSinceActivate)"
                 }
-                orcaAudioLogLine("route change\(count) reason=\(orcaRouteChangeReasonName(reason)) \(orcaAudioRouteSummary())\(previous)")
+                let rec = (self?.isRecording ?? false) ? " \(self?.recordingTag ?? "")" : ""
+                orcaAudioLogLine("route change\(count)\(rec) reason=\(orcaRouteChangeReasonName(reason)) \(orcaAudioRouteSummary())\(previous)")
             }
         // Log only. Another app's primary audio starting or stopping (a music app the car told to play, say) is the
         // other half of a call/media ping-pong, and it never shows as a route change of ours.
@@ -267,19 +275,31 @@ class AudioEngine {
     // again on the same engine (media-services rebuild): the cue player is attached once and the tap replaced.
     func setup() throws {
         let input = avAudioEngine.inputNode
-        // One capture path for every input route, voice processing on all of them (Dave 2026-12-04), so the system
-        // microphone mode (Voice Isolation) applies to the car's hands-free mic too. Builds 1017 and 1020 flapped a
-        // Tesla three or four times per press with voice processing on HFP; this build keeps what can limit that:
-        // the session is active and the route settled before the graph is built, voice processing is enabled once
-        // here before the single engine start, never bypassed or reconfigured, and every route change is counted in
-        // the trace (`route change n=`). Its input mute is never used (see ensureInputUnmuted()).
-        usesVoiceProcessing = true
-        if !input.isVoiceProcessingEnabled {
-            orcaAudioLogLine("-> setVoiceProcessingEnabled true (session active=\(sessionActive)) \(orcaAudioRouteSummary())")
+        // Voice processing per route, from two named switches (traced at every recording start). Defaults are the
+        // behaviour since build 1021: off on a Bluetooth hands-free input (builds 1017 and 1020 flapped a Tesla three
+        // or four times per press with it on; the car does its own echo and noise handling, and nothing but a short
+        // cue plays), on for every other input. Voice processing on HFP is what would let the system mic mode (Voice
+        // Isolation) apply in the car; flip voiceProcessingOnHandsFree to try it. Its input mute is never used
+        // (see ensureInputUnmuted()), so neither setting can leave a later recording muted.
+        let onHandsFree = AVAudioSession.sharedInstance().currentRoute.inputs.contains { $0.portType == .bluetoothHFP }
+        usesVoiceProcessing = onHandsFree ? AudioEngine.voiceProcessingOnHandsFree : AudioEngine.voiceProcessingOnOtherInputs
+        if usesVoiceProcessing && !input.isVoiceProcessingEnabled {
+            orcaAudioLogLine("-> setVoiceProcessingEnabled true (hands-free=\(onHandsFree), session active=\(sessionActive)) \(orcaAudioRouteSummary())")
             try input.setVoiceProcessingEnabled(true)
             orcaAudioLogLine("<- setVoiceProcessingEnabled ok in-fmt=\(input.inputFormat(forBus: 0)) out-fmt=\(avAudioEngine.outputNode.outputFormat(forBus: 0)) \(orcaAudioRouteSummary())")
+        } else if !usesVoiceProcessing {
+            if input.isVoiceProcessingEnabled {
+                // A fresh engine never has it on; only an earlier path on this engine could have left it.
+                do {
+                    try input.setVoiceProcessingEnabled(false)
+                    orcaAudioLogLine("voice processing was on; disabled (setup)")
+                } catch {
+                    orcaAudioLogLine("voice processing disable failed (setup): \(error)")
+                }
+            }
+            orcaAudioLogLine("voice processing skipped (hands-free=\(onHandsFree)) in-fmt=\(input.outputFormat(forBus: 0)) \(orcaAudioRouteSummary())")
         }
-        if #available(iOS 17.0, *) {
+        if usesVoiceProcessing, #available(iOS 17.0, *) {
             // Other apps are interrupted (the category is not mixable), so this should not matter; it is logged
             // because ducking is what a car shows as its volume dipping and coming back.
             let ducking = input.voiceProcessingOtherAudioDuckingConfiguration
@@ -476,13 +496,14 @@ class AudioEngine {
 
         let frameCount = Int(buffer.frameLength)
         var int16Samples = [Int16](repeating: 0, count: frameCount)
+        var bufferHasSound = false
 
         for i in 0..<frameCount {
             let raw = channelData[i]
             let magnitude = abs(raw)
             levelPeak = max(levelPeak, magnitude)
             levelSumSquares += Double(raw) * Double(raw)
-            if raw == 0 { levelZeroFrames += 1 }
+            if raw == 0 { levelZeroFrames += 1 } else { bufferHasSound = true }
             let floatSample = max(-1.0, min(1.0, raw))
             int16Samples[i] = Int16(floatSample * Float(Int16.max))
 
@@ -491,10 +512,12 @@ class AudioEngine {
         }
 
         levelFrames += frameCount
+        levelBuffers += 1
+        if !bufferHasSound { levelZeroBuffers += 1 }
         if Double(levelFrames) >= buffer.format.sampleRate * AudioEngine.levelWindowSeconds {
             let rms = sqrt(levelSumSquares / Double(levelFrames))
             let zeroPercent = Int((Double(levelZeroFrames) * 100 / Double(levelFrames)).rounded())
-            orcaAudioLogLine("input level peak=\(String(format: "%.5f", levelPeak)) rms=\(String(format: "%.5f", rms)) zero=\(zeroPercent)% frames=\(levelFrames)")
+            orcaAudioLogLine("\(recordingTag) input level buffers=\(levelBuffers) zero-buffers=\(levelZeroBuffers) peak=\(String(format: "%.5f", levelPeak)) rms=\(String(format: "%.5f", rms)) zero=\(zeroPercent)% frames=\(levelFrames)")
             resetInputLevelWindow()
         }
 
@@ -522,6 +545,7 @@ class AudioEngine {
         silentInputLock.lock()
         silentInput.begin(at: ProcessInfo.processInfo.systemUptime)
         silentInputWatchGeneration = generation
+        firstSoundSeen = false
         silentInputLock.unlock()
         DispatchQueue.main.asyncAfter(deadline: .now() + AudioEngine.silentInputWindowSeconds + 0.05) { [weak self] in
             guard let self = self, self.recordingGeneration == generation, self.isRecording else { return }
@@ -546,7 +570,19 @@ class AudioEngine {
         silentInputLock.lock()
         let verdict = silentInput.feed(samples, at: ProcessInfo.processInfo.systemUptime)
         let generation = silentInputWatchGeneration
+        var firstSound = false
+        if !firstSoundSeen, samples.contains(where: { $0 != 0 }) {
+            firstSoundSeen = true
+            firstSound = true
+        }
         silentInputLock.unlock()
+        if firstSound {
+            let at = ProcessInfo.processInfo.systemUptime
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.recordingGeneration == generation else { return }
+                orcaAudioLogLine("\(self.recordingTag) first sound after \(Int((at - self.recordingStartedUptime) * 1000)) ms")
+            }
+        }
         guard verdict != .pending else { return }
         DispatchQueue.main.async { [weak self] in
             self?.handleSilentInputVerdict(verdict, generation: generation)
@@ -576,6 +612,8 @@ class AudioEngine {
     private var levelSumSquares: Double = 0
     private var levelFrames = 0
     private var levelZeroFrames = 0
+    private var levelBuffers = 0
+    private var levelZeroBuffers = 0
     private static let levelWindowSeconds: Double = 1.0
 
     private func resetInputLevelWindow() {
@@ -583,6 +621,8 @@ class AudioEngine {
         levelSumSquares = 0
         levelFrames = 0
         levelZeroFrames = 0
+        levelBuffers = 0
+        levelZeroBuffers = 0
     }
 
     func start() {
@@ -664,13 +704,21 @@ class AudioEngine {
             resetInputLevelWindow()
         } else {
             ensureInputUnmuted("recording start")
-            traceMicrophoneMode()
             resetInputLevelWindow()
         }
         orcaAudioLogLine("recording \(isRecording ? "started" : "stopped") \(orcaAudioRouteSummary())")
         if isRecording && !wasRecording {
             beginSilentInputWatch()
+            recordingStartedUptime = ProcessInfo.processInfo.systemUptime
+            routeChangesAtRecordingStart = routeChangesSinceActivate
+            let session = AVAudioSession.sharedInstance()
+            orcaAudioLogLine("\(recordingTag) begin \(orcaAudioRouteSummary()) io-buf=\(String(format: "%.4f", session.ioBufferDuration)) other-audio=\(session.isOtherAudioPlaying) vp-on-hfp=\(AudioEngine.voiceProcessingOnHandsFree) vp-on-other=\(AudioEngine.voiceProcessingOnOtherInputs) \(inputFlagsSummary())")
+            traceMicrophoneMode()
         } else if !isRecording {
+            if wasRecording {
+                let durationMs = Int((ProcessInfo.processInfo.systemUptime - recordingStartedUptime) * 1000)
+                orcaAudioLogLine("\(recordingTag) end dur=\(durationMs)ms route-changes=\(routeChangesSinceActivate - routeChangesAtRecordingStart)")
+            }
             endSilentInputWatch()
         }
 
@@ -684,12 +732,20 @@ class AudioEngine {
 
     private func deactivateAudioSession() {
         sessionActive = false
+        let started = ProcessInfo.processInfo.systemUptime
         do {
             orcaAudioLogLine("-> setActive false notifyOthersOnDeactivation (release) \(orcaAudioRouteSummary())")
             try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            orcaAudioLogLine("<- setActive false ok")
+            orcaAudioLogLine("<- setActive false ok in \(Int((ProcessInfo.processInfo.systemUptime - started) * 1000)) ms")
         } catch {
             orcaAudioLogLine("<- setActive false failed: \(error)")
+        }
+        // Where the route went after the release (a car should be back on A2DP), and whether other audio resumed.
+        let tag = recordingTag
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            let session = AVAudioSession.sharedInstance()
+            let a2dp = session.currentRoute.outputs.contains { $0.portType == .bluetoothA2DP }
+            orcaAudioLogLine("\(tag) after release 1.5 s: a2dp=\(a2dp) other-audio=\(session.isOtherAudioPlaying) \(orcaAudioRouteSummary())")
         }
     }
 
