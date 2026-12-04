@@ -23751,6 +23751,14 @@
           "description": "模型載入期間，聽寫會立即開始。",
           "always": "一律",
           "never": "永不"
+        },
+        "stylePrompt": {
+          "label": "風格提示",
+          "empty": "無。在此填寫範例句子，可引導 Whisper 與相容 OpenAI 的模型的標點和拼寫。",
+          "edit": "編輯",
+          "hint": "依你希望聽寫呈現的樣子寫一兩句話。留空則不使用。",
+          "cancel": "取消",
+          "save": "儲存"
         }
       },
       "advanced": {

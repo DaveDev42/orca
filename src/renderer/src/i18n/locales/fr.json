@@ -24156,6 +24156,14 @@
           "description": "La dictée démarre aussitôt tant qu’il est chargé.",
           "always": "Toujours",
           "never": "Jamais"
+        },
+        "stylePrompt": {
+          "label": "Prompt de style",
+          "empty": "Aucun. Des phrases d’exemple ici orientent la ponctuation et l’orthographe dans Whisper et les modèles compatibles OpenAI.",
+          "edit": "Modifier",
+          "hint": "Écrivez une ou deux phrases comme vous voulez que la dictée sorte. Laissez vide pour aucun.",
+          "cancel": "Annuler",
+          "save": "Enregistrer"
         }
       },
       "advanced": {
