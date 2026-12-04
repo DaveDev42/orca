@@ -129,6 +129,35 @@ public class ExpoTwoWayAudioModule: Module {
             orcaAudioLogLine("state \(label) \(orcaAudioSessionSummary())")
         }
 
+        // The dictation audio switches of the phone's Voice settings (OrcaAudioTunables); a change applies from the
+        // next recording.
+        Function("getAudioTunables") { () -> [String: Bool] in
+            OrcaAudioTunables.load(from: .standard).dictionary
+        }
+
+        Function("setAudioTunable") { (name: String, value: Bool) -> Bool in
+            let saved = OrcaAudioTunables.save(name, value, to: .standard)
+            orcaAudioLogLine("tunable \(name)=\(value ? "on" : "off") saved=\(saved)")
+            return saved
+        }
+
+        // Preferred (what the user picked) and active (what the current input runs) system microphone mode.
+        Function("getMicrophoneModes") { () -> [String: String] in
+            guard #available(iOS 15.0, *) else { return [:] }
+            return [
+                "preferred": orcaMicrophoneModeName(AVCaptureDevice.preferredMicrophoneMode),
+                "active": orcaMicrophoneModeName(AVCaptureDevice.activeMicrophoneMode),
+            ]
+        }
+
+        // Apps cannot set the mode; this opens the system picker (remembered per app).
+        Function("showMicrophoneModePicker") {
+            guard #available(iOS 15.0, *) else { return }
+            DispatchQueue.main.async {
+                AVCaptureDevice.showSystemUserInterface(.microphoneModes)
+            }
+        }
+
         Function("tearDown") {
             self.audioEngine?.tearDown()
             self.audioEngine = nil
