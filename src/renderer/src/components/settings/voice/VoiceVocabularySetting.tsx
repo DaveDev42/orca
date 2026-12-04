@@ -16,6 +16,7 @@ import { selectRepoByIdForActiveWorkspace } from '@/store/repos/active-workspace
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
+import { VoiceVocabularyBulkActions } from './VoiceVocabularyBulkActions'
 import {
   SettingsSegmentedControl,
   SettingsSubsectionHeader
@@ -146,6 +147,7 @@ export function VoiceVocabularySetting({
           }
         }}
       />
+      <VoiceVocabularyBulkActions terms={terms} onSave={saveTerms} />
     </div>
   )
 }
