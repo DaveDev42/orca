@@ -51,6 +51,60 @@ export function setMicrophoneModeIOS() {
   return ExpoTwoWayAudioModule.setMicrophoneModeIOS()
 }
 
+/** The phone's dictation audio switches, by short name (see ios/OrcaAudioTunables.swift). */
+export type AudioTunableName =
+  | 'vpOnHandsFree'
+  | 'vpOnOtherInputs'
+  | 'vpBeforeActivation'
+  | 'phoneMicWithHandsFree'
+  | 'zeroInputFallback'
+
+export type AudioTunables = Record<AudioTunableName, boolean>
+
+/** Null where the native module has no switches (web, Android, older binaries). */
+export function getAudioTunables(): AudioTunables | null {
+  try {
+    return (ExpoTwoWayAudioModule.getAudioTunables?.() as AudioTunables | undefined) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function setAudioTunable(name: AudioTunableName, value: boolean): boolean {
+  try {
+    return ExpoTwoWayAudioModule.setAudioTunable?.(name, value) === true
+  } catch {
+    return false
+  }
+}
+
+export type MicrophoneModeName = 'standard' | 'wideSpectrum' | 'voiceIsolation' | string
+
+/** Preferred and active system microphone mode; null where unavailable. */
+export function getMicrophoneModes(): {
+  preferred: MicrophoneModeName
+  active: MicrophoneModeName
+} | null {
+  try {
+    const modes = ExpoTwoWayAudioModule.getMicrophoneModes?.() as
+      | { preferred?: string; active?: string }
+      | undefined
+    return modes?.preferred
+      ? { preferred: modes.preferred, active: modes.active ?? 'standard' }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function showMicrophoneModePicker(): void {
+  try {
+    ExpoTwoWayAudioModule.showMicrophoneModePicker?.()
+  } catch {
+    // Older binaries have no picker function.
+  }
+}
+
 export type AudioTraceLine = {
   /** Wall-clock milliseconds on the phone. */
   ms: number
