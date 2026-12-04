@@ -24121,6 +24121,14 @@
           "edit": "Düzenle",
           "removeLabel": "OpenAI uyumlu sağlayıcıyı kaldır",
           "setUp": "Kur"
+        },
+        "stylePrompt": {
+          "label": "Üslup istemi",
+          "empty": "Yok. Buradaki örnek cümleler Whisper ve OpenAI uyumlu modellerde noktalama ve yazımı yönlendirir.",
+          "edit": "Düzenle",
+          "hint": "Dikte sonucunun nasıl görünmesini istiyorsanız öyle bir iki cümle yazın. Hiçbiri için boş bırakın.",
+          "cancel": "İptal",
+          "save": "Kaydet"
         }
       },
       "advanced": {
