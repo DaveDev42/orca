@@ -23267,7 +23267,11 @@
           "repoNameHintDescription": "저장소 이름을 더 잘 인식하도록 돕습니다.",
           "repoSaveFailed": "저장소 용어를 저장하지 못했습니다. 이 저장소의 호스트에서 Orca 업데이트가 필요할 수 있습니다.",
           "cloudPrompt": "클라우드 전사에 용어 보내기",
-          "cloudPromptDescription": "OpenAI 및 OpenAI 호환 요청에 용어를 프롬프트로 붙입니다."
+          "cloudPromptDescription": "OpenAI 및 OpenAI 호환 요청에 용어를 프롬프트로 붙입니다.",
+          "imported": "{{added}}개를 가져왔습니다. 이미 있음 {{duplicates}}, 용어 아님 {{skipped}}, 한도 초과 {{overCap}}.",
+          "copied": "목록을 TSV로 복사했습니다.",
+          "import": "목록 가져오기…",
+          "copyList": "TSV로 복사"
         },
         "micTest": {
           "test": "테스트",

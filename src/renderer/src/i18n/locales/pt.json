@@ -25180,7 +25180,11 @@
           "repoNameHintDescription": "Ajuda a reconhecer o nome do repositório.",
           "repoSaveFailed": "Não foi possível salvar os termos do repositório. O host deste repositório pode precisar de uma atualização do Orca.",
           "cloudPrompt": "Enviar o vocabulário para a transcrição na nuvem",
-          "cloudPromptDescription": "Adiciona seus termos como prompt às solicitações da OpenAI e compatíveis com a OpenAI."
+          "cloudPromptDescription": "Adiciona seus termos como prompt às solicitações da OpenAI e compatíveis com a OpenAI.",
+          "imported": "{{added}} importados. Já existentes {{duplicates}}, não são termos {{skipped}}, acima do limite {{overCap}}.",
+          "copied": "Lista copiada como TSV.",
+          "import": "Importar lista…",
+          "copyList": "Copiar como TSV"
         },
         "micTest": {
           "test": "Testar",

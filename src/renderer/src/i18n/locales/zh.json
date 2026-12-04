@@ -22992,7 +22992,11 @@
           "repoNameHintDescription": "帮助识别仓库名称",
           "repoSaveFailed": "无法保存仓库的术语，运行此仓库的主机可能需要更新 Orca",
           "cloudPrompt": "将词汇发送到云端转录",
-          "cloudPromptDescription": "将你的术语作为提示添加到 OpenAI 及兼容 OpenAI 的请求中。"
+          "cloudPromptDescription": "将你的术语作为提示添加到 OpenAI 及兼容 OpenAI 的请求中。",
+          "imported": "已导入 {{added}} 项。已存在 {{duplicates}}，非术语 {{skipped}}，超出上限 {{overCap}}。",
+          "copied": "已将列表复制为 TSV。",
+          "import": "导入列表…",
+          "copyList": "复制为 TSV"
         },
         "micTest": {
           "test": "测试",
