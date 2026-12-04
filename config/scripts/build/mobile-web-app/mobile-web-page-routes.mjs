@@ -5,6 +5,9 @@
 const DEVICE_STORE_GRANT = 'native.store.rows'
 // Every route lists relayed servers; with this a page hides those the phone pairs with directly.
 const DIRECT_PAIRINGS_GRANT = 'native.pairings.installations'
+// With native.speech.act: the page prewarms the phone's recognizer, sends it vocabulary hints and takes its text as
+// pushed frames; without it (an older shell) it polls and sends none.
+const SPEECH_SESSION_GRANT = 'speechSession'
 
 const DECLARED_PAGE_ROUTES = [
   // Home needs navigate/storage for session hops and app pins; shared protocol-wall Update action needs externalLink. Wide ownsHostArea permits sidebar.
@@ -126,6 +129,7 @@ const DECLARED_PAGE_ROUTES = [
       'native.media.skipped',
       'native.image.act',
       'native.speech.act',
+      SPEECH_SESSION_GRANT,
       'native.a11y.announce',
       DEVICE_STORE_GRANT
     ]
@@ -184,7 +188,7 @@ const DECLARED_PAGE_ROUTES = [
       'native.audio.read',
       'native.audio.stop'
     ],
-    // Optional media.name falls back to the file type; terminalKeyRail falls back to the page's row; the image viewer drops its actions without native.image.act; the docked Files has no Share without native.file.share; dictation uses the computer without native.speech.act; without native.a11y.announce only the page's live region speaks; without native.link.open a link counts as opened once the shell takes it; without keyCommands an iPad keyboard keeps the system's chords.
+    // Optional media.name falls back to the file type; terminalKeyRail falls back to the page's row; the image viewer drops its actions without native.image.act; the docked Files has no Share without native.file.share; dictation uses the computer without native.speech.act; without speechSession the phone's recognizer is polled and gets no hints; without native.a11y.announce only the page's live region speaks; without native.link.open a link counts as opened once the shell takes it; without keyCommands an iPad keyboard keeps the system's chords.
     optionalGrants: [
       'externalNavigation',
       'native.media.name',
@@ -194,6 +198,7 @@ const DECLARED_PAGE_ROUTES = [
       'native.file.share',
       'native.image.act',
       'native.speech.act',
+      SPEECH_SESSION_GRANT,
       'native.a11y.announce',
       'native.link.open',
       'terminalKeyRail',
