@@ -7,6 +7,9 @@ import {
 } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
 import type { OnDeviceSpeech } from './on-device-speech-contract'
 import { onDeviceSpeechLocale } from './on-device-speech-locale'
+import { capSpeechHints } from './speech-hints'
+import { subscribePushedSpeechText } from '../../mobile-web-shell/bridge/native-capabilities/pushed-speech-text'
+import type { BridgeSpeechRead } from '../../mobile-web-shell/bridge/native-capabilities/bridge-speech-verbs'
 
 const keepText = (text: string): string => text
 
@@ -33,18 +36,33 @@ function createPageOnDeviceSpeech(
   }
 ): OnDeviceSpeech {
   let clean = keepText
+  const cleaned = (read: BridgeSpeechRead): BridgeSpeechRead => ({
+    ...read,
+    committed: clean(read.committed),
+    tentative: clean(read.tentative)
+  })
+  // The recognizer hears the terms themselves; heard-as spellings stay with the text pass, which already runs here.
+  const hints = () =>
+    capSpeechHints((textSettings().dictationTerms ?? []).map((entry) => entry.term))
+  const extensions: Pick<OnDeviceSpeech, 'prewarm' | 'subscribe'> = verbs.canSpeechSession
+    ? {
+        prewarm: () => verbs.speechPrewarm(onDeviceSpeechLocale(), hints()),
+        subscribe: (onRead) => subscribePushedSpeechText((read) => onRead(cleaned(read)))
+      }
+    : {}
   return {
     status: () => verbs.speechStatus(onDeviceSpeechLocale()),
     start: async () => {
-      const started = await verbs.speechStart(onDeviceSpeechLocale())
+      const started = await verbs.speechStart(
+        onDeviceSpeechLocale(),
+        verbs.canSpeechSession ? hints() : undefined
+      )
       const { removeFillerWords, dictationTerms } = textSettings()
       clean = phoneDictationTextCleaner(started.locale, removeFillerWords, dictationTerms)
       return started
     },
-    read: async () => {
-      const read = await verbs.speechRead()
-      return { ...read, committed: clean(read.committed), tentative: clean(read.tentative) }
-    },
+    read: async () => cleaned(await verbs.speechRead()),
+    ...extensions,
     finish: async () => {
       const finished = await verbs.speechFinish()
       return finished.text === null ? finished : { ...finished, text: clean(finished.text) }
