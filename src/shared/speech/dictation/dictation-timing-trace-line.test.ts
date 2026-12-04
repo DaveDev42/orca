@@ -41,6 +41,61 @@ describe('dictationTimingLine', () => {
     })
   })
 
+  it('keeps the on-device stages with their enums, counts and switch flags', () => {
+    expect(
+      JSON.parse(
+        dictationTimingLine('recognizer-ready', {
+          u: 'md-9',
+          dur: 212,
+          prewarm: 'hit',
+          engine: 'speech',
+          hints: 37,
+          hintCap: 100,
+          prewarmOn: 1,
+          pushOn: 1,
+          fastOn: 0,
+          hintsOn: 1,
+          pushed: 1,
+          waitMs: 1500
+        }) ?? ''
+      )
+    ).toEqual({
+      e: 'recognizer-ready',
+      u: 'md-9',
+      engine: 'speech',
+      prewarm: 'hit',
+      dur: 212,
+      hints: 37,
+      hintCap: 100,
+      waitMs: 1500,
+      prewarmOn: 1,
+      pushOn: 1,
+      fastOn: 0,
+      hintsOn: 1,
+      pushed: 1
+    })
+    expect(JSON.parse(dictationTimingLine('prewarm', { state: 'ready', dur: 80 }) ?? '')).toEqual({
+      e: 'prewarm',
+      state: 'ready',
+      dur: 80
+    })
+    expect(dictationTimingLine('first-partial', { dur: 400 })).not.toBeNull()
+    expect(dictationTimingLine('final-timeout', { waitMs: 1500 })).not.toBeNull()
+  })
+
+  it('drops unknown prewarm values and flags that are not 0 or 1', () => {
+    const odd = {
+      prewarm: 'Zustand',
+      state: 'kubernetes',
+      pushOn: 2,
+      fastOn: true,
+      hints: -3
+    } as unknown as DictationTimingFields
+    expect(JSON.parse(dictationTimingLine('recognizer-ready', odd) ?? '')).toEqual({
+      e: 'recognizer-ready'
+    })
+  })
+
   it('refuses events outside the list', () => {
     expect(dictationTimingLine('transcript', { u: 'x' })).toBeNull()
   })
