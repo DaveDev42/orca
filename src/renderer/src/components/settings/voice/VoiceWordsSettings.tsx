@@ -47,6 +47,22 @@ export function VoiceWordsSettings({
           })
         }
       />
+      <SettingsSwitchRow
+        label={t(
+          'components.settings.voice.vocabulary.cloudPrompt',
+          'Send vocabulary to cloud transcription'
+        )}
+        description={t(
+          'components.settings.voice.vocabulary.cloudPromptDescription',
+          'Adds your terms as a prompt to OpenAI and OpenAI-compatible requests.'
+        )}
+        checked={voiceSettings.cloudTranscriptionVocabulary === true}
+        onChange={() =>
+          onUpdateVoiceSettings({
+            cloudTranscriptionVocabulary: voiceSettings.cloudTranscriptionVocabulary !== true
+          })
+        }
+      />
     </SettingsGroup>
   )
 }

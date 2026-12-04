@@ -24030,7 +24030,9 @@
           "add": "Ekle",
           "repoNameHint": "Depo adını ipucu olarak kullan",
           "repoNameHintDescription": "Depo adının tanınmasına yardımcı olur.",
-          "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Orca güncellemesi gerekebilir."
+          "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Orca güncellemesi gerekebilir.",
+          "cloudPrompt": "Kelime dağarcığını bulut transkripsiyonuna gönder",
+          "cloudPromptDescription": "Terimlerinizi OpenAI ve OpenAI uyumlu isteklere istem olarak ekler."
         },
         "micTest": {
           "test": "Test et",
