@@ -30,9 +30,35 @@ export const SPEECH_FAILURE_CODES = [
 
 export type SpeechFailureCode = (typeof SPEECH_FAILURE_CODES)[number]
 
+// How a start met the prewarmed recognizer: hit (it was ready), warming (still loading, adopted), miss (none or a
+// different locale or vocabulary, built cold), off (the caller asked for no prewarm). Older binaries report none.
+export const SPEECH_PREWARM_USES = ['hit', 'warming', 'miss', 'off'] as const
+
+export type SpeechPrewarmUse = (typeof SPEECH_PREWARM_USES)[number]
+
+// Numbers and enums only: never the hints themselves. hints is how many reached the recognizer; hintsSupported is
+// false where the engine has no biasing input (ML Kit) and unknown (absent) on older binaries.
+export type SpeechStartInfo = {
+  prewarm?: SpeechPrewarmUse
+  hints?: number
+  hintsSupported?: boolean
+  // The engine that runs it, e.g. 'speech' / 'dictation' (iOS) or 'mlkit' / 'platform' (Android).
+  engine?: string
+}
+
 export type SpeechStartResult =
-  | { started: true; locale: string }
+  | ({ started: true; locale: string } & SpeechStartInfo)
   | { started: false; reason: SpeechFailureCode }
+
+// What the shell asks of a start or a prewarm. hints: vocabulary terms to bias the recognizer, already capped by the
+// caller; prewarm false makes the start ignore (and drop) a prewarmed recognizer.
+export type SpeechStartOptions = { hints?: readonly string[]; prewarm?: boolean }
+
+export const SPEECH_PREWARM_STATES = ['ready', 'needs-download', 'unsupported', 'failed'] as const
+
+export type SpeechPrewarmState = (typeof SPEECH_PREWARM_STATES)[number]
+
+export type SpeechPrewarmResult = { state: SpeechPrewarmState; ms: number; hints: number }
 
 // committed is the whole final text so far, never a delta; tentative is the current unstable tail after it.
 // revision only rises over the module's lifetime, across sessions too, so a reader can drop a stale or previous-session event.
@@ -51,7 +77,17 @@ type SpeechNativeModule = {
   speechDownload?: (locale: string) => Promise<boolean>
   // Arms a session. Prompts for any speech permission the OS needs (the microphone prompt is not its job).
   // Resolve quickly: audio fed before the recognizer is warm must be queued natively, never dropped.
-  speechStart?: (locale: string, sampleRate: number) => Promise<SpeechStartResult>
+  speechStart?: (
+    locale: string,
+    sampleRate: number,
+    options?: SpeechStartOptions
+  ) => Promise<SpeechStartResult>
+  // Builds the recognizer for locale and hints and loads its model without audio, so the next matching start only
+  // attaches audio. Never opens the microphone or the audio session. Kept until the idle timeout, the app leaving
+  // the foreground, speechRelease, or a start for another locale or vocabulary. Binaries before it lack the function.
+  speechPrewarm?: (locale: string, options: SpeechStartOptions) => Promise<SpeechPrewarmResult>
+  // Drops a prewarmed recognizer; synchronous, never throws.
+  speechRelease?: () => void
   // Synchronous and never throws. Ignored with no live session.
   speechFeed?: (pcm: Uint8Array) => void
   // Ends input, waits for every fed sample to be recognized, resolves the whole final text and ends the session.
@@ -86,11 +122,45 @@ export async function speechDownload(locale: string): Promise<boolean> {
   return hasNativeSpeech() && speech.speechDownload ? speech.speechDownload(locale) : false
 }
 
-export async function speechStart(locale: string, sampleRate: number): Promise<SpeechStartResult> {
+export async function speechStart(
+  locale: string,
+  sampleRate: number,
+  options?: SpeechStartOptions
+): Promise<SpeechStartResult> {
   if (!hasNativeSpeech() || !speech.speechStart) {
     return { started: false, reason: 'unsupported' }
   }
-  return speech.speechStart(locale, sampleRate)
+  // A binary without prewarm takes two arguments; one with it always gets the third, so none is ever omitted.
+  return hasSpeechPrewarm()
+    ? speech.speechStart(locale, sampleRate, {
+        hints: [...(options?.hints ?? [])],
+        prewarm: options?.prewarm ?? true
+      })
+    : speech.speechStart(locale, sampleRate)
+}
+
+// Prewarm and hints arrived together; a binary has both or neither.
+export function hasSpeechPrewarm(): boolean {
+  return (
+    hasNativeSpeech() &&
+    typeof speech.speechPrewarm === 'function' &&
+    typeof speech.speechRelease === 'function'
+  )
+}
+
+// null on a binary without prewarm, so the caller can say why nothing was warmed.
+export async function speechPrewarm(
+  locale: string,
+  options: SpeechStartOptions
+): Promise<SpeechPrewarmResult | null> {
+  if (!hasSpeechPrewarm() || !speech.speechPrewarm) {
+    return null
+  }
+  return speech.speechPrewarm(locale, { hints: [...(options.hints ?? [])], prewarm: true })
+}
+
+export function speechRelease(): void {
+  speech.speechRelease?.()
 }
 
 export function speechFeed(pcm: Uint8Array): void {

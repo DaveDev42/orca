@@ -209,11 +209,30 @@ public class ExpoTwoWayAudioModule: Module {
             return await speech.download(locale: locale)
         }
 
-        AsyncFunction("speechStart") { (locale: String, sampleRate: Double) async -> [String: Any] in
+        // options (from shells that know speechPrewarm): hints, the vocabulary to bias toward, and prewarm, whether a
+        // prewarmed recognizer may serve this start.
+        AsyncFunction("speechStart") { (locale: String, sampleRate: Double, options: [String: Any]?) async -> [String: Any] in
             guard #available(iOS 26.0, *), let speech = self.onDeviceSpeech() else {
                 return ["started": false, "reason": "unsupported"]
             }
-            return await speech.start(locale: locale, sampleRate: sampleRate)
+            return await speech.start(
+                locale: locale,
+                sampleRate: sampleRate,
+                hints: Self.hints(in: options),
+                usePrewarm: (options?["prewarm"] as? Bool) ?? true)
+        }
+
+        AsyncFunction("speechPrewarm") { (locale: String, options: [String: Any]?) async -> [String: Any] in
+            guard #available(iOS 26.0, *), let speech = self.onDeviceSpeech() else {
+                return ["state": "unsupported", "ms": 0, "hints": 0]
+            }
+            // The shell feeds 16 kHz mono (NATIVE_AUDIO_DEVICE_SAMPLE_RATE), so a start at that rate adopts this.
+            return await speech.prewarm(locale: locale, sampleRate: 16_000, hints: Self.hints(in: options))
+        }
+
+        Function("speechRelease") {
+            guard #available(iOS 26.0, *) else { return }
+            self.onDeviceSpeech()?.release()
         }
 
         Function("speechFeed") { (pcm: Data) in
@@ -242,6 +261,10 @@ public class ExpoTwoWayAudioModule: Module {
             ON_SPEECH_ERROR_EVENT_NAME,
             ON_SPEECH_DOWNLOAD_PROGRESS_EVENT_NAME,
         ])
+    }
+
+    private static func hints(in options: [String: Any]?) -> [String] {
+        ((options?["hints"] as? [Any]) ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty }
     }
 
     @available(iOS 26.0, *)
