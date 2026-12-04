@@ -22977,7 +22977,9 @@
           "add": "追加",
           "repoNameHint": "リポジトリ名をヒントとして使う",
           "repoNameHintDescription": "リポジトリ名を認識しやすくします。",
-          "repoSaveFailed": "リポジトリの用語を保存できませんでした。このリポジトリのホストで Orca の更新が必要かもしれません。"
+          "repoSaveFailed": "リポジトリの用語を保存できませんでした。このリポジトリのホストで Orca の更新が必要かもしれません。",
+          "cloudPrompt": "語彙をクラウド文字起こしに送信",
+          "cloudPromptDescription": "OpenAI と OpenAI 互換のリクエストに用語をプロンプトとして追加します。"
         },
         "micTest": {
           "test": "テスト",
