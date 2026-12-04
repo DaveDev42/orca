@@ -23976,6 +23976,14 @@
           "description": "Diktieren startet sofort, solange es geladen ist.",
           "always": "Immer",
           "never": "Nie"
+        },
+        "stylePrompt": {
+          "label": "Stil-Prompt",
+          "empty": "Keiner. Beispielsätze hier lenken Zeichensetzung und Schreibweise in Whisper- und OpenAI-kompatiblen Modellen.",
+          "edit": "Bearbeiten",
+          "hint": "Schreibe ein oder zwei Sätze so, wie das Diktat aussehen soll. Leer lassen für keinen.",
+          "cancel": "Abbrechen",
+          "save": "Speichern"
         }
       },
       "advanced": {

@@ -25131,6 +25131,14 @@
           "description": "O ditado começa na hora enquanto ele estiver carregado.",
           "always": "Sempre",
           "never": "Nunca"
+        },
+        "stylePrompt": {
+          "label": "Prompt de estilo",
+          "empty": "Nenhum. Frases de exemplo aqui orientam a pontuação e a grafia no Whisper e em modelos compatíveis com a OpenAI.",
+          "edit": "Editar",
+          "hint": "Escreva uma ou duas frases do jeito que você quer que o ditado saia. Deixe vazio para nenhum.",
+          "cancel": "Cancelar",
+          "save": "Salvar"
         }
       },
       "advanced": {

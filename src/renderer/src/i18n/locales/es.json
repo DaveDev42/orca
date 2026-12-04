@@ -23477,6 +23477,14 @@
           "description": "El dictado empieza al instante mientras está cargado.",
           "always": "Siempre",
           "never": "Nunca"
+        },
+        "stylePrompt": {
+          "label": "Prompt de estilo",
+          "empty": "Ninguno. Las frases de ejemplo aquí orientan la puntuación y la ortografía en Whisper y los modelos compatibles con OpenAI.",
+          "edit": "Editar",
+          "hint": "Escribe una o dos frases tal como quieres que salga el dictado. Déjalo vacío para no usar ninguno.",
+          "cancel": "Cancelar",
+          "save": "Guardar"
         }
       },
       "advanced": {
