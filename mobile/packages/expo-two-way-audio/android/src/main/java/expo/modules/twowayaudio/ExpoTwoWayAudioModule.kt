@@ -110,8 +110,22 @@ class ExpoTwoWayAudioModule : Module() {
             speech.download(locale)
         }
 
-        AsyncFunction("speechStart") Coroutine { locale: String, sampleRate: Int ->
-            speech.start(locale, sampleRate)
+        // options (from shells that know speechPrewarm): hints to bias toward, and whether a prewarmed recognizer may serve.
+        AsyncFunction("speechStart") Coroutine { locale: String, sampleRate: Int, options: Map<String, Any?>? ->
+            speech.start(locale, sampleRate, speechHints(options), options?.get("prewarm") as? Boolean ?: true)
+        }
+
+        AsyncFunction("speechPrewarm") Coroutine { locale: String, options: Map<String, Any?>? ->
+            speech.prewarm(locale, speechHints(options))
+        }
+
+        Function("speechRelease") {
+            speech.release()
+        }
+
+        // A prewarmed recognizer is only worth keeping while the app is in front.
+        OnActivityEntersBackground {
+            if (speechHandle.isInitialized()) speech.release("background")
         }
 
         Function("speechFeed") { pcm: ByteArray ->
@@ -140,6 +154,9 @@ class ExpoTwoWayAudioModule : Module() {
             SPEECH_DOWNLOAD_PROGRESS_EVENT
         )
     }
+
+    private fun speechHints(options: Map<String, Any?>?): List<String> =
+        (options?.get("hints") as? List<*>).orEmpty().filterIsInstance<String>().filter { it.isNotEmpty() }
 
     private fun setupCallbacks() {
         audioEngine?.apply {
