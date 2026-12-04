@@ -7,7 +7,8 @@ import {
   OpenAiSpeechKeySet,
   SpeechModelAction,
   SpeechModelDelete,
-  SpeechSetupRead
+  SpeechSetupRead,
+  SpeechVoiceSettingsUpdate
 } from '../../../../../shared/rpc-contract/speech/speech-params'
 
 export const SPEECH_METHODS = [
@@ -79,6 +80,18 @@ export const SPEECH_METHODS = [
     params: DictationHandle,
     handler: async (params, { runtime, clientId }) =>
       runtime.cancelMobileDictation({ ...params, clientId })
+  }),
+  defineMethod({
+    name: 'speech.voiceSettings.get',
+    permission: 'settings-write',
+    params: null,
+    handler: async (_params, { runtime }) => runtime.getSpeechVoiceSettings()
+  }),
+  defineMethod({
+    name: 'speech.voiceSettings.update',
+    permission: 'settings-write',
+    params: SpeechVoiceSettingsUpdate,
+    handler: async (params, { runtime }) => runtime.updateSpeechVoiceSettings(params)
   }),
   defineMethod({
     name: 'speech.openAiKey.status',
