@@ -53,6 +53,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'runtime.clientEvents.unsubscribe',
   'diagnostics.appendMobileAudioTrace',
   'diagnostics.appendMobileKeyboardTrace',
+  'diagnostics.appendMobileDictationTrace',
   'diagnostics.memory',
   'stats.summary',
   'ui.get',
