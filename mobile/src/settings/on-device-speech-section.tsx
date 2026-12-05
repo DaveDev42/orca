@@ -13,7 +13,7 @@ import { ON_DEVICE_SPEECH_SWITCH_ROWS } from './on-device-speech-switch-rows'
 
 // Only where the phone has its own recognizer (iOS 26+, Android with on-device speech).
 export function OnDeviceSpeechSection() {
-  const t = useForkTranslation()
+  const tf = useForkTranslation()
   const [shown] = useState(() => hasNativeSpeech())
   const [values, setValues] = useState(DEFAULT_ON_DEVICE_SPEECH_SWITCHES)
   useEffect(() => {
@@ -31,14 +31,14 @@ export function OnDeviceSpeechSection() {
     return null
   }
   return (
-    <SettingsSection title={t('settings.onDeviceSpeech.heading', 'ON-DEVICE DICTATION (TRIAL)')}>
+    <SettingsSection title={tf('settings.onDeviceSpeech.heading', 'ON-DEVICE DICTATION (TRIAL)')}>
       {ON_DEVICE_SPEECH_SWITCH_ROWS.map((row) => {
-        const title = t(row.titleKey, row.title)
+        const title = tf(row.titleKey, row.title)
         return (
           <ListRow
             key={row.name}
             title={title}
-            subtitle={t(row.subtitleKey, row.subtitle)}
+            subtitle={tf(row.subtitleKey, row.subtitle)}
             accessory={
               <MobileSwitch
                 testID={`voice-on-device-${row.name}`}
@@ -55,7 +55,7 @@ export function OnDeviceSpeechSection() {
       })}
       <ListRow
         key="applies"
-        title={t('settings.onDeviceSpeech.appliesNext', 'Changes apply from the next dictation.')}
+        title={tf('settings.onDeviceSpeech.appliesNext', 'Changes apply from the next dictation.')}
         wrapTitle
       />
     </SettingsSection>
