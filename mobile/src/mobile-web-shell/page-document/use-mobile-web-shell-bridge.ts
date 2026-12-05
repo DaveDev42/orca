@@ -290,12 +290,8 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
             mounted.host.publishKeyboardInset(height)
           }
         },
-        publishHardwareKeyboard: (attached: boolean | null) => {
-          const mounted = hostRef.current
-          if (mounted !== null && mounted.sessionId === sessionId) {
-            mounted.host.publishHardwareKeyboard(attached)
-          }
-        },
+        publishHardwareKeyboard: (attached: boolean | null) =>
+          mountedHost(hostRef, sessionId)?.publishHardwareKeyboard(attached),
         publishFoldDivision: (division: BridgeFoldDivision | null) => {
           const mounted = hostRef.current
           if (mounted !== null && mounted.sessionId === sessionId) {
