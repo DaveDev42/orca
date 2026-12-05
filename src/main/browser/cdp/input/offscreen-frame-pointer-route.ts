@@ -251,11 +251,17 @@ async function sendToRoute(
     })
     return {}
   }
-  return await sendFrameSessionInput(webContents, sendInput, sessionId, 'Input.dispatchMouseEvent', {
-    ...params,
-    // Off the page (a leave, or cleanup's cancelling release) stays off the frame too.
-    ...at
-  })
+  return await sendFrameSessionInput(
+    webContents,
+    sendInput,
+    sessionId,
+    'Input.dispatchMouseEvent',
+    {
+      ...params,
+      // Off the page (a leave, or cleanup's cancelling release) stays off the frame too.
+      ...at
+    }
+  )
 }
 
 /** Page-level Input.dispatchMouseEvent for an offscreen page, delivered to the frame under the pointer. */
