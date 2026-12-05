@@ -84,12 +84,14 @@ export const SPEECH_METHODS = [
   defineMethod({
     name: 'speech.voiceSettings.get',
     permission: 'settings-write',
+    share: 'not-shared',
     params: null,
     handler: async (_params, { runtime }) => runtime.getSpeechVoiceSettings()
   }),
   defineMethod({
     name: 'speech.voiceSettings.update',
     permission: 'settings-write',
+    share: 'not-shared',
     params: SpeechVoiceSettingsUpdate,
     handler: async (params, { runtime }) => runtime.updateSpeechVoiceSettings(params)
   }),
