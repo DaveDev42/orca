@@ -20,20 +20,20 @@ import {
   microphoneModeNeedsHint
 } from './voice-audio-tuning-model'
 
-function modeName(t: Translate, mode: string): string {
+function modeName(tf: Translate, mode: string): string {
   switch (mode) {
     case 'voiceIsolation':
-      return t('settings.voiceAudioTuning.modeVoiceIsolation', 'Voice Isolation')
+      return tf('settings.voiceAudioTuning.modeVoiceIsolation', 'Voice Isolation')
     case 'wideSpectrum':
-      return t('settings.voiceAudioTuning.modeWideSpectrum', 'Wide Spectrum')
+      return tf('settings.voiceAudioTuning.modeWideSpectrum', 'Wide Spectrum')
     default:
-      return t('settings.voiceAudioTuning.modeStandard', 'Standard')
+      return tf('settings.voiceAudioTuning.modeStandard', 'Standard')
   }
 }
 
 // iOS only, and only on a binary whose audio module has the switches (Orca Dave 1036 and later).
 export function VoiceAudioTuningSection() {
-  const t = useForkTranslation()
+  const tf = useForkTranslation()
   const colors = useMobileColors()
   const [saved] = useState(() => (Platform.OS === 'ios' ? getAudioTunables() : null))
   const [values, setValues] = useState(() => audioTuningValues(saved))
@@ -51,22 +51,22 @@ export function VoiceAudioTuningSection() {
   if (saved === null) {
     return null
   }
-  const modeTitle = t('settings.voiceAudioTuning.micModeTitle', 'Mic mode')
+  const modeTitle = tf('settings.voiceAudioTuning.micModeTitle', 'Mic mode')
   return (
-    <SettingsSection title={t('settings.voiceAudioTuning.heading', 'DICTATION AUDIO (TRIAL)')}>
+    <SettingsSection title={tf('settings.voiceAudioTuning.heading', 'DICTATION AUDIO (TRIAL)')}>
       {modes ? (
         <ListRow
           key="mic-mode"
           title={modeTitle}
-          subtitle={t(
+          subtitle={tf(
             'settings.voiceAudioTuning.micModeSubtitle',
             'Chosen: {{preferred}} · now: {{active}}',
-            { preferred: modeName(t, modes.preferred), active: modeName(t, modes.active) }
+            { preferred: modeName(tf, modes.preferred), active: modeName(tf, modes.active) }
           )}
           {...(microphoneModeNeedsHint(modes)
             ? {
                 subtitleNote: {
-                  text: t(
+                  text: tf(
                     'settings.voiceAudioTuning.micModeHint',
                     'Not Voice Isolation. Tap to change it.'
                   ),
@@ -74,20 +74,20 @@ export function VoiceAudioTuningSection() {
                 }
               }
             : {})}
-          value={t('settings.voiceAudioTuning.micModeChange', 'Change')}
+          value={tf('settings.voiceAudioTuning.micModeChange', 'Change')}
           navigates
           onPress={() => showMicrophoneModePicker()}
           testID="voice-mic-mode"
         />
       ) : null}
       {AUDIO_TUNING_ROWS.map((row) => {
-        const title = t(row.titleKey, row.title)
+        const title = tf(row.titleKey, row.title)
         const disabled = audioTuningRowDisabled(row, values)
         return (
           <ListRow
             key={row.name}
             title={title}
-            subtitle={t(row.subtitleKey, row.subtitle)}
+            subtitle={tf(row.subtitleKey, row.subtitle)}
             disabled={disabled}
             accessory={
               <MobileSwitch
@@ -107,7 +107,10 @@ export function VoiceAudioTuningSection() {
       })}
       <ListRow
         key="applies"
-        title={t('settings.voiceAudioTuning.appliesNext', 'Changes apply from the next recording.')}
+        title={tf(
+          'settings.voiceAudioTuning.appliesNext',
+          'Changes apply from the next recording.'
+        )}
         wrapTitle
       />
     </SettingsSection>
