@@ -101,9 +101,8 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
                 ),
               exchangePairingTicket: (params) =>
                 exchangeSocketPairingTicket(this.deviceRegistry!, authenticatedSocket, params),
-              declareMobileIdentity: (identity) => {
-                this.deviceRegistry?.setMobileIdentity(device.deviceId, identity)
-              },
+              declareMobileIdentity: (identity) =>
+                void this.deviceRegistry?.setMobileIdentity(device.deviceId, identity),
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
             }
           : undefined,

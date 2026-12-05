@@ -67,9 +67,9 @@ describe('offscreen wheel over a cross-site frame', () => {
     expect(evaluated[0].params.expression).toBe(
       frameWheelScrollExpression({ x: 90, y: 150 }, 5, 600)
     )
-    expect(sent.some((s) => s.method === 'Input.dispatchMouseEvent' && s.params.type === 'mouseWheel')).toBe(
-      false
-    )
+    expect(
+      sent.some((s) => s.method === 'Input.dispatchMouseEvent' && s.params.type === 'mouseWheel')
+    ).toBe(false)
   })
 
   it('leaves a wheel that is not over a cross-site frame as the page-level event', async () => {

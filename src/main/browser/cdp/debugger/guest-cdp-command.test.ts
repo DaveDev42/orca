@@ -47,7 +47,9 @@ it('sends a wheel natively on a visible page that hosts no cross-site frame', as
     isOffscreen: () => false,
     debugger: {
       sendCommand: async (method: string, params?: Record<string, unknown>) => {
-        calls.push(method === 'Input.dispatchMouseEvent' ? `${method}:${String(params?.type)}` : method)
+        calls.push(
+          method === 'Input.dispatchMouseEvent' ? `${method}:${String(params?.type)}` : method
+        )
         return method === 'Target.getTargets' ? { targetInfos: [] } : {}
       }
     }
