@@ -153,6 +153,7 @@ export const PAIRING_METHODS = [
   defineMethod({
     name: DECLARE_MOBILE_DEVICE_METHOD,
     permission: 'device-self',
+    share: 'not-shared',
     params: MobileDeviceIdentitySchema,
     handler: (params, ctx) => {
       ctx.deviceSelf?.declareMobileIdentity(params)
