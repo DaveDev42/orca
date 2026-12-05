@@ -32,6 +32,7 @@ export const DIAGNOSTICS_METHODS = [
   defineMethod({
     name: APPEND_MOBILE_AUDIO_TRACE_METHOD,
     permission: 'workspace',
+    share: 'not-shared',
     params: AppendMobileAudioTraceParamsSchema,
     // A phone's audio state trace goes to <userData>/mobile-audio-trace.ndjson, capped and rotated there.
     handler: (params) => getMobileAudioTraceLog().append(params)
@@ -39,6 +40,7 @@ export const DIAGNOSTICS_METHODS = [
   defineMethod({
     name: APPEND_MOBILE_KEYBOARD_TRACE_METHOD,
     permission: 'workspace',
+    share: 'not-shared',
     params: AppendMobileKeyboardTraceParamsSchema,
     // A phone page's keyboard trace goes to <userData>/mobile-keyboard-trace.ndjson, capped and rotated.
     handler: (params) => getMobileKeyboardTraceLog().append(params)
@@ -46,6 +48,7 @@ export const DIAGNOSTICS_METHODS = [
   defineMethod({
     name: APPEND_MOBILE_DICTATION_TRACE_METHOD,
     permission: 'workspace',
+    share: 'not-shared',
     params: AppendMobileAudioTraceParamsSchema,
     // A phone page's dictation timings go to <userData>/mobile-dictation-trace.ndjson, re-checked, capped and rotated.
     handler: (params) => appendPhoneDictationTrace(params)
