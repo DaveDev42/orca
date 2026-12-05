@@ -20,6 +20,7 @@ vi.mock('ws', async () => {
   return { default: FakeWebSocket, WebSocket: FakeWebSocket }
 })
 
+import { Agent as HttpsAgent } from 'node:https'
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import { RelayControlClient } from './control-channel/relay-control-client'
 import { CloudRelayTransport } from '../rpc/transports/relay-transport'
@@ -84,15 +85,16 @@ describe('relay sockets and proxy env', () => {
     }
   }
 
-  it('passes no agent to either relay socket when no proxy env is set', async () => {
+  it('dials both relay sockets directly when no proxy env is set', async () => {
     clearProxyEnv()
     startControlSocket()
     await startDataSocket()
 
     expect(constructed).toHaveLength(2)
-    for (const { options } of constructed) {
-      expect(options).not.toHaveProperty('agent')
-    }
+    const [control, data] = constructed
+    expect(control.options).not.toHaveProperty('agent')
+    // Direct data dials reuse upstream's shared TLS agent for session tickets.
+    expect(data.options.agent).toBeInstanceOf(HttpsAgent)
   })
 
   it('passes the proxy agent to both relay sockets when ALL_PROXY is socks5', async () => {
@@ -117,6 +119,7 @@ describe('relay sockets and proxy env', () => {
     for (const { options } of constructed) {
       expect(options.agent).toBeDefined()
       expect(options.agent).not.toBeInstanceOf(SocksProxyAgent)
+      expect(options.agent).not.toBeInstanceOf(HttpsAgent)
     }
   })
 
@@ -143,6 +146,7 @@ describe('relay sockets and proxy env', () => {
     for (const { options } of constructed) {
       expect(options.agent).toBeDefined()
       expect(options.agent).not.toBeInstanceOf(SocksProxyAgent)
+      expect(options.agent).not.toBeInstanceOf(HttpsAgent)
     }
   })
 
@@ -154,8 +158,9 @@ describe('relay sockets and proxy env', () => {
     await startDataSocket()
 
     expect(constructed).toHaveLength(2)
-    for (const { options } of constructed) {
-      expect(options).not.toHaveProperty('agent')
-    }
+    const [control, data] = constructed
+    expect(control.options).not.toHaveProperty('agent')
+    // Direct data dials reuse upstream's shared TLS agent for session tickets.
+    expect(data.options.agent).toBeInstanceOf(HttpsAgent)
   })
 })
