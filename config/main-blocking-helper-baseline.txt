@@ -31,6 +31,8 @@
 3 src/main/agent-launch/trust/agent-workspace-trust.ts
 1 src/main/agent-launch/trust/antigravity-workspace-trust-ownership.ts
 8 src/main/agent-launch/trust/execution-host-workspace-trust.ts
+4 src/main/agent-restore/agent-session-process-scan.ts # fork: one scan per restore run (launch, WSL distro return); WSL path probes are existsSync/statSync
+1 src/main/agent-restore/open-agent-tab-restore-ipc.ts # fork: calls the one-shot restore scan above
 3 src/main/ai-vault-search/session-search-child-service.ts
 4 src/main/ai-vault-search/session-search-enablement.ts
 2 src/main/ai-vault-search/storage/session-search-schema.ts
