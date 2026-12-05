@@ -39,7 +39,11 @@ describe('mobile device identity', () => {
       expect.objectContaining({ appName: 'Orca Dave', deviceName: 'Alex-iPhone' }),
       expect.anything()
     )
-    const refused = { sendRequest: vi.fn(async () => Promise.reject(new Error('unknown_method'))) }
+    const refused = {
+      sendRequest: vi.fn(async () => {
+        throw new Error('unknown_method')
+      })
+    }
     await expect(declareMobileDevice(refused as never)).resolves.toBe(false)
   })
 })
