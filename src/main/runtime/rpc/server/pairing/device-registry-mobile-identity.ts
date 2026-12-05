@@ -1,0 +1,35 @@
+import { DeviceRegistrySightings } from './device-registry-sightings'
+import {
+  isDefaultMobileDeviceName,
+  mobileDeviceLabel,
+  sameMobileDeviceIdentity,
+  type MobileDeviceIdentity
+} from '../../../../../shared/remote-runtime/pairing/mobile-device-identity-contract'
+
+/** Fork: the device and app a paired phone declares about itself (pairing.declareMobileDevice). */
+export class DeviceRegistryMobileIdentity extends DeviceRegistrySightings {
+  /**
+   * A phone's claimed device and app. A row still named by the offer's default ("Mobile <date>") or
+   * by the previous claim takes the new label; a name anyone set by hand is kept.
+   */
+  setMobileIdentity(deviceId: string, identity: MobileDeviceIdentity): boolean {
+    const current = this.getDevice(deviceId)
+    if (current?.scope !== 'mobile') {
+      return false
+    }
+    const previousLabel = mobileDeviceLabel(current.mobileIdentity)
+    const label = mobileDeviceLabel(identity)
+    const rename =
+      label !== null &&
+      label !== current.name &&
+      (isDefaultMobileDeviceName(current.name) || current.name === previousLabel)
+    if (sameMobileDeviceIdentity(current.mobileIdentity, identity) && !rename) {
+      return true
+    }
+    return this.replaceRow(deviceId, (device) => ({
+      ...device,
+      mobileIdentity: identity,
+      ...(rename && label ? { name: label } : {})
+    }))
+  }
+}
