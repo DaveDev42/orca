@@ -41,6 +41,7 @@ import {
 } from './MobileNativeChatAsk.styles'
 import { useMobileNativeChatReplyScroll } from './use-mobile-native-chat-reply-scroll'
 import { useThemedStyles } from '../../../../theme/themed-styles'
+import { useMobileNativeChatAskMic } from './mobile-native-chat-ask-mic'
 import { useMobileNativeChatAskHold } from './use-mobile-native-chat-ask-hold'
 
 type Props = {
@@ -107,6 +108,7 @@ export function MobileNativeChatAsk({
   } = useMobileNativeChatAskHold(answerSendSource)
   const busy = (): boolean => requestOut() || held || answerPending
   const submitting = held || answerPending
+  const mic = useMobileNativeChatAskMic({ index, questionKeys, otherText, setOther, submitting })
   const cancelBusy = busyControl === 'cancel' && held
   const confirmBusy = submitting && !cancelBusy
   const [shownKeys, setShownKeys] = useState(questionKeys)
@@ -335,6 +337,7 @@ export function MobileNativeChatAsk({
           <MessageBox
             inputRef={inputRef}
             onFocus={revealReply}
+            trailing={mic.trailing}
             style={styles.other}
             value={otherText[index] ?? ''}
             onChangeText={(v) => setOther(index, v)}
