@@ -805,5 +805,9 @@
     "text": "https://github.com/owner/repo",
     "dynamic": false,
     "count": 1
+  },
+  {
+    "filePath": "mobile/src/settings/voice-audio-tuning-model.ts",
+    "reason": "Fork rows carry English fallbacks next to their translation keys; the settings screen renders them through the fork translator tf(titleKey, title)."
   }
 ]
