@@ -141,7 +141,7 @@ export const BridgeNotifySchema = z.discriminatedUnion('name', [
     toolbar: BridgeTerminalToolbarSchema.optional()
   }),
   // Whole-state claim of connector sources this page awaits, behind the `connectorReturn` grant.
-  z.object({ v: versionSchema, ...BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY_FIELDS })
+  z.object({ v: versionSchema, ...BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY_FIELDS }),
   // Behind the `keyCommands` grant. The whole set the page wants registered now; empty releases it.
   z.object({
     v: versionSchema,
