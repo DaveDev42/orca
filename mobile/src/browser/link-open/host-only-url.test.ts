@@ -15,7 +15,7 @@ describe('isHostOnlyUrl', () => {
     'http://printer.lan',
     'http://nas.home.arpa',
     'http://svc.internal:9000',
-    'http://box.tail1234.ts.net:8080',
+    'http://box.example.ts.net:8080',
     'http://devbox:3000',
     'http://10.0.0.5',
     'http://172.16.0.1',

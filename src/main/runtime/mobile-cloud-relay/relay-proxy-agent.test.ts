@@ -125,7 +125,7 @@ describe('relay sockets and proxy env', () => {
 
   it('uses ORCA_RELAY_PROXY for both relay sockets without exporting it as a proxy variable', async () => {
     clearProxyEnv()
-    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:21080')
+    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:1080')
     startControlSocket()
     await startDataSocket()
 

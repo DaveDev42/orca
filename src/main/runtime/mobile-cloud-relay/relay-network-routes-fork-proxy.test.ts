@@ -67,7 +67,7 @@ describe('relay network routes with the fork proxy', () => {
 
   it('keeps ORCA_RELAY_PROXY on both relay sockets through a SOCKS agent', () => {
     clearProxyEnv()
-    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:21080')
+    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:1080')
     dialBoth()
     expect(constructed).toHaveLength(2)
     for (const { options } of constructed) {
@@ -78,7 +78,7 @@ describe('relay network routes with the fork proxy', () => {
 
   it('lets a NO_PROXY relay host fall back to the routed agent', () => {
     clearProxyEnv()
-    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:21080')
+    vi.stubEnv('ORCA_RELAY_PROXY', 'socks5h://127.0.0.1:1080')
     vi.stubEnv('NO_PROXY', '.onorca.dev')
     dialBoth()
     for (const { options } of constructed) {
