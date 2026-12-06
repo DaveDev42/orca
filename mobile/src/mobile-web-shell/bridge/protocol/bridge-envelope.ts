@@ -19,10 +19,7 @@ import { BridgePageGeometrySchema } from '../page-geometry/bridge-page-geometry'
 import { BridgeFoldDivisionSchema } from '../page-geometry/bridge-fold-division'
 import { BridgeNotifySchema } from './bridge-notify-envelope'
 import { BRIDGE_BACK_FRAME } from '../page-lifecycle/bridge-page-back'
-import {
-  BRIDGE_KEY_COMMAND_FRAME,
-  BridgeKeyCommandIdSchema
-} from '../native-capabilities/bridge-key-commands'
+import { keyCommandFrameSchema } from '../native-capabilities/bridge-key-command-frame'
 import { speechTextFrameSchema } from '../native-capabilities/bridge-speech-text-frame'
 import {
   BRIDGE_TERMINAL_KEY_FRAME,
@@ -252,12 +249,7 @@ const BridgeHostMessageSchema = z.union([
     key: BridgeTerminalKeyIdSchema,
     inputOwner: z.string().min(1).max(128).optional()
   }),
-  // One press of a chord the page claimed. Sent only to a page granted key commands.
-  z.object({
-    v: versionSchema,
-    type: z.literal(BRIDGE_KEY_COMMAND_FRAME),
-    id: BridgeKeyCommandIdSchema
-  }),
+  keyCommandFrameSchema,
   speechTextFrameSchema,
   z.object({
     v: versionSchema,
