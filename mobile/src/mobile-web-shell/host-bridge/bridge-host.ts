@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: the fork's key commands, hardware-keyboard reading and pushed speech text add a dozen wiring lines to upstream's host, which sits at its own budget; their logic lives in bridge-host-key-commands.ts and bridge-host-speech-text.ts. */
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import { BridgePageReaders } from './bridge-page-readers'
 
