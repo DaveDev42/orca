@@ -10,6 +10,7 @@ import {
 import type { UnvalidatedRpcRequestPort } from '../transport/rpc/unvalidated-rpc-request-port'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
+import { cachedMobileDeviceName, loadMobileDeviceName } from './mobile-device-name-preference'
 
 const REQUEST_TIMEOUT_MS = 5_000
 
@@ -31,7 +32,8 @@ export function currentMobileDeviceIdentity(): MobileDeviceIdentity | null {
   const build =
     Platform.OS === 'ios' ? config?.ios?.buildNumber : String(config?.android?.versionCode ?? '')
   return parseMobileDeviceIdentity({
-    deviceName: Device.deviceName ?? undefined,
+    // The name set in this app's Settings wins: iOS 16+ reports only "iPhone" here.
+    deviceName: cachedMobileDeviceName() ?? Device.deviceName ?? undefined,
     modelName: Device.modelName ?? undefined,
     appId,
     appName: config?.name,
@@ -45,8 +47,12 @@ export function currentMobileDeviceIdentity(): MobileDeviceIdentity | null {
  */
 export async function declareMobileDevice(
   client: UnvalidatedRpcRequestPort,
-  identity: MobileDeviceIdentity | null = currentMobileDeviceIdentity()
+  given?: MobileDeviceIdentity | null
 ): Promise<boolean> {
+  if (given === undefined) {
+    await loadMobileDeviceName()
+  }
+  const identity = given === undefined ? currentMobileDeviceIdentity() : given
   if (!identity) {
     return false
   }

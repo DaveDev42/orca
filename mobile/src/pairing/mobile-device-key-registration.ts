@@ -14,6 +14,7 @@ import {
   type MobileDeviceKeyPair
 } from '../host-credentials/mobile-device-key'
 import { resolveMobileDeviceLabel } from '../host-credentials/mobile-device-label'
+import { loadMobileDeviceName } from './mobile-device-name-preference'
 
 export type RegisteredMobileDeviceKey = MobileDeviceKeyPair & {
   deviceId: string
@@ -60,7 +61,7 @@ async function submitDeviceKeyRegistration(args: {
     const response = await args.client.sendRequest(REGISTER_DEVICE_KEY_METHOD, {
       devicePublicKeyB64: args.keyPair.publicKeyB64,
       deviceProofB64,
-      deviceLabel: args.deviceLabel ?? resolveMobileDeviceLabel()
+      deviceLabel: args.deviceLabel ?? (await loadMobileDeviceName()) ?? resolveMobileDeviceLabel()
     })
     if (!response.ok) {
       args.log?.(
