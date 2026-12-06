@@ -65,6 +65,9 @@ export const FORK_LOCALE_TEXT: Partial<
       '音声入力が自動で終了し、入力欄に文字が入ったらメッセージを送信します。'
   },
   ko: {
+    'settings.deviceName.title': '이 기기 이름',
+    'settings.deviceName.footer': '이 폰과 연결된 컴퓨터에 표시돼요. 비워 두면 시스템 이름을 써요.',
+    'settings.deviceName.limit': '최대 {{n}}자',
     'settings.onDeviceSpeech.heading': '폰 받아쓰기 (시험)',
     'settings.onDeviceSpeech.prewarmTitle': '인식기 미리 준비',
     'settings.onDeviceSpeech.prewarmSubtitle':
