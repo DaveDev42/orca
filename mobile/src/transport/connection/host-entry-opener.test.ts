@@ -9,6 +9,11 @@ vi.mock('expo-crypto', () => ({ getRandomBytes: (length: number) => new Uint8Arr
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} }
 }))
+// Fork: the device declaration and audio trace reach react-native; this test needs neither.
+vi.mock('../../pairing/mobile-device-identity', () => ({ declareMobileDevice: async () => {} }))
+vi.mock('../../platform/audio-capture/audio-trace-hub', () => ({
+  audioTraceHub: { attach: () => () => {} }
+}))
 vi.mock('../../notifications/push-registration', () => ({ attachPushRegistration: () => () => {} }))
 vi.mock('../../host-descriptors/host-descriptor-recorder', () => ({
   recordHostDescriptorFromStatus: () => {}
