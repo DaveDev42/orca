@@ -2,6 +2,7 @@ import type { MobileEndpointSupervisorDependencies } from '../connection/mobile-
 import type { StableLogicalRpcClient } from '../connection/stable-logical-rpc-client'
 import type { MobileEndpointHysteresis } from '../connection/mobile-endpoint-hysteresis'
 import type { DirectReturnProbe } from './mobile-direct-return-probe'
+import { noteConnectRelayDial } from '../../diagnostics/connect-trace/connect-trace-notes'
 
 // Give direct a head start, then race relay so a black-holed LAN cannot block recovery for its whole connect deadline.
 const DIRECT_DIAL_GRACE_MS = 2500
@@ -193,6 +194,7 @@ export class MobileRelayDirectGraceTimer {
         this.holdSpent ||= this.holding
         this.holding = false
         if (!this.stopped && this.logical.getState() !== 'connected') {
+          noteConnectRelayDial(this.hostId, this.directHeadStart === false ? 'immediate' : 'grace')
           this.dialRelay()
         }
       },
