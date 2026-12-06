@@ -54,6 +54,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'diagnostics.appendMobileAudioTrace',
   'diagnostics.appendMobileKeyboardTrace',
   'diagnostics.appendMobileDictationTrace',
+  'diagnostics.appendMobileConnectTrace',
   'diagnostics.memory',
   'stats.summary',
   'ui.get',
