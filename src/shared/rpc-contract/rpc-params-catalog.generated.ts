@@ -1746,6 +1746,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.result': DesktopBrowserBridgeResultParams,
   'desktopBrowserBridge.resultChunk': DesktopBrowserBridgeResultChunkParams,
   'diagnostics.appendMobileAudioTrace': AppendMobileAudioTraceParamsSchema,
+  'diagnostics.appendMobileConnectTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.appendMobileDictationTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.appendMobileKeyboardTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.memory': null,
