@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { persistMirrored } from './mirrored-storage-keys'
+import { persistMirrored, subscribeMirroredKey } from './mirrored-storage-keys'
 import type { AgentLaunchSurface } from '../../../src/shared/agent-launch/contracts/agent-launch-surface'
 import { isNativeChatSupportedAgent } from '../../../src/shared/native-chat/native-chat-agent-support'
 
@@ -99,33 +99,52 @@ async function readSessionViewOverridesStorage(
   } catch {
     return { overrides: new Map(), loaded: false }
   }
+  return { overrides: parseSessionViewOverrides(raw), loaded: true }
+}
+
+function parseSessionViewOverrides(raw: string | null): Map<string, MobileSessionView> {
   if (!raw) {
-    return { overrides: new Map(), loaded: true }
+    return new Map()
   }
   let parsed: unknown
   try {
     parsed = JSON.parse(raw) as unknown
   } catch {
-    return { overrides: new Map(), loaded: true }
+    return new Map()
   }
   if (Array.isArray(parsed)) {
-    return {
-      overrides: new Map(
-        parsed
-          .filter((id): id is string => typeof id === 'string')
-          .map((id) => [id, 'chat' as const])
-      ),
-      loaded: true
-    }
+    return new Map(
+      parsed.filter((id): id is string => typeof id === 'string').map((id) => [id, 'chat' as const])
+    )
   }
   if (parsed && typeof parsed === 'object') {
     const entries = Object.entries(parsed as Record<string, unknown>).filter(
       (entry): entry is [string, MobileSessionView] =>
         entry[1] === 'terminal' || entry[1] === 'chat'
     )
-    return { overrides: new Map(entries), loaded: true }
+    return new Map(entries)
   }
-  return { overrides: new Map(), loaded: true }
+  return new Map()
+}
+
+/** Overrides written for this workspace elsewhere on the phone, such as History's resume. */
+export function subscribeSessionViewOverrides(
+  hostId: string,
+  worktreeId: string,
+  listener: (stored: ReadonlyMap<string, MobileSessionView>) => void
+): () => void {
+  return subscribeMirroredKey(sessionViewOverridesKey(hostId, worktreeId), (value) =>
+    listener(parseSessionViewOverrides(value))
+  )
+}
+
+/** Takes only tabs this screen has no view for: its own picks, saved or pending, stay its own. */
+export function withNewTabViewOverrides(
+  current: ReadonlyMap<string, MobileSessionView>,
+  stored: ReadonlyMap<string, MobileSessionView>
+): Map<string, MobileSessionView> | null {
+  const added = [...stored].filter(([tabId]) => !current.has(tabId))
+  return added.length > 0 ? new Map([...current, ...added]) : null
 }
 
 // Scope overrides by host/worktree so colliding tab ids cannot activate another host’s transcript watcher.
