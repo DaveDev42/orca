@@ -77,6 +77,8 @@ export function createBridgeNotifyForwarder(args: {
     }
     if (message.name === BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY) {
       args.onConnectorReturnClaim(message.sources, message.reassert === true)
+      return
+    }
     if (message.name === BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY) {
       args.onKeyCommandsClaim(message.commands)
       return
