@@ -15,6 +15,7 @@ import {
   type RemoteServerPolicyContext
 } from './remote-server-release-policy'
 import { resolveHostPinnedRemoteTarget } from './updater-pinned-remote-target'
+import { UPDATE_RELEASE_REPO } from '../fork-update-source'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 11, 1)
@@ -311,7 +312,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
                 'redirect',
                 302,
                 'HEAD',
-                `https://github.com/stablyai/orca/releases/tag/${tag}`
+                `https://github.com/${UPDATE_RELEASE_REPO}/releases/tag/${tag}`
               )
             })
           }
