@@ -14,6 +14,8 @@ import {
 } from '../../../../../shared/remote-runtime/diagnostics/mobile-keyboard-trace-contract'
 import { APPEND_MOBILE_DICTATION_TRACE_METHOD } from '../../../../../shared/speech/dictation/dictation-timing-trace-line'
 import { appendPhoneDictationTrace } from '../../../../diagnostics/dictation-timing-trace'
+import { APPEND_MOBILE_CONNECT_TRACE_METHOD } from '../../../../../shared/remote-runtime/diagnostics/mobile-connect-trace-line'
+import { appendPhoneConnectTrace } from '../../../../diagnostics/mobile-connect-trace'
 
 export const DIAGNOSTICS_METHODS = [
   defineMethod({
@@ -52,5 +54,13 @@ export const DIAGNOSTICS_METHODS = [
     params: AppendMobileAudioTraceParamsSchema,
     // A phone page's dictation timings go to <userData>/mobile-dictation-trace.ndjson, re-checked, capped and rotated.
     handler: (params) => appendPhoneDictationTrace(params)
+  }),
+  defineMethod({
+    name: APPEND_MOBILE_CONNECT_TRACE_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AppendMobileAudioTraceParamsSchema,
+    // Fork: a phone's connect-phase timings go to <userData>/mobile-connect-trace.ndjson, re-checked, capped and rotated.
+    handler: (params) => appendPhoneConnectTrace(params)
   })
 ]
