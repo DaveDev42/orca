@@ -17,6 +17,7 @@ import {
   wasRefreshTokenAmbiguouslyAttempted
 } from './profile-cloud-refresh-replay-guard'
 import { emitOrcaCloudSessionInvalidated } from './profile-cloud-session-invalidation'
+import { noteCloudAuthState } from './cloud-auth-state-log'
 import { knownHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
 import {
   commitCloudSessionRotation,
@@ -84,6 +85,7 @@ function clearCloudSessionIfUnchanged(
     return
   }
   forgetAmbiguousRefreshAttempt(orcaCloudSessionKey(profileId, userDataPath))
+  noteCloudAuthState({ state: 'session-expired', reason: 'invalid_refresh_token', http: 401 })
   // Invalidate the renderer’s cached Connected state immediately.
   emitOrcaCloudSessionInvalidated()
 }
