@@ -1,7 +1,7 @@
 import type { Agent } from 'node:http'
 import type WebSocket from 'ws'
 import { createEnvProxiedWebSocket } from '../../../../shared/network/websocket/env-proxy-websocket-agent'
-import { createProxyAwareWebSocket } from '../../../network/env-proxy-transport'
+import { createProxyAwareWebSocket } from '../../../network/env-proxy-websocket'
 import { RELAY_HOST_CAPABILITY_HEADERS } from './relay-control-protocol'
 
 /**
