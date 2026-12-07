@@ -50,7 +50,7 @@ describe('mobile device identity', () => {
 
   it('renames a default-named phone and refreshes the label when the claim changes', () => {
     const registry = new DeviceRegistry(dir)
-    const phone = registry.addDevice(`Mobile ${new Date().toLocaleDateString()}`, 'mobile')
+    const phone = registry.addDevice('Mobile 12/7/2026', 'mobile')
     expect(registry.setMobileIdentity(phone.deviceId, iphone)).toBe(true)
     expect(registry.getDevice(phone.deviceId)?.name).toBe('Alex-iPhone · Orca Dave')
     registry.setMobileIdentity(phone.deviceId, {
