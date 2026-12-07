@@ -3,8 +3,6 @@ import tls from 'node:tls'
 import { Agent, ProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici'
 import { SocksClient, type SocksProxy } from 'socks'
 import { SocksProxyAgent } from 'socks-proxy-agent'
-import type WebSocket from 'ws'
-import { createEnvProxiedWebSocket } from '../../shared/network/websocket/env-proxy-websocket-agent'
 import { resolveEnvProxy, type EnvProxy } from './env-proxy'
 import { mainSessionFetch } from './main-session-fetch'
 import { relayProxyEnv } from './relay-proxy-config'
@@ -112,7 +110,8 @@ export function relayEnvProxyApplies(
 
 /**
  * SOCKS `ws` agent for one relay socket URL, or undefined. HTTP and HTTPS proxies are left to
- * createEnvProxiedWebSocket, which tunnels them with HTTP CONNECT; it does not speak SOCKS.
+ * createEnvProxiedWebSocket (env-proxy-websocket.ts), which tunnels them with HTTP CONNECT; it does
+ * not speak SOCKS.
  */
 export function envProxyWsAgent(
   url: string,
@@ -140,18 +139,6 @@ export function envProxyWsOptions(
 ): { agent?: HttpAgent } {
   const agent = envProxyWsAgent(url, env)
   return agent ? { agent } : {}
-}
-
-/**
- * Outbound relay/connector WebSocket: a SOCKS proxy from the environment gets a SOCKS agent,
- * an HTTP(S) proxy goes through createEnvProxiedWebSocket's CONNECT tunnel, otherwise direct.
- */
-export function createProxyAwareWebSocket(
-  url: string,
-  options: NonNullable<Parameters<typeof createEnvProxiedWebSocket>[1]>,
-  env: NodeJS.ProcessEnv = relayProxyEnv()
-): WebSocket {
-  return createEnvProxiedWebSocket(url, { ...options, ...envProxyWsOptions(url, env) }, env)
 }
 
 function hasProxyEnv(env: NodeJS.ProcessEnv): boolean {

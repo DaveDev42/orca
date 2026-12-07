@@ -1,6 +1,6 @@
 // One wake socket: it only says "poll now". Keepalives go out every interval; the cloud answers them.
 import WebSocket, { type RawData } from 'ws'
-import { createProxyAwareWebSocket } from '../network/env-proxy-transport'
+import { createProxyAwareWebSocket } from '../network/env-proxy-websocket'
 import {
   CONNECTOR_WAKE_CLOSE_CODE,
   CONNECTOR_SHARES_CHANGED_FRAME,
