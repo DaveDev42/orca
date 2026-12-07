@@ -4,6 +4,7 @@ import { finishWithin, PHONE_FINAL_WAIT_MS } from './mobile-dictation-on-device-
 const final = { text: 'final words', failure: null }
 
 function later<T>(ms: number, value: T): Promise<T> {
+  // ast-grep-ignore: test-no-real-time-wait -- every test drives this timer with vi.useFakeTimers
   return new Promise((resolve) => setTimeout(() => resolve(value), ms))
 }
 
