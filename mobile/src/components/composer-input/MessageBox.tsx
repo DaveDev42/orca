@@ -18,6 +18,7 @@ import {
   MESSAGE_MIN_HEIGHT
 } from './composer-input-styles'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { useMobileTextFieldMic } from '../../dictation/field/use-mobile-field-mic'
 
 type MessageBoxProps = Omit<
   TextInputProps,
@@ -41,6 +42,9 @@ type MessageBoxProps = Omit<
   /** How many lines a bare box opens at and grows to; 3 and 7 by default. */
   lines?: { min: number; max: number }
   style?: StyleProp<ViewStyle>
+  /** Fork: the screen's dictation mic in the action row; on unless the box wires its own or holds
+   *  no prose (allowlisted with a reason in config/mobile-dictation-field-allowlist.json). */
+  dictation?: boolean
 }
 
 // Multi-line text in the chat composer's box, with its controls in a row underneath.
@@ -60,6 +64,7 @@ export function MessageBox({
   style,
   editable = true,
   multiline = true,
+  dictation = true,
   ...inputProps
 }: MessageBoxProps): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
@@ -67,6 +72,12 @@ export function MessageBox({
   const ownRef = useRef<TextInputInstance>(null)
   const ref = inputRef ?? ownRef
   const contentHeight = useTextInputContentHeight(ref, value)
+  const mic = useMobileTextFieldMic({
+    enabled: dictation,
+    value,
+    onChangeText,
+    disabled: !editable
+  })
   const hasActions = leading !== undefined || trailing !== undefined || onSend !== undefined
   const minHeight = lines
     ? linesHeight(lines.min)
@@ -107,11 +118,12 @@ export function MessageBox({
           {...inputProps}
         />
       </View>
-      {hasActions ? (
+      {hasActions || mic ? (
         <View style={[styles.actionRow, inline && styles.inlineActions]}>
           {leading}
           <View style={styles.actionSpacer} />
           {trailing}
+          {mic}
           {onSend ? (
             <ComposerSendButton
               onPress={onSend}
