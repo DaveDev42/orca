@@ -5,6 +5,7 @@ import { relayAuthConfigAt } from '../session-lifecycle/relay-renewal-origin'
 import type { RelayAuthContext } from './relay-auth-identity'
 import {
   cloudAuthFailureNote,
+  noSessionReason,
   noteCloudAuthState
 } from '../../../orca-profiles/cloud-session/cloud-auth-state-log'
 // Fork: the relay service takes the status log through this import to stay inside its line budget.
@@ -31,7 +32,7 @@ export async function readRelayAuthContext(
     throw error
   })
   if (session.status !== 'found') {
-    noteCloudAuthState({ state: 'signed-out', reason: 'no_session' })
+    noteCloudAuthState({ state: 'signed-out', reason: noSessionReason(session.unusable) })
     return null
   }
   // Refresh/org selection can change linkage; derive identity from post-refresh profile state.

@@ -17408,6 +17408,11 @@
         },
         "relayClockSkewMessage": {
           "message": "Bilgisayarınızın saati yaklaşık {{seconds}} saniye farklı. Otomatik saat ayarını açıp yeniden deneyin."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Telefonlar bu bilgisayara Relay üzerinden ulaşamıyor.",
+          "body": "Bu bilgisayardaki Orca hesabının oturumu kapalı. Yeniden bağlamak için tekrar oturum açın; LAN çalışmaya devam eder.",
+          "dismiss": "Kapat"
         }
       },
       "gitlab": {
