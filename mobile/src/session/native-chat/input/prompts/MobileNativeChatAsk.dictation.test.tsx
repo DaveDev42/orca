@@ -3,7 +3,6 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   captureMobileNativeChatTextDestination,
-  focusMobileNativeChatTextDestination,
   isMobileNativeChatAskScope
 } from '../../composer/drafts/mobile-native-chat-text-destinations'
 import { MobileQueuedMessageComposerContext } from '../queued-messages/mobile-queued-message-composer-context'
@@ -43,13 +42,15 @@ vi.mock('../../composer/dictation/MobileNativeChatComposerMic', () => ({
 
 let tree: ReactTestRenderer
 
+let onStart = () => {}
+
 const sessionMic = {
   agent: null,
   structured: null,
   filePaths: [],
   onNeedFiles: undefined,
   onError: () => {},
-  onMicPress: () => {},
+  onMicPress: () => onStart(),
   micActive: false,
   micStarting: false,
   micProcessing: false,
@@ -78,13 +79,17 @@ it('lands dictated words in the Other field, not the composer', () => {
     )
   })
   const field = () => tree.root.find((node: { type: unknown }) => node.type === 'MessageBox')
-  const scope: string = field().props.trailing.props.targetScope
-  expect(isMobileNativeChatAskScope(scope)).toBe(true)
+  // The field wires its own mic, so the box draws none of its own.
+  expect(field().props.dictation).toBe(false)
 
-  // The mic claims its target scope when it starts from an unfocused field.
-  focusMobileNativeChatTextDestination(scope)
-  const destination = captureMobileNativeChatTextDestination()
-  expect(destination?.scope).toBe(scope)
+  // The mic aims the dictation it starts at the card's field, and only for that start.
+  let destination: ReturnType<typeof captureMobileNativeChatTextDestination>
+  onStart = () => {
+    destination = captureMobileNativeChatTextDestination()
+  }
+  act(() => field().props.trailing.props.onMicPress())
+  expect(isMobileNativeChatAskScope(destination!.scope!)).toBe(true)
+  expect(captureMobileNativeChatTextDestination()).toBeUndefined()
   act(() => {
     destination?.insert('because it is faster')
   })
