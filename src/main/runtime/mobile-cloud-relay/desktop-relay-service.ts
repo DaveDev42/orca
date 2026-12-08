@@ -89,7 +89,7 @@ export class DesktopRelayService {
         void this.flushRevokeOutbox(broker)
         return broker
       },
-      onStatus: logRelayStatus(options.onStatus, () => this.coordinator.readiness())
+      onStatus: logRelayStatus(options, () => this.coordinator.readiness())
     })
   }
 

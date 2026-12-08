@@ -28,9 +28,17 @@ import {
 
 const CLOUD_SESSION_REFRESH_SKEW_MS = 60_000
 
+/** Fork: why no session was usable, for the account-state log (enum only). */
+export type UnusableCloudSession =
+  | 'missing'
+  | 'decrypt-failed'
+  | 'unreadable'
+  | 'other-account'
+  | 'refresh-rejected'
+
 export type FreshCloudSessionResult =
   | { status: 'found'; session: OrcaCloudSession }
-  | { status: 'reconnect-required' }
+  | { status: 'reconnect-required'; unusable?: UnusableCloudSession }
 
 export type CloudSessionOperationResult<T> =
   | { status: 'ok'; value: T }
@@ -216,7 +224,10 @@ export async function readFreshOrcaCloudSession(
     session.status !== 'found' ||
     !sessionBelongsToProfile(session.session, active.profile.cloud)
   ) {
-    return { status: 'reconnect-required' }
+    return {
+      status: 'reconnect-required',
+      unusable: session.status === 'found' ? 'other-account' : session.status
+    }
   }
   if (!shouldRefreshCloudSession(session.session)) {
     return { status: 'found', session: session.session }
@@ -230,7 +241,7 @@ export async function readFreshOrcaCloudSession(
     if (isRefreshTokenRejected(error)) {
       warnIfPossibleRefreshReplay(active.profile.id, userDataPath, session.session)
       clearCloudSessionIfUnchanged(active.profile.id, userDataPath, session.session)
-      return { status: 'reconnect-required' }
+      return { status: 'reconnect-required', unusable: 'refresh-rejected' }
     }
     throw error
   }

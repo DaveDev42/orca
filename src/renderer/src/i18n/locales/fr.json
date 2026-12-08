@@ -17250,6 +17250,11 @@
         },
         "relayClockSkewMessage": {
           "message": "L’horloge de votre ordinateur est décalée d’environ {{seconds}} secondes. Activez le réglage automatique de l’heure, puis réessayez."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Les téléphones ne peuvent pas joindre cet ordinateur via Relay.",
+          "body": "Le compte Orca de cet ordinateur est déconnecté. Reconnectez-vous pour les relier à nouveau ; le LAN fonctionne toujours.",
+          "dismiss": "Ignorer"
         }
       },
       "gitlab": {

@@ -4,6 +4,7 @@
 import { writeForkLogLine } from '../../observability/fork-log-line'
 import { OrcaCloudRequestError } from '../cloud-auth/profile-cloud-client'
 import { AmbiguousRefreshReplayBlockedError } from './profile-cloud-refresh-replay-guard'
+import type { UnusableCloudSession } from './profile-cloud-session-refresh'
 
 export type CloudAuthState = 'signed-in' | 'signed-out' | 'session-expired' | 'refresh-failed'
 
@@ -47,6 +48,23 @@ export function cloudAuthFailureNote(error: unknown): CloudAuthNote {
     return { state: 'refresh-failed', reason: code.toLowerCase() }
   }
   return { state: 'refresh-failed', reason: 'network_or_unknown' }
+}
+
+const NO_SESSION_REASONS: Record<UnusableCloudSession, string> = {
+  missing: 'no_session_missing',
+  'decrypt-failed': 'no_session_decrypt_failed',
+  unreadable: 'no_session_read_failed',
+  'other-account': 'no_session_other_account',
+  'refresh-rejected': 'no_session_refresh_rejected'
+}
+
+/**
+ * Why a read found no usable session: the file is gone, it would not decrypt (for example a changed
+ * OS keychain key), it could not be read, it is stamped with another account, or the auth server
+ * refused its refresh. Each keeps the `no_session` prefix so older searches still match.
+ */
+export function noSessionReason(unusable: UnusableCloudSession | undefined): string {
+  return unusable ? NO_SESSION_REASONS[unusable] : 'no_session'
 }
 
 /** The line for a state change, or null when nothing changed. */
