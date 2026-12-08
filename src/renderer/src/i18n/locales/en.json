@@ -18273,6 +18273,11 @@
           "tailnetBadge": "Tailnet",
           "pairedTailnetBody": "{{deviceName}} connected over Tailnet.",
           "okay": "Okay"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Phones can’t reach this computer over Relay.",
+          "body": "The Orca account on this computer is signed out. Sign in again to reconnect them; LAN still works.",
+          "dismiss": "Dismiss"
         }
       },
       "gitlab": {
