@@ -1,5 +1,6 @@
 import type { MobileRelayPairingProvider } from '../rpc/server/runtime-rpc-pairing-types'
 import type { DesktopRelayService } from './desktop-relay-service'
+import { noteRelayStartupFailure } from './authentication/relay-status-log'
 
 type RelayProviderHost = {
   setMobileRelayPairingProvider(provider: MobileRelayPairingProvider | null): void
@@ -63,6 +64,8 @@ export function createDesktopRelayServiceInstaller(
         '[relay] Desktop relay startup unavailable:',
         error instanceof Error ? error.message : String(error)
       )
+      // Fork: console output is not kept on packaged builds; the trace file keeps the reason.
+      noteRelayStartupFailure(error)
       return false
     }
   }
