@@ -16610,6 +16610,11 @@
         },
         "relayClockSkewMessage": {
           "message": "컴퓨터 시계가 약 {{seconds}}초 어긋나 있습니다. 자동 시간 설정을 켠 다음 다시 시도하세요."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "폰이 Relay로 이 컴퓨터에 연결할 수 없습니다.",
+          "body": "이 컴퓨터의 Orca 계정이 로그아웃되었습니다. 다시 로그인하면 연결됩니다. LAN은 그대로 쓸 수 있습니다.",
+          "dismiss": "닫기"
         }
       },
       "gitlab": {

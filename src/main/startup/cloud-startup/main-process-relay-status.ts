@@ -8,12 +8,14 @@ export function getDesktopRelayStatus(): MobileRelayStatusDetail {
 export function publishDesktopRelayStatus(
   status: MobileRelayStatusDetail['status'],
   cellUrl?: string,
-  clockOffsetMs?: number
+  clockOffsetMs?: number,
+  waitsForSignIn?: boolean
 ): void {
   state.core.desktopRelayStatus = {
     status,
     ...(cellUrl === undefined ? {} : { cellUrl }),
-    ...(clockOffsetMs === undefined ? {} : { clockOffsetMs })
+    ...(clockOffsetMs === undefined ? {} : { clockOffsetMs }),
+    ...(waitsForSignIn ? { waitsForSignIn: true as const } : {})
   }
   state.mainWindow?.webContents.send('mobile:relayStatusChanged', getDesktopRelayStatus())
 }

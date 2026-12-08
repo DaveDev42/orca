@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OrcaCloudRequestError } from '../cloud-auth/profile-cloud-client'
 import { AmbiguousRefreshReplayBlockedError } from './profile-cloud-refresh-replay-guard'
-import { cloudAuthFailureNote, cloudAuthStateLine } from './cloud-auth-state-log'
+import { cloudAuthFailureNote, cloudAuthStateLine, noSessionReason } from './cloud-auth-state-log'
 
 describe('cloudAuthFailureNote', () => {
   it('keeps the server error code and the HTTP status', () => {
@@ -62,7 +62,7 @@ describe('cloudAuthStateLine', () => {
   })
 
   it('stays quiet when nothing changed', () => {
-    const note = { state: 'signed-out', reason: 'no_session' } as const
+    const note = { state: 'signed-out', reason: 'no_session_missing' } as const
     expect(cloudAuthStateLine(note, { ...note })).toBeNull()
   })
 
@@ -70,8 +70,28 @@ describe('cloudAuthStateLine', () => {
     expect(
       cloudAuthStateLine(
         { state: 'session-expired', reason: 'invalid_refresh_token', http: 401 },
-        { state: 'signed-out', reason: 'no_session' }
+        { state: 'signed-out', reason: 'no_session_missing' }
       )
     ).toBeNull()
+  })
+})
+
+describe('noSessionReason', () => {
+  it('names each way a session can be unusable', () => {
+    expect(noSessionReason('missing')).toBe('no_session_missing')
+    expect(noSessionReason('decrypt-failed')).toBe('no_session_decrypt_failed')
+    expect(noSessionReason('unreadable')).toBe('no_session_read_failed')
+    expect(noSessionReason('other-account')).toBe('no_session_other_account')
+    expect(noSessionReason('refresh-rejected')).toBe('no_session_refresh_rejected')
+    expect(noSessionReason(undefined)).toBe('no_session')
+  })
+
+  it('writes the reason into the sign-out line', () => {
+    expect(
+      cloudAuthStateLine(
+        { state: 'signed-in', reason: 'relay_entitled' },
+        { state: 'signed-out', reason: noSessionReason('decrypt-failed') }
+      )
+    ).toBe('[orca-cloud] account signed-out reason=no_session_decrypt_failed')
   })
 })
