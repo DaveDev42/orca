@@ -1,9 +1,8 @@
 import type { Agent as HttpsAgent } from 'node:https'
 import type WebSocket from 'ws'
 import { resolveEnvProxyUrlForWebSocket } from '../../../../shared/network/websocket/env-proxy-websocket-agent'
-import { envProxyWsAgent } from '../../../network/env-proxy-transport'
+import { resolveForkRelayProxy } from '../../../network/env-proxy-transport'
 import { createProxyAwareWebSocket } from '../../../network/env-proxy-websocket'
-import { relayProxyEnv } from '../../../network/relay-proxy-config'
 
 export const RELAY_MAX_MESSAGE_BYTES = 1024 * 1024
 
@@ -17,12 +16,12 @@ export function createRelayRpcSocket(
   headers?: Record<string, string>,
   tlsAgent?: HttpsAgent,
   // ORCA_RELAY_PROXY counts here as for every other account/relay call.
-  env: NodeJS.ProcessEnv = relayProxyEnv()
+  env: NodeJS.ProcessEnv = process.env
 ): WebSocket {
   const direct =
     url.startsWith('wss:') &&
     resolveEnvProxyUrlForWebSocket(url, env) === null &&
-    envProxyWsAgent(url, env) === undefined
+    resolveForkRelayProxy(url, env) === null
   return createProxyAwareWebSocket(
     url,
     {
