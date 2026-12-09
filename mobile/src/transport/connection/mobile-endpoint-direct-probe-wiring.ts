@@ -94,10 +94,8 @@ export function isForegroundHedgeSuperseded(
   const latestInbound = logical.getLastInboundAt?.()
   return (
     logical.getGeneration() !== resumeGeneration ||
-    (logical.getActivePath() === 'relay' &&
-      logical.getState() === 'connected' &&
-      latestInbound != null &&
-      latestInbound !== inboundBefore)
+    // Fork: any path, so a Relay leg raced against a suspect direct socket withdraws when that socket answers.
+    (logical.getState() === 'connected' && latestInbound != null && latestInbound !== inboundBefore)
   )
 }
 

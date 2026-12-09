@@ -61,7 +61,8 @@ export function createSupervisorSessionEstablisher(args: {
     onBookkeepingError: (error) =>
       args.logRelay('relay bookkeeping failed after migration', error.message.slice(0, 80)),
     onDialFailure: (error) => relayDiagnosticLog.logRelayDialFailure(args.logRelay, error),
-    subscribeAbort: args.subscribeAbort
+    subscribeAbort: args.subscribeAbort,
+    directSuspect: args.dependencies.directSuspect
   })
 }
 
