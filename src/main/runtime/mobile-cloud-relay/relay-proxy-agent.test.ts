@@ -109,7 +109,7 @@ describe('relay sockets and proxy env', () => {
     }
   })
 
-  it('hands an http proxy to the HTTP CONNECT agent instead of a SOCKS agent', async () => {
+  it("leaves an http proxy from the environment to upstream's HTTP CONNECT agent", async () => {
     clearProxyEnv()
     vi.stubEnv('HTTPS_PROXY', 'http://proxy.corp:8080')
     startControlSocket()
