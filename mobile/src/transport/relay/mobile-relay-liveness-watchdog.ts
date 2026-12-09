@@ -1,5 +1,6 @@
 import {
   DECISIVE_PROBE_TIMEOUT_MS,
+  LIVENESS_REQUEST_ID_PREFIX,
   livenessProbeFrame,
   RpcSessionLivenessWatchdog,
   type RpcSessionIdentity
@@ -7,6 +8,7 @@ import {
 import type { ForegroundNudgeReason } from '../connection/connection-state'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { RpcRequestFrame } from '../rpc/rpc-envelope-fields'
+import { noteConnectProbe } from '../../diagnostics/connect-trace/connect-trace-notes'
 
 export function createMobileRelayLivenessWatchdog(args: {
   logSessionId: string
@@ -17,6 +19,8 @@ export function createMobileRelayLivenessWatchdog(args: {
   sendFrame: (frame: RpcRequestFrame) => boolean
   onLog?: ConnectionLogSink
   onTerminate: () => void
+  /** Fork: the paired host, whose connect trace hears when a probe declares the session dead. */
+  hostId?: string
 }): RpcSessionLivenessWatchdog {
   let logSequence = 0
   return new RpcSessionLivenessWatchdog({
@@ -29,7 +33,8 @@ export function createMobileRelayLivenessWatchdog(args: {
     missedProbeLimit: 2,
     voluntaryProbeMinIntervalMs: 10_000,
     sendProbe: (_identity, id) => args.isConnected() && args.sendFrame(livenessProbeFrame(id)),
-    onTimeout: (evidence) =>
+    onTimeout: (evidence) => {
+      noteConnectProbe(args.hostId, 'dead')
       args.onLog?.({
         id: `relay-liveness-${args.logSessionId}-${++logSequence}`,
         ts: Date.now(),
@@ -38,7 +43,8 @@ export function createMobileRelayLivenessWatchdog(args: {
         path: 'relay',
         message: args.timeoutMessage,
         detail: `${evidence.reason}; ${evidence.missedProbes}/${evidence.missedProbeLimit} probes missed; last authenticated activity ${evidence.lastInboundAgeMs}ms ago`
-      }),
+      })
+    },
     terminate: args.onTerminate
   })
 }
@@ -47,11 +53,23 @@ export function createMobileRelayLivenessWatchdog(args: {
 // does): one late reply on a slow or tethered cellular path would only tear down and redial Relay.
 export const RELAY_NETWORK_CHANGE_PROBE_LIMIT = 2
 
+/** Fork: a liveness probe reply on the session in use, for the connect trace; other replies are not probes. */
+export function noteRelayProbeReply(hostId: string | undefined, responseId: string): void {
+  if (responseId.startsWith(LIVENESS_REQUEST_ID_PREFIX)) {
+    noteConnectProbe(hostId, 'reply')
+  }
+}
+
 export function probeRelayOnForeground(
   watchdog: RpcSessionLivenessWatchdog,
   identity: RpcSessionIdentity,
-  reason: ForegroundNudgeReason
+  reason: ForegroundNudgeReason,
+  hostId?: string
 ): void {
+  // Fork: the connect trace times the foreground or network probe of the session in use.
+  if (reason !== 'focus') {
+    noteConnectProbe(hostId, 'start')
+  }
   if (reason === 'app-resume') {
     watchdog.probeAfterBackground(identity)
   } else if (reason === 'network-change') {
