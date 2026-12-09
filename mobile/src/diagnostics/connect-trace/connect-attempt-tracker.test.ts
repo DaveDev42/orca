@@ -184,6 +184,146 @@ describe('connect attempt tracker', () => {
   })
 })
 
+describe('connect attempt tracker: probe and fresh dial race', () => {
+  function connectedHarness(background = false) {
+    let now = 0
+    const records: ConnectTraceRecord[] = []
+    let timer: { run: () => void; at: number } | null = null
+    const tracker = new ConnectAttemptTracker({
+      now: () => now,
+      emit: (record) => records.push(record),
+      schedule: (run, ms) => {
+        timer = run ? { run, at: now + ms } : null
+      },
+      isBackground: () => background
+    })
+    tracker.state('connected', 'tailscale')
+    tracker.close()
+    tracker.state('connected', 'tailscale')
+    return {
+      tracker,
+      records,
+      at(ms: number) {
+        now = ms
+        const due = timer
+        if (due && due.at <= now) {
+          timer = null
+          due.run()
+        }
+      }
+    }
+  }
+
+  it('stamps when the old socket probe started and ended, and that it answered', () => {
+    const h = connectedHarness()
+    h.at(1_000)
+    h.tracker.trigger('network-change', 'tailscale')
+    h.at(1_010)
+    h.tracker.probe('start')
+    h.at(1_300)
+    h.tracker.probe('reply')
+    h.tracker.probe('dead')
+    h.at(1_400)
+    h.tracker.phase('rpc')
+    h.at(1_400 + CONNECT_ATTEMPT_SETTLE_MS)
+    const record = h.records.at(-1)
+    expect(record).toEqual({
+      e: 'connect',
+      trig: 'network-change',
+      path: 'tailscale',
+      relay: 'none',
+      reused: 1,
+      last: 'rpc',
+      rpc: 400,
+      probe: 10,
+      probeEnd: 300,
+      probeOut: 'reply'
+    })
+    expect(JSON.parse(connectTraceLine(record) ?? 'null')).toEqual(record)
+  })
+
+  it('a fresh dial that wins counts as a replaced socket that came up, and cuts the old probe', () => {
+    const h = connectedHarness()
+    h.at(1_000)
+    h.tracker.trigger('foreground', 'tailscale')
+    h.tracker.race('start', 'tailscale')
+    h.at(1_005)
+    h.tracker.probe('start')
+    h.at(2_200)
+    h.tracker.race('fresh', 'tailscale')
+    // A later probe on the new socket does not end the old one's.
+    h.tracker.probe('reply')
+    h.at(2_300)
+    h.tracker.phase('rpc')
+    h.at(2_300 + CONNECT_ATTEMPT_SETTLE_MS)
+    expect(h.records.at(-1)).toEqual({
+      e: 'connect',
+      trig: 'foreground',
+      path: 'tailscale',
+      relay: 'none',
+      reused: 0,
+      last: 'rpc',
+      e2ee: 1_200,
+      rpc: 1_300,
+      probe: 5,
+      probeEnd: 1_200,
+      probeOut: 'cut',
+      race: 0,
+      raceOut: 'fresh'
+    })
+  })
+
+  it('keeps the old socket as served when it answered before the fresh dial', () => {
+    const h = connectedHarness()
+    h.at(1_000)
+    h.tracker.trigger('network-change', 'lan')
+    h.tracker.race('start', 'lan')
+    h.tracker.probe('start')
+    h.at(1_050)
+    h.tracker.probe('reply')
+    h.tracker.race('old', 'lan')
+    h.tracker.phase('rpc')
+    h.at(1_050 + CONNECT_ATTEMPT_SETTLE_MS)
+    expect(h.records.at(-1)).toMatchObject({
+      reused: 1,
+      probeOut: 'reply',
+      race: 0,
+      raceOut: 'old'
+    })
+  })
+
+  it('writes an unfinished probe and race as cut, and flags an attempt begun in the background', () => {
+    const h = connectedHarness(true)
+    h.at(1_000)
+    h.tracker.trigger('network-change', 'lan')
+    h.tracker.race('start', 'lan')
+    h.tracker.probe('start')
+    h.tracker.close()
+    expect(h.records.at(-1)).toMatchObject({
+      bg: 1,
+      probe: 0,
+      probeOut: 'cut',
+      race: 0,
+      raceOut: 'cut'
+    })
+    expect(h.records.at(-1)).not.toHaveProperty('probeEnd')
+  })
+
+  it('ignores probe and race notes with no attempt underway', () => {
+    const h = connectedHarness()
+    // The connect in the harness settles; nothing is underway afterwards.
+    h.at(CONNECT_ATTEMPT_SETTLE_MS)
+    const settled = h.records.length
+    h.tracker.probe('start')
+    h.tracker.race('start', 'lan')
+    h.tracker.race('fresh', 'lan')
+    h.at(CONNECT_ATTEMPT_MAX_MS * 2)
+    expect(h.records).toHaveLength(settled)
+    expect(h.records.at(-1)).not.toHaveProperty('probe')
+    expect(h.records.at(-1)).not.toHaveProperty('race')
+  })
+})
+
 describe('connect log follower', () => {
   it('reads resumes, failures and the first paint from new log lines only', () => {
     const entries: ConnectionLogEntry[] = [

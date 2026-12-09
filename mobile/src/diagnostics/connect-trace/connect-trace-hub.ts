@@ -18,6 +18,7 @@ import { ConnectAttemptTracker } from './connect-attempt-tracker'
 import { createConnectLogFollower } from './connect-log-follower'
 import { sendConnectTraceBatch } from './connect-trace-rpc'
 import { registerConnectTraceHost } from './connect-trace-notes'
+import { isAppInBackground } from '../../transport/connection/socket-deadline-clock'
 
 // Fork: one record per connection attempt, kept per host in memory and shipped to that host (the one the
 // attempt was about) into <userData>/mobile-connect-trace.ndjson, the way the audio trace goes. Always on,
@@ -86,6 +87,7 @@ function hostTrace(hostId: string): HostTrace {
     tracker: new ConnectAttemptTracker({
       now: monotonicNow,
       emit: (record) => recordAttempt(trace, record),
+      isBackground: isAppInBackground,
       schedule: (run, ms) => {
         if (trace.timer !== null) {
           clearTimeout(trace.timer)
@@ -101,6 +103,8 @@ function hostTrace(hostId: string): HostTrace {
   registerConnectTraceHost(hostId, {
     trigger: (trigger, path) => trace.tracker.trigger(trigger, path),
     relayDialed: (by) => trace.tracker.relayDialed(by),
+    probe: (note) => trace.tracker.probe(note),
+    race: (note, path) => trace.tracker.race(note, path),
     path: () => pathOf(trace.client)
   })
   return trace
