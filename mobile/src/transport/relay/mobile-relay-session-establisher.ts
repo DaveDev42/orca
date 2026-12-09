@@ -65,10 +65,17 @@ export class MobileRelaySessionEstablisher {
       onBookkeepingError: (error: Error) => void
       onDialFailure: (error: Error) => void
       subscribeAbort?: (check: () => void) => () => void
+      // Fork: a direct session that still reports connected but is being raced as probably dead does not
+      // count as a direct win, so a Relay leg of that race can dial.
+      directSuspect?: () => boolean
     }
   ) {
     this.relay = args.relay
     this.hostOfflineStreak = new RelayHostOfflineStreak(() => args.logical.getLastConnectedAt())
+  }
+
+  private directHolds(): boolean {
+    return directWon(this.args.logical) && !this.args.directSuspect?.()
   }
 
   async adoptRelay(relay: MobileRelayEndpoint): Promise<void> {
@@ -166,7 +173,7 @@ export class MobileRelaySessionEstablisher {
       resolveRelay: (input) => this.resolveRelay(input),
       // A director answer landing after a direct win is stale; direct rotation's route still goes through adoptRelay.
       persistResolvedRelay: (resolved) =>
-        directWon(this.args.logical) ? Promise.resolve() : this.adoptRelay(resolved),
+        this.directHolds() ? Promise.resolve() : this.adoptRelay(resolved),
       isResolutionFailure: isPhoneDirectorResolutionFailure
     })
   }
@@ -199,7 +206,7 @@ export class MobileRelaySessionEstablisher {
     const { args } = this
     const bundle = args.bundle()
     const aborted = (): boolean =>
-      !args.isActive() || !args.bundle() || directWon(args.logical) || Boolean(extraAbort?.())
+      !args.isActive() || !args.bundle() || this.directHolds() || Boolean(extraAbort?.())
     // Why: director resolution and grace fallback can finish after background/stop, direct win, or live retained socket proof.
     if (!bundle || aborted()) {
       return { ok: false, error: new RelayDialAbortedError() }
