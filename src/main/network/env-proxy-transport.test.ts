@@ -31,6 +31,9 @@ describe('envProxyWsAgent', () => {
   it('leaves http and https proxies to the CONNECT agent of createEnvProxiedWebSocket', () => {
     for (const proxy of ['http://proxy.corp:8080', 'https://proxy.corp:8443']) {
       expect(envProxyWsAgent('wss://relay.onorca.dev/x', { HTTPS_PROXY: proxy })).toBeUndefined()
+      expect(
+        envProxyWsAgent('wss://relay.onorca.dev/x', { ORCA_RELAY_PROXY: proxy })
+      ).toBeUndefined()
     }
   })
 
@@ -81,11 +84,16 @@ describe('createEnvProxyFetch', () => {
 
   it('skips an empty lowercase variable and uses the uppercase one', () => {
     expect(
-      createEnvProxyFetch({ https_proxy: '', HTTPS_PROXY: 'http://proxy.corp:8080' })
+      createEnvProxyFetch({ all_proxy: '', ALL_PROXY: 'socks5://127.0.0.1:1080' })
     ).not.toBeNull()
   })
 
-  it('sends a plain-http request through the configured HTTP proxy', async () => {
+  it('leaves an HTTP(S) proxy from the environment to upstream', () => {
+    expect(createEnvProxyFetch({ HTTPS_PROXY: 'http://proxy.corp:8080' })).toBeNull()
+    expect(createEnvProxyFetch({ HTTP_PROXY: 'http://proxy.corp:8080' })).toBeNull()
+  })
+
+  it('sends a plain-http request through an HTTP ORCA_RELAY_PROXY', async () => {
     const seen: string[] = []
     server = createServer((req, res) => {
       seen.push(`${req.method} ${req.url} ${req.headers.host}`)
@@ -93,7 +101,7 @@ describe('createEnvProxyFetch', () => {
     })
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     const port = portOf(server)
-    const proxied = createEnvProxyFetch({ HTTP_PROXY: `http://127.0.0.1:${port}` })!
+    const proxied = createEnvProxyFetch({ ORCA_RELAY_PROXY: `http://127.0.0.1:${port}` })!
 
     const response = await proxied('http://upstream.invalid/path')
 
@@ -101,16 +109,16 @@ describe('createEnvProxyFetch', () => {
     expect(seen).toEqual(['GET http://upstream.invalid/path upstream.invalid'])
   })
 
-  it('goes direct for NO_PROXY hosts', async () => {
-    const globalFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('direct'))
-    const proxied = createEnvProxyFetch({
-      HTTPS_PROXY: 'http://127.0.0.1:1',
-      NO_PROXY: 'login.onorca.dev'
-    })!
+  it('goes to the fallback fetch for NO_PROXY hosts', async () => {
+    const fallback = vi.fn<typeof fetch>().mockResolvedValue(new Response('direct'))
+    const proxied = createEnvProxyFetch(
+      { ORCA_RELAY_PROXY: 'socks5h://127.0.0.1:1', NO_PROXY: 'login.onorca.dev' },
+      fallback
+    )!
 
     await proxied('https://login.onorca.dev/v1')
 
-    expect(globalFetch).toHaveBeenCalledTimes(1)
+    expect(fallback).toHaveBeenCalledTimes(1)
   })
 
   it('tunnels through a SOCKS5 proxy and sends the hostname to it unresolved', async () => {

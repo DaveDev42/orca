@@ -5,11 +5,12 @@ import { SocksClient, type SocksProxy } from 'socks'
 import { SocksProxyAgent } from 'socks-proxy-agent'
 import { resolveEnvProxy, type EnvProxy } from './env-proxy'
 import { mainSessionFetch } from './main-session-fetch'
-import { relayProxyEnv } from './relay-proxy-config'
+import { relayProxyUrl } from './relay-proxy-config'
 
-// Why: Electron's main process ignores proxy env vars for fetch (and `ws` always does).
-// Only the Orca account/relay calls opt in here. The embedded browser (Chromium session)
-// and local sockets never go through this module.
+// Why: upstream (#53340, #58264) routes Orca Cloud and Relay calls through HTTP(S) proxies from the
+// environment and the app's proxy setting. The fork keeps only what upstream cannot speak: a SOCKS
+// proxy from the environment, and ORCA_RELAY_PROXY (any scheme), which only these calls read. The
+// embedded browser (Chromium session) and local sockets never go through this module.
 
 const dispatchers = new Map<string, Dispatcher>()
 
@@ -66,59 +67,93 @@ function dispatcherFor(proxy: EnvProxy): Dispatcher {
   return dispatcher
 }
 
+function isSocks(proxy: EnvProxy): boolean {
+  return proxy.scheme !== 'http' && proxy.scheme !== 'https'
+}
+
+function noProxyOf(env: NodeJS.ProcessEnv): Record<string, string> {
+  const list = env.no_proxy?.trim() || env.NO_PROXY?.trim()
+  return list ? { NO_PROXY: list } : {}
+}
+
 /**
- * A fetch that tunnels through the env-configured proxy for each URL, or null when the
- * environment names no proxy at all (callers then keep using the global fetch unchanged).
+ * The proxy the fork route uses for `url`, or null when upstream's route applies. An inherited
+ * proxy variable wins as before, but only a SOCKS one stays with the fork; without one,
+ * ORCA_RELAY_PROXY applies to these calls only (child processes never see it).
  */
-export function createEnvProxyFetch(env: NodeJS.ProcessEnv = relayProxyEnv()): typeof fetch | null {
+export function resolveForkRelayProxy(
+  url: string | URL,
+  env: NodeJS.ProcessEnv = process.env
+): EnvProxy | null {
+  if (hasProxyEnv(env)) {
+    const inherited = resolveEnvProxy(url, env)
+    return inherited && isSocks(inherited) ? inherited : null
+  }
+  const relay = relayProxyUrl(env)
+  return relay ? resolveEnvProxy(url, { ALL_PROXY: relay, ...noProxyOf(env) }) : null
+}
+
+function hasForkRelayProxy(env: NodeJS.ProcessEnv): boolean {
   if (!hasProxyEnv(env)) {
+    return relayProxyUrl(env) !== undefined
+  }
+  return ['http_proxy', 'https_proxy', 'all_proxy'].some((name) =>
+    /^socks/i.test(env[name]?.trim() || env[name.toUpperCase()]?.trim() || '')
+  )
+}
+
+/**
+ * A fetch that tunnels through the fork's proxy for each URL (falling back to `fallback` for URLs
+ * it does not cover), or null when no fork proxy is configured, so callers keep upstream's fetch.
+ */
+export function createEnvProxyFetch(
+  env: NodeJS.ProcessEnv = process.env,
+  fallback: typeof fetch = globalThis.fetch
+): typeof fetch | null {
+  if (!hasForkRelayProxy(env)) {
     return null
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: undici's fetch takes the same request shapes as the global fetch; only the nominal types differ.
   return ((input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input : input.url
-    const proxy = resolveEnvProxy(url, env)
+    const proxy = resolveForkRelayProxy(url, env)
     if (!proxy) {
-      return globalThis.fetch(input, init)
+      return fallback(input, init)
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: undici's fetch takes the same request shapes as the global fetch; only the nominal types differ.
     return undiciFetch(input as never, { ...(init as object), dispatcher: dispatcherFor(proxy) })
   }) as typeof fetch
 }
 
-/** fetch for account and relay HTTP calls: env-proxy aware when the env names a proxy. */
+/** fetch for account and relay HTTP calls: the fork's proxy when one is configured. */
 export function accountRelayFetch(): typeof fetch {
   return createEnvProxyFetch() ?? globalThis.fetch
 }
 
 /**
  * fetch for the account and relay calls upstream sends through the Chromium session (Orca's proxy
- * setting, then the OS proxy): an env or ORCA_RELAY_PROXY proxy still wins, since the session does
- * not read the environment and cannot be handed a proxy only these calls use.
+ * setting, then the OS proxy): a fork proxy (SOCKS or ORCA_RELAY_PROXY) still wins, since the
+ * session cannot be handed a proxy only these calls use.
  */
 export function sessionRelayFetch(): typeof fetch {
-  return createEnvProxyFetch() ?? mainSessionFetch
+  return createEnvProxyFetch(process.env, mainSessionFetch) ?? mainSessionFetch
 }
 
-/** True when the env or ORCA_RELAY_PROXY names a proxy for this URL (fork route wins). */
-export function relayEnvProxyApplies(
-  url: string,
-  env: NodeJS.ProcessEnv = relayProxyEnv()
-): boolean {
-  return resolveEnvProxy(url, env) !== null
+/** True when the fork's proxy covers this URL (fork route wins over upstream's routed agent). */
+export function relayEnvProxyApplies(url: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return resolveForkRelayProxy(url, env) !== null
 }
 
 /**
- * SOCKS `ws` agent for one relay socket URL, or undefined. HTTP and HTTPS proxies are left to
- * createEnvProxiedWebSocket (env-proxy-websocket.ts), which tunnels them with HTTP CONNECT; it does
- * not speak SOCKS.
+ * SOCKS `ws` agent for one relay socket URL, or undefined. An HTTP(S) ORCA_RELAY_PROXY is left to
+ * createEnvProxiedWebSocket (env-proxy-websocket.ts), which tunnels it with HTTP CONNECT.
  */
 export function envProxyWsAgent(
   url: string,
-  env: NodeJS.ProcessEnv = relayProxyEnv()
+  env: NodeJS.ProcessEnv = process.env
 ): HttpAgent | undefined {
-  const proxy = resolveEnvProxy(url, env)
-  if (!proxy || proxy.scheme === 'http' || proxy.scheme === 'https') {
+  const proxy = resolveForkRelayProxy(url, env)
+  if (!proxy || !isSocks(proxy)) {
     return undefined
   }
   // Names go to the proxy to resolve, same as the fetch path above.
@@ -135,7 +170,7 @@ export function envProxyWsAgent(
 /** Spread into ws options: adds a SOCKS agent when one applies, nothing otherwise. */
 export function envProxyWsOptions(
   url: string,
-  env: NodeJS.ProcessEnv = relayProxyEnv()
+  env: NodeJS.ProcessEnv = process.env
 ): { agent?: HttpAgent } {
   const agent = envProxyWsAgent(url, env)
   return agent ? { agent } : {}
