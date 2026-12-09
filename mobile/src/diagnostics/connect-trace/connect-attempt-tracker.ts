@@ -3,11 +3,14 @@ import {
   type ConnectFailure,
   type ConnectPath,
   type ConnectPhase,
+  type ConnectProbeOutcome,
+  type ConnectRaceOutcome,
   type ConnectRelayStart,
   type ConnectTraceRecord,
   type ConnectTrigger
 } from '../../../../src/shared/remote-runtime/diagnostics/mobile-connect-trace-line'
 import type { ConnectionState } from '../../transport/connection/connection-state'
+import type { ConnectProbeNote, ConnectRaceNote } from './connect-trace-notes'
 
 // Fork: follows one host's connection attempts and writes one record per attempt (see
 // mobile-connect-trace-line.ts). An attempt starts at a dial, or at a foreground/network nudge on a socket that
@@ -31,6 +34,9 @@ type Attempt = {
   failure: ConnectFailure | null
   last: ConnectPhase
   at: Partial<Record<Exclude<ConnectPhase, 'start'>, number>>
+  bg: boolean
+  probe: { start: number; end?: number; out?: ConnectProbeOutcome } | null
+  race: { start: number; out?: ConnectRaceOutcome } | null
 }
 
 export type ConnectAttemptTrackerDeps = {
@@ -38,6 +44,8 @@ export type ConnectAttemptTrackerDeps = {
   emit: (record: ConnectTraceRecord) => void
   /** (Re)arms the one timer this tracker keeps; `null` clears it. */
   schedule: (run: (() => void) | null, ms: number) => void
+  /** Whether the app is in the background right now; an attempt begun there is flagged `bg`. */
+  isBackground?: () => boolean
 }
 
 const DIALING = new Set<ConnectionState>(['connecting', 'handshaking', 'reconnecting'])
@@ -112,6 +120,50 @@ export class ConnectAttemptTracker {
     }
   }
 
+  /** The old socket's liveness probe; only the first probe of an attempt is timed. */
+  probe(note: ConnectProbeNote): void {
+    const attempt = this.attempt
+    if (!attempt) {
+      return
+    }
+    if (note === 'start') {
+      attempt.probe ??= { start: this.offset(attempt) }
+      return
+    }
+    if (attempt.probe && attempt.probe.out === undefined) {
+      attempt.probe.end = this.offset(attempt)
+      attempt.probe.out = note
+    }
+  }
+
+  /** A fresh dial raced against the old socket. A fresh win means the old socket did not serve. */
+  race(note: ConnectRaceNote, path: ConnectPath): void {
+    const attempt = this.attempt
+    if (!attempt) {
+      return
+    }
+    if (note === 'start') {
+      attempt.race ??= { start: this.offset(attempt) }
+      return
+    }
+    if (!attempt.race || attempt.race.out !== undefined) {
+      return
+    }
+    attempt.race.out = note
+    // The old socket closed under its probe; a later probe belongs to the new socket.
+    if (note === 'fresh' && attempt.probe && attempt.probe.out === undefined) {
+      attempt.probe.end = this.offset(attempt)
+      attempt.probe.out = 'cut'
+    }
+    if (note === 'fresh' && !attempt.up) {
+      attempt.replaced = true
+      attempt.up = true
+      attempt.path = path
+      this.stamp('e2ee')
+      this.deps.schedule(() => this.finish(), CONNECT_ATTEMPT_SETTLE_MS)
+    }
+  }
+
   /** A reply, a painted page or a terminal frame; a frame completes an attempt that is up. */
   phase(phase: 'rpc' | 'paint' | 'frame'): void {
     const attempt = this.attempt
@@ -152,7 +204,10 @@ export class ConnectAttemptTracker {
       path: 'none',
       failure: null,
       last: 'start',
-      at: {}
+      at: {},
+      bg: this.deps.isBackground?.() ?? false,
+      probe: null,
+      race: null
     }
     this.deps.schedule(() => this.giveUp(), CONNECT_ATTEMPT_MAX_MS)
   }
@@ -174,12 +229,16 @@ export class ConnectAttemptTracker {
     this.deps.schedule(() => this.finish(), CONNECT_ATTEMPT_SETTLE_MS)
   }
 
+  private offset(attempt: Attempt): number {
+    return Math.max(0, this.deps.now() - attempt.start)
+  }
+
   private stamp(phase: Exclude<ConnectPhase, 'start'>): void {
     const attempt = this.attempt
     if (!attempt) {
       return
     }
-    attempt.at[phase] = Math.max(0, this.deps.now() - attempt.start)
+    attempt.at[phase] = this.offset(attempt)
     if (CONNECT_PHASES.indexOf(phase) > CONNECT_PHASES.indexOf(attempt.last)) {
       attempt.last = phase
     }
@@ -214,7 +273,16 @@ export class ConnectAttemptTracker {
       reused: served ? 1 : 0,
       last: attempt.last,
       ...(attempt.up ? {} : { fail: attempt.failure ?? 'unknown' }),
-      ...attempt.at
+      ...attempt.at,
+      ...(attempt.bg ? { bg: 1 as const } : {}),
+      ...(attempt.probe
+        ? {
+            probe: attempt.probe.start,
+            ...(attempt.probe.end === undefined ? {} : { probeEnd: attempt.probe.end }),
+            probeOut: attempt.probe.out ?? 'cut'
+          }
+        : {}),
+      ...(attempt.race ? { race: attempt.race.start, raceOut: attempt.race.out ?? 'cut' } : {})
     })
   }
 }

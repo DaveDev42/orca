@@ -31,11 +31,19 @@ export const CONNECT_FAILURES = [
   'unknown'
 ] as const
 
+/** How the old socket's liveness probe ended: it answered, it was declared dead, or the attempt ended first. */
+export const CONNECT_PROBE_OUTCOMES = ['reply', 'dead', 'cut'] as const
+/** How a fresh dial raced against the old socket ended: the fresh one took over, the old one answered first,
+ * every fresh leg failed, or the attempt ended first. */
+export const CONNECT_RACE_OUTCOMES = ['fresh', 'old', 'failed', 'cut'] as const
+
 export type ConnectTrigger = (typeof CONNECT_TRIGGERS)[number]
 export type ConnectPhase = (typeof CONNECT_PHASES)[number]
 export type ConnectPath = (typeof CONNECT_PATHS)[number]
 export type ConnectRelayStart = (typeof CONNECT_RELAY_STARTS)[number]
 export type ConnectFailure = (typeof CONNECT_FAILURES)[number]
+export type ConnectProbeOutcome = (typeof CONNECT_PROBE_OUTCOMES)[number]
+export type ConnectRaceOutcome = (typeof CONNECT_RACE_OUTCOMES)[number]
 
 export type ConnectTraceRecord = {
   e: 'connect'
@@ -53,9 +61,28 @@ export type ConnectTraceRecord = {
   rpc?: number
   paint?: number
   frame?: number
+  /** 1 when the attempt began while the app was in the background (a network move the OS reported there). */
+  bg?: 0 | 1
+  /** When the old socket's liveness probe started and ended, and how it ended. */
+  probe?: number
+  probeEnd?: number
+  probeOut?: ConnectProbeOutcome
+  /** When a fresh dial started racing the old socket, and how that race ended. */
+  race?: number
+  raceOut?: ConnectRaceOutcome
 }
 
-const OFFSET_PHASES = ['open', 'e2ee', 'rpc', 'paint', 'frame'] as const
+// Phase offsets plus the probe and race stamps; all are milliseconds from the attempt's start.
+const OFFSET_PHASES = [
+  'open',
+  'e2ee',
+  'rpc',
+  'paint',
+  'frame',
+  'probe',
+  'probeEnd',
+  'race'
+] as const
 // Ten minutes: anything longer is not one attempt.
 const MAX_OFFSET_MS = 600_000
 
@@ -92,6 +119,15 @@ export function connectTraceLine(value: unknown): string | null {
   }
   if (oneOf(CONNECT_FAILURES, v.fail)) {
     line.fail = v.fail
+  }
+  if (v.bg === 0 || v.bg === 1) {
+    line.bg = v.bg
+  }
+  if (oneOf(CONNECT_PROBE_OUTCOMES, v.probeOut)) {
+    line.probeOut = v.probeOut
+  }
+  if (oneOf(CONNECT_RACE_OUTCOMES, v.raceOut)) {
+    line.raceOut = v.raceOut
   }
   for (const phase of OFFSET_PHASES) {
     const ms = v[phase]
