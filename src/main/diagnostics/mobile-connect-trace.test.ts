@@ -67,6 +67,30 @@ describe('mobile connect trace line', () => {
     expect(connectTraceLine('connect')).toBeNull()
   })
 
+  it('keeps the probe, race and background stamps, and drops unknown outcomes', () => {
+    const raced = {
+      ...attempt,
+      bg: 1,
+      probe: 12.6,
+      probeEnd: 4012,
+      probeOut: 'dead',
+      race: 0,
+      raceOut: 'fresh'
+    }
+    expect(JSON.parse(connectTraceLine(raced) ?? 'null')).toEqual({
+      ...raced,
+      open: 2612,
+      probe: 13
+    })
+    const odd = JSON.parse(
+      connectTraceLine({ ...attempt, bg: 2, probeOut: 'maybe', raceOut: 'tie', race: -5 }) ?? 'null'
+    ) as Record<string, unknown>
+    expect(odd).not.toHaveProperty('bg')
+    expect(odd).not.toHaveProperty('probeOut')
+    expect(odd).not.toHaveProperty('raceOut')
+    expect(odd).not.toHaveProperty('race')
+  })
+
   it('keeps a failure reason for an attempt that never connected', () => {
     const failed = { ...attempt, path: 'none', last: 'open', fail: 'handshake-timeout' }
     expect(JSON.parse(connectTraceLine(failed) ?? 'null')).toMatchObject({
