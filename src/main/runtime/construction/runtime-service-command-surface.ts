@@ -88,6 +88,8 @@ export type RuntimeServiceCommandSurface = {
   downloadMobileSpeechModel: RuntimeMobileSpeechCatalog['download']
   deleteMobileSpeechModel: RuntimeMobileSpeechCatalog['delete']
   configureMobileDictation: RuntimeMobileSpeechCatalog['configure']
+  getSpeechVoiceSettings: RuntimeMobileSpeechCatalog['voiceSettings']
+  updateSpeechVoiceSettings: RuntimeMobileSpeechCatalog['updateVoiceSettings']
   getOpenAiSpeechKeyStatus: RuntimeMobileSpeechCatalog['openAiKeyStatus']
   setOpenAiSpeechKey: RuntimeMobileSpeechCatalog['setOpenAiKey']
   clearOpenAiSpeechKey: RuntimeMobileSpeechCatalog['clearOpenAiKey']
@@ -217,6 +219,10 @@ export function installRuntimeServiceCommandSurface(
       speechOwners.loadMobileSpeech().then((speech) => speech.delete(modelId, locale)),
     configureMobileDictation: (params) =>
       speechOwners.loadMobileSpeech().then((speech) => speech.configure(params)),
+    getSpeechVoiceSettings: () =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.voiceSettings()),
+    updateSpeechVoiceSettings: (params) =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.updateVoiceSettings(params)),
     getOpenAiSpeechKeyStatus: () =>
       speechOwners.loadMobileSpeech().then((speech) => speech.openAiKeyStatus()),
     setOpenAiSpeechKey: (apiKey) =>
