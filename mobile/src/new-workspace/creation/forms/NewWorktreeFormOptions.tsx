@@ -63,6 +63,7 @@ export function NewWorktreeFormOptions(props: {
               {t('components.newWorktreeFormSheet.note', 'Note')}
             </Text>
             <TextField
+              dictation
               value={props.note}
               onChangeText={props.onNoteChange}
               placeholder={t('components.newWorktreeFormSheet.notePlaceholder', 'Write a note')}
