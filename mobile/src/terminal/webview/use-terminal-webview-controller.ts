@@ -276,18 +276,15 @@ export function useTerminalWebViewController(
         writeCoalescer.flushNow()
         postMessage({ type: 'scroll-to-bottom' })
       },
-      stopScroll() {
-        postMessage({ type: 'stop-scroll' })
+      stopScroll: () => postMessage({ type: 'stop-scroll' }),
+      scrollToTop() {
+        writeCoalescer.flushNow()
+        postMessage({ type: 'scroll-to-top' })
       },
-      resetZoom() {
-        postMessage({ type: 'reset-zoom' })
-      },
-      cancelSelect() {
-        postMessage({ type: 'cancel-select' })
-      },
-      doSelectAll() {
-        postMessage({ type: 'do-select-all' })
-      },
+      copySelection: () => postMessage({ type: 'copy-selection' }),
+      resetZoom: () => postMessage({ type: 'reset-zoom' }),
+      cancelSelect: () => postMessage({ type: 'cancel-select' }),
+      doSelectAll: () => postMessage({ type: 'do-select-all' }),
       ...predictiveEchoMethods,
       awaitReady: promises.awaitReady
     }),
