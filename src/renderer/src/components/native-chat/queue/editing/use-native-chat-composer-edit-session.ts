@@ -16,6 +16,7 @@ import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/
 import { prepareQueuedMessageEditText } from '../../../../../../shared/native-chat/input/queued-messages/queued-message-edit-command'
 import { translate } from '@/i18n/i18n'
 import { registerDictationComposerTarget } from '../../../dictation/dictation-insertion-target'
+import { prewarmDictationOnFocus } from '../../../dictation/dictation-speech-prewarm'
 import { useSendAfterDictation } from '../../../dictation/use-dictation-queued-send'
 import { insertNativeChatComposerDraftText } from '@/store/native-chat/drafts/native-chat-composer-draft-insertion'
 import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
@@ -29,6 +30,10 @@ import type { NativeChatComposerSendIntent } from '../../composer/submit/native-
 import type { NativeChatComposerProps } from '../../composer/native-chat-composer-types'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
+
+const onComposerFocus = (): void => {
+  prewarmDictationOnFocus()
+}
 
 export function useNativeChatComposerEditSession({
   editSession,
@@ -102,7 +107,9 @@ export function useNativeChatComposerEditSession({
       return
     }
     const destination = captureNativeChatEditDraftDestination(draftScopeKey)
-    return registerDictationComposerTarget(
+    // Focus suggests a dictation may follow: have the speech model loaded by then.
+    element.addEventListener('focusin', onComposerFocus)
+    const unregister = registerDictationComposerTarget(
       element,
       (text, movedScopeKey) => {
         if (destination?.active === false) {
@@ -120,6 +127,10 @@ export function useNativeChatComposerEditSession({
       },
       draftScopeKey
     )
+    return () => {
+      element.removeEventListener('focusin', onComposerFocus)
+      unregister()
+    }
   }, [draftScopeKey, root])
 
   const refuseEditCommand = useCallback(

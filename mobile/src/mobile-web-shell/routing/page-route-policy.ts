@@ -4,6 +4,7 @@ import {
   BRIDGE_KEY_COMMANDS_GRANT,
   BRIDGE_KEY_COMMANDS_PLAIN_TAB_GRANT
 } from '../bridge/native-capabilities/bridge-key-commands'
+import { BRIDGE_SPEECH_SESSION_GRANT } from '../bridge/native-capabilities/bridge-speech-verbs'
 import { BRIDGE_EXTERNAL_NAVIGATION_GRANT } from './cancelled-navigation-target'
 import { BRIDGE_HAPTICS_GRANT } from '../bridge/native-capabilities/bridge-haptics-notify'
 import { BRIDGE_NATIVE_VERB_NAMES } from '../bridge/native-capabilities/bridge-native-verbs'
@@ -28,6 +29,8 @@ export const MOBILE_WEB_SHELL_GRANTS = [
   BRIDGE_KEY_COMMANDS_GRANT,
   // Fork (hardware-keyboard): this shell also takes plain Tab as a claimed chord.
   BRIDGE_KEY_COMMANDS_PLAIN_TAB_GRANT,
+  // On-device dictation extensions: a page-driven prewarm, vocabulary hints and pushed recognizer text.
+  BRIDGE_SPEECH_SESSION_GRANT,
   // Spread rather than restated: the verb table is keyed on this same tuple, so a verb cannot be
   // advertised without a row and a row cannot exist without being advertised.
   ...BRIDGE_NATIVE_VERB_NAMES
