@@ -1,14 +1,11 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { insertDictationText } from '../../../../dictation/mobile-dictation-text-insertion'
+import { useMobileFieldMic } from '../../../../dictation/field/use-mobile-field-mic'
 import { MobileNativeChatComposerMic } from '../../composer/dictation/MobileNativeChatComposerMic'
-import {
-  blurMobileNativeChatTextDestination,
-  MOBILE_NATIVE_CHAT_ASK_SCOPE_PREFIX,
-  registerMobileNativeChatTextDestination
-} from '../../composer/drafts/mobile-native-chat-text-destinations'
-import { MobileQueuedMessageComposerContext } from '../queued-messages/mobile-queued-message-composer-context'
+import { MOBILE_NATIVE_CHAT_ASK_SCOPE_PREFIX } from '../../composer/drafts/mobile-native-chat-text-destinations'
 
-// The session's dictation, as the composer's: it lands in the typed answer of the step shown when it started.
+// The screen's dictation, as any field's (a chat's, a bot item page's, any other page's): it lands
+// in the typed answer of the step shown when it started.
 export function useMobileNativeChatAskMic(answer: {
   index: number
   /** Each question's identity, so a transcript follows its question when the list changes. */
@@ -17,48 +14,33 @@ export function useMobileNativeChatAskMic(answer: {
   setOther: (qi: number, value: string) => void
   submitting: boolean
 }): { trailing: React.JSX.Element | undefined } {
-  const mic = useContext(MobileQueuedMessageComposerContext)
-  const scope = `${MOBILE_NATIVE_CHAT_ASK_SCOPE_PREFIX}${useId()}`
   const answerRef = useRef(answer)
   useLayoutEffect(() => {
     answerRef.current = answer
   })
-  useEffect(() => {
-    const unregister = registerMobileNativeChatTextDestination(scope, () => {
-      const started = answerRef.current
-      const key = started.questionKeys?.[started.index]
-      return {
-        scope,
-        anchor: null,
-        insert: (text) => {
-          const { questionKeys, otherText, setOther } = answerRef.current
-          const qi = key === undefined ? started.index : (questionKeys?.indexOf(key) ?? -1)
-          // Its question was answered elsewhere and left the card.
-          if (qi === -1) {
-            return false
-          }
-          setOther(qi, insertDictationText(otherText[qi] ?? '', text, null).text)
-        }
+  // The step shown when the dictation started aimed here.
+  const startedRef = useRef<{ index: number; key: string | undefined } | null>(null)
+  const { mic } = useMobileFieldMic({
+    scopePrefix: MOBILE_NATIVE_CHAT_ASK_SCOPE_PREFIX,
+    control: MobileNativeChatComposerMic,
+    disabled: answer.submitting,
+    insert: (text) => {
+      const { questionKeys, otherText, setOther, index } = answerRef.current
+      const started = startedRef.current ?? { index, key: questionKeys?.[index] }
+      startedRef.current = null
+      const qi =
+        started.key === undefined ? started.index : (questionKeys?.indexOf(started.key) ?? -1)
+      // Its question was answered elsewhere and left the card.
+      if (qi === -1) {
+        return false
       }
-    })
-    return () => {
-      unregister()
-      blurMobileNativeChatTextDestination(scope)
+      setOther(qi, insertDictationText(otherText[qi] ?? '', text, null).text)
+      return true
+    },
+    onCapture: () => {
+      const { questionKeys, index } = answerRef.current
+      startedRef.current = { index, key: questionKeys?.[index] }
     }
-  }, [scope])
-  return {
-    trailing: mic?.onMicPress ? (
-      <MobileNativeChatComposerMic
-        onMicPress={mic.onMicPress}
-        micActive={mic.micActive}
-        micStarting={mic.micStarting}
-        micProcessing={mic.micProcessing}
-        dictationMode={mic.dictationMode}
-        onMicPressIn={mic.onMicPressIn}
-        onMicPressOut={mic.onMicPressOut}
-        targetScope={scope}
-        disabled={answer.submitting}
-      />
-    ) : undefined
-  }
+  })
+  return { trailing: mic }
 }
