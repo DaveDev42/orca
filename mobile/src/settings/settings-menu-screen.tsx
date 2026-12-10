@@ -4,6 +4,7 @@ import { DefaultAgentViewCard } from './default-agent-view-card'
 import { MobileSettingsSection } from './mobile-settings-menu'
 import { mobileSettingsMenuGroups } from './mobile-settings-menu-items'
 import { SettingsScreen, SettingsSection } from './settings-screen-frame'
+import { DeviceNameSettingsSection } from './device-name-settings-section'
 import { appearanceOptions } from './appearance-settings-screen'
 import { useMobileAppearancePreference } from '../theme/mobile-appearance'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -43,6 +44,7 @@ export default function SettingsMenuScreen({
         <DefaultAgentViewCard />
       </SettingsSection>
       <MobileSettingsSection items={surfaces} />
+      <DeviceNameSettingsSection />
       {children}
       <MobileSettingsSection items={help} />
     </SettingsScreen>
