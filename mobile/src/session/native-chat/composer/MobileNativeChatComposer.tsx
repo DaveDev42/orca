@@ -6,6 +6,7 @@ import {
   pruneMobileNativeChatDraftSkills,
   useMobileComposerFocus
 } from './drafts/mobile-native-chat-draft-inputs'
+import { withDictationPrewarm } from '../../../dictation/mobile-dictation-prewarm'
 import { useMobileNativeChatComposerAutoSend } from './dictation/use-mobile-native-chat-composer-auto-send'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
 import { useRef } from 'react'
@@ -340,7 +341,8 @@ export function MobileNativeChatComposer({
                     headChord?.run(followUp?.offersChoice === true)
                   }
                 }}
-                {...fieldFocusProps}
+                // A focused composer asks for the recognizer status.
+                {...withDictationPrewarm(fieldFocusProps)}
                 onWebPaste={onWebPaste}
                 // Controlled only transiently right after an autocomplete insert.
                 selection={menu.pendingSelection ?? undefined}
