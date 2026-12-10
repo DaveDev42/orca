@@ -31,6 +31,7 @@ import {
 import { SettingsNote, SettingsScreen, SettingsSection } from './settings-screen-frame'
 import { VoiceComputersUnreachable, VoiceSettingsReadFailure } from './voice-settings-unavailable'
 import { VoiceTranscribeOnSection } from './voice-transcribe-on-section'
+import { VoiceAudioTuningSection } from './voice-audio-tuning-section'
 import { dictationModes, isDictationShortcutMode } from './voice-dictation-modes'
 import { WaitSpinner } from '../components/feedback/WaitSpinner'
 
@@ -410,6 +411,7 @@ export default function VoiceSettingsScreen({
         </>
       )}
       <VoiceTranscribeOnSection />
+      <VoiceAudioTuningSection />
     </SettingsScreen>
   )
 }
