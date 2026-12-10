@@ -1,6 +1,7 @@
 import type { MobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
 import { BRIDGE_TERMINAL_KEY_RAIL_GRANT } from '../bridge/native-capabilities/bridge-terminal-key'
 import { BRIDGE_KEY_COMMANDS_GRANT } from '../bridge/native-capabilities/bridge-key-commands'
+import { BRIDGE_SPEECH_SESSION_GRANT } from '../bridge/native-capabilities/bridge-speech-verbs'
 import { BRIDGE_EXTERNAL_NAVIGATION_GRANT } from './cancelled-navigation-target'
 import { BRIDGE_HAPTICS_GRANT } from '../bridge/native-capabilities/bridge-haptics-notify'
 import { BRIDGE_NATIVE_VERB_NAMES } from '../bridge/native-capabilities/bridge-native-verbs'
@@ -23,6 +24,8 @@ export const MOBILE_WEB_SHELL_GRANTS = [
   // iPad hardware-keyboard chords: the page claims them, the shell registers them as UIKeyCommands
   // and forwards each press as a frame. Android registers nothing, so the claims there are inert.
   BRIDGE_KEY_COMMANDS_GRANT,
+  // On-device dictation extensions: a page-driven prewarm, vocabulary hints and pushed recognizer text.
+  BRIDGE_SPEECH_SESSION_GRANT,
   // Spread rather than restated: the verb table is keyed on this same tuple, so a verb cannot be
   // advertised without a row and a row cannot exist without being advertised.
   ...BRIDGE_NATIVE_VERB_NAMES
