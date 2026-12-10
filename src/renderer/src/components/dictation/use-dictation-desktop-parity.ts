@@ -40,3 +40,6 @@ export function useDictationDesktopParity(
     }
   )
 }
+
+// Fork: DictationController takes the timing trace through this import to stay inside its line budget.
+export { useDictationTimingTrace } from './use-dictation-timing-trace'
