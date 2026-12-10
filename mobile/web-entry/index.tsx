@@ -82,6 +82,7 @@ import { publishHapticsNotifier } from '../src/platform/haptics/haptics.web'
 import { hostOs } from '../src/platform/host-os.web'
 import { startBlurringOnKeyboardClose } from '../src/platform/keyboard/keyboard-close-blur.web'
 import { publishShellKeyboardSource } from '../src/platform/keyboard/keyboard-occlusion.web'
+import { publishNativeHardwareKeyboard } from '../src/platform/keyboard/hardware-keyboard'
 import { startKeepingArrowKeysInTextFields } from '../src/platform/keyboard/text-field-arrow-keys.web'
 import { startOpeningWhatWasPressed } from '../src/platform/pressed-target.web'
 import { startIgnoringRepeatTaps } from '../src/platform/repeat-tap.web'
@@ -319,6 +320,9 @@ bootstrapShellPage({
       move: () => client.getShellSession()?.keyboardMove,
       subscribe: client.onKeyboardInsetUpdate
     })
+    // A shell that sees the keyboard connect says so; an older one leaves the page's keydown reading.
+    publishNativeHardwareKeyboard(session.hardwareKeyboard)
+    client.onHardwareKeyboardUpdate(publishNativeHardwareKeyboard)
     startBlurringOnKeyboardClose()
     startKeepingArrowKeysInTextFields()
     startAnsweringStatusBarTaps()

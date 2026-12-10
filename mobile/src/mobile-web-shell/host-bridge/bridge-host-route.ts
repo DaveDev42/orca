@@ -62,7 +62,9 @@ export type BridgeHostRoute = {
     colorScheme: BridgeColorScheme
     fontScale: number
     uiLocale: BridgeUiLocale | undefined
+    hardwareKeyboard: boolean | null
   }
+  readonly publishHardwareKeyboard: (next: boolean | null, deliverable: boolean) => void
 }
 
 // Parse against the page’s route schema before init; interpolated host ids with query/hash/whitespace/dot segments could otherwise leave a blank page asking forever.
@@ -80,6 +82,7 @@ export function createBridgeHostRoute(args: {
   colorScheme?: BridgeColorScheme
   fontScale?: number
   uiLocale?: BridgeUiLocale
+  hardwareKeyboard?: boolean | null
 }): BridgeHostRoute {
   const parsed = BridgeInitRouteSchema.safeParse(args.opened)
   let route = parsed.success && !args.refused ? parsed.data : null
@@ -93,6 +96,7 @@ export function createBridgeHostRoute(args: {
   let scheme = args.colorScheme ?? 'dark'
   let fontScale = args.fontScale ?? 1
   let uiLocale = args.uiLocale
+  let hardwareKeyboard = args.hardwareKeyboard ?? null
   return {
     current: () => route,
     shown: () => ({
@@ -107,7 +111,8 @@ export function createBridgeHostRoute(args: {
       terminalKeyRail: rail,
       colorScheme: scheme,
       fontScale,
-      uiLocale
+      uiLocale,
+      hardwareKeyboard
     }),
     openIssue: () => (parsed.success ? 'unknown' : (parsed.error.issues[0]?.message ?? 'unknown')),
     publish: (next, deliverable) => {
@@ -199,6 +204,15 @@ export function createBridgeHostRoute(args: {
         return
       }
       uiLocale = next
+      if (deliverable) {
+        args.sendInit()
+      }
+    },
+    publishHardwareKeyboard: (next, deliverable) => {
+      if (hardwareKeyboard === next) {
+        return
+      }
+      hardwareKeyboard = next
       if (deliverable) {
         args.sendInit()
       }

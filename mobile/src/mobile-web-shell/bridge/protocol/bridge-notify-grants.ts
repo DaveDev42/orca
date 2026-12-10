@@ -21,6 +21,10 @@ import {
   BRIDGE_THREAD_PUT_ASIDE_NOTIFY
 } from '../page-lifecycle/bridge-thread-put-aside'
 import { BRIDGE_PAGE_PAINTED } from '../page-lifecycle/bridge-page-painted'
+import {
+  BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY,
+  BRIDGE_KEY_COMMANDS_GRANT
+} from '../native-capabilities/bridge-key-commands'
 import { BRIDGE_ROUTE_PARAM_CLEAR } from '../page-lifecycle/bridge-route-update'
 import {
   BRIDGE_TERMINAL_KEY_RAIL_CLAIM_NOTIFY,
@@ -49,6 +53,7 @@ const BRIDGE_NOTIFY_GRANTS: Readonly<Record<BridgeNotifyName, string | null>> = 
   [BRIDGE_CONNECTOR_RETURN_CLAIM_NOTIFY]: BRIDGE_CONNECTOR_RETURN_GRANT,
   [BRIDGE_CHAT_DISMISS_ZONE_NOTIFY]: BRIDGE_CHAT_DISMISS_ZONE_GRANT,
   [BRIDGE_THREAD_PUT_ASIDE_NOTIFY]: BRIDGE_THREAD_PUT_ASIDE_GRANT,
+  [BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY]: BRIDGE_KEY_COMMANDS_GRANT,
   [BRIDGE_LIVENESS_PROBE_NOTIFY]: null
 }
 

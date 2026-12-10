@@ -43,6 +43,10 @@ import { useSessionPageMotion } from './motion/use-session-page-motion'
 import { SessionThreads, type SessionThreadsController } from './threads/SessionThreads'
 import { SESSION_PANE_INTENT_PARAM } from './session-pane-intent'
 import { useSessionRouteRequest } from './use-session-route-request'
+import {
+  useSessionKeyCommands,
+  type SessionKeyCommandsController
+} from '../hardware-keyboard/use-session-key-commands'
 
 type MobileSessionSurfaceController = Pick<
   MobileSessionGroups,
@@ -57,6 +61,7 @@ type MobileSessionSurfaceController = Pick<
   | 'nativeSessions'
 > &
   SessionThreadsController &
+  SessionKeyCommandsController &
   MobileSessionSidebarController &
   MobileSessionHeaderController &
   MobileWorkerAutoCloseStripController &
@@ -76,6 +81,22 @@ export function MobileSessionSurface({
   const keysInRail = useTerminalRailGround(controller) !== null
   const { itemsOnPhone, openBotPanel, routeBot, openItemNumber } = controller.bot
   const { rememberChat } = controller.fileActions.chatReturn
+  const sheetOpen = Boolean(
+    controller.sheets.headerMoreActionsTarget != null ||
+    controller.sheets.showCreateTabDrawer ||
+    controller.sheets.showTerminalLayout ||
+    (controller.sheets.showQuickCommands &&
+      controller.hostFeatures.quickCommandsSupported === true) ||
+    controller.diffNotes.pendingDiffNotesDelivery != null ||
+    controller.bulkClose.bulkCloseConfirm.visible ||
+    controller.documents.unsavedNotes != null ||
+    controller.documents.discardMarkdownTarget != null ||
+    controller.sheets.renameTarget != null ||
+    controller.keyPreferences.showCustomKeyModal ||
+    controller.dictationSettings.showDictationSetup ||
+    controller.keyPreferences.deleteKeyTarget != null
+  )
+  useSessionKeyCommands(controller, sheetOpen)
   const latestChatTabScope: BotChatTabScope = {
     client: controller.connection.client,
     routeBot,

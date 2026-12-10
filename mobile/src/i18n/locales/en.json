@@ -1403,6 +1403,10 @@
       "keptUnconfirmed": "Couldn't check with Git, so Orca kept the workspace.",
       "keptListed": "Git lists a checkout at this path, so Orca kept the workspace.",
       "archiveScriptChanged": "Archive script didn't run: orca.yaml changed after you approved it. The workspace was kept. Delete it again to review the new script."
+    },
+    "keyCommands": {
+      "openWorkspace": "Workspace {{n}}",
+      "searchWorkspaces": "Search Workspaces"
     }
   },
   "webShell": {
@@ -4185,6 +4189,10 @@
     "terminalInput": {
       "notSentAsking": "Not sent, the agent has a question",
       "notSentReconnecting": "Not sent, reconnecting"
+    },
+    "keyCommands": {
+      "closeTab": "Close Tab",
+      "selectTab": "Tab {{n}}"
     }
   },
   "chat": {

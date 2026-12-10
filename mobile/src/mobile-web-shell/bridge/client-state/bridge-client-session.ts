@@ -42,6 +42,8 @@ export type BridgeShellSession = {
   terminalKeyRail: BridgeTerminalKeyRail
   // Null means an older shell sent no language; the page then follows the WebView's languages.
   uiLocale: BridgeUiLocale | null
+  /** Null for a shell that cannot see the keyboard; the page then reads its own keydowns. */
+  hardwareKeyboard: boolean | null
   /** Null for a shell too old to name it; the page's own `loadHosts()` then answers with nothing. */
   host: BridgeInitHost | null
   /** Null for a page that belongs to one computer. */
@@ -77,6 +79,7 @@ export function readShellSession(
     colorScheme: message.colorScheme ?? 'dark',
     fontScale: message.fontScale ?? 1,
     uiLocale: message.uiLocale ?? null,
+    hardwareKeyboard: message.hardwareKeyboard ?? null,
     host: message.host ?? null,
     app: message.app ?? null,
     storage: message.storage ?? {},

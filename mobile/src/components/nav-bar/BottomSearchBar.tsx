@@ -112,6 +112,8 @@ export type BottomSearchBarProps = {
   prominent?: boolean
   /** The list above is a centred column on a wide screen, which the field keeps to. */
   inColumn?: boolean
+  /** Focuses the field each time this changes from its first value (a hardware-keyboard chord). */
+  focusKey?: number
 }
 
 export type SearchBarProps = BottomSearchBarProps & {
@@ -149,6 +151,7 @@ function SearchBar({
   hidden: hiddenProp = false,
   prominent = false,
   inColumn = false,
+  focusKey,
   autoFocus = false,
   onClosed
 }: SearchBarProps) {
@@ -277,7 +280,6 @@ function SearchBar({
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder}
-            autoFocus={autoFocus}
             onFocus={() => {
               setFocused(true)
               onFocus?.()
@@ -291,6 +293,8 @@ function SearchBar({
             showClear={false}
             editable={editable}
             accessibilityLabel={accessibilityLabel}
+            autoFocus={autoFocus || (focusKey !== undefined && focusKey > 0)}
+            focusKey={focusKey}
             style={[styles.field, prominent && styles.prominent]}
           />
         </View>

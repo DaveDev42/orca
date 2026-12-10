@@ -21,6 +21,7 @@ import { createBridgeHostConnectorReturn } from './bridge-host-connector-return'
 import { createBridgeHostTerminalKeyRail } from './bridge-host-terminal-key-rail'
 import { createBridgeNotifyForwarder } from '../host-streams/bridge-host-notify'
 import { createBridgeHostRoute } from './bridge-host-route'
+import { createBridgeHostKeyCommands } from './bridge-host-key-commands'
 import { createBridgeVerdictHold, isDesktopBound } from './bridge-host-verdict-hold'
 import type { BridgeHost, BridgeHostOptions } from './bridge-host-contract'
 
@@ -49,7 +50,8 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     ...(options.terminalKeyRail === undefined ? {} : { terminalKeyRail: options.terminalKeyRail }),
     ...(options.colorScheme === undefined ? {} : { colorScheme: options.colorScheme }),
     ...(options.fontScale === undefined ? {} : { fontScale: options.fontScale }),
-    ...(options.uiLocale === undefined ? {} : { uiLocale: options.uiLocale })
+    ...(options.uiLocale === undefined ? {} : { uiLocale: options.uiLocale }),
+    hardwareKeyboard: options.hardwareKeyboard ?? null
   })
   let closed = false
   // Close ends document service until the next ready. Native delivery preserves frame order, so stragglers remain between those markers without an epoch.
@@ -200,6 +202,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     onClaim: options.onTerminalKeyRailClaim,
     established: options.sessionBack?.terminalKeyRailClaim
   })
+  const keyCommands = createBridgeHostKeyCommands(options, send, deliverable)
   const forwardNotify = createBridgeNotifyForwarder({
     options,
     granted,
@@ -207,7 +210,8 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     route: () => routes.current(),
     onBackClaim: back.readClaim,
     onTerminalKeyRailClaim: terminalKeyRail.readClaim,
-    onConnectorReturnClaim: connectorReturn.readClaim
+    onConnectorReturnClaim: connectorReturn.readClaim,
+    onKeyCommandsClaim: keyCommands.report
   })
 
   function settleAll(notify: boolean): void {
@@ -236,6 +240,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
       // Dropped like the Back claim: a page still showing a terminal claims again on this `init`.
       terminalKeyRail.readClaim(false)
       options.onChatDismissZone?.(null)
+      keyCommands.report([])
       // Every time it is asked, not once: the page re-asks on a backoff, and each ask is answered
       // with the route the shell holds now. That is the whole repair path for a frame that never
       // arrived — nothing here waits on one, and nothing retries one.
@@ -289,6 +294,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
         connectorReturn.drop()
         terminalKeyRail.readClaim(false)
         options.onChatDismissZone?.(null)
+        keyCommands.report([])
         return
     }
   }
@@ -338,6 +344,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     publishSafeAreaInsets: (next) => routes.publishSafeAreaInsets(next, deliverable()),
     publishKeyboardInset: (next, motionMs, move) =>
       routes.publishKeyboardInset(next, { motionMs, move }, deliverable()),
+    publishHardwareKeyboard: (next) => routes.publishHardwareKeyboard(next, deliverable()),
     publishStorage: () => sendInit(true),
     initFor: (nextSessionId, route) => (deliverable() ? initJson(nextSessionId, route) : null),
     publishAppFacts: () => {
@@ -350,6 +357,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     publishFoldDivision: (next) => routes.publishFoldDivision(next, deliverable()),
     publishTerminalKeyRail: (next) => routes.publishTerminalKeyRail(next, deliverable()),
     sendTerminalKey: terminalKeyRail.send,
+    sendKeyCommand: keyCommands.send,
     publishColorScheme: (next) => routes.publishColorScheme(next, deliverable()),
     publishFontScale: (next) => routes.publishFontScale(next, deliverable()),
     publishUiLocale: (next) => routes.publishUiLocale(next, deliverable()),
@@ -364,7 +372,8 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
       ...back.read(),
       ...pageReaders.retained(),
       ...connectorReturn.retained(),
-      ...terminalKeyRail.retained()
+      ...terminalKeyRail.retained(),
+      ...keyCommands.read()
     }),
     dispose
   }

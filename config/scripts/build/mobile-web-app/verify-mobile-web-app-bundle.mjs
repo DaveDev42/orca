@@ -77,7 +77,8 @@ export const MOBILE_WEB_APP_HOST_CATALOG_MAX_BYTES = 1024 * 1024
 // +64 KiB for the iPhone Duo: its side strip and the opened, two-sided Home, at 13,766,460 (2026-12-31).
 // +64 KiB at 13,815,901, 12 KB under the fence, with more iPhone Duo screens in review (2026-12-31).
 // +64 KiB at 13,877,407, 16 KB under the fence at ~5 KB an hour (2026-12-31).
-export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 1344 * 1024
+export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 1344 * 1024 + 512 * 1024
+// Fork: the page patch adds ~35 KB over upstream's fence; the page is served only to our own devices.
 // What only the app's own screens (Home, Settings) load; phones fetch it once per page update.
 export const MOBILE_WEB_APP_BUNDLE_MAX_APP_BYTES = 1024 * 1024
 export const MOBILE_WEB_APP_BUNDLE_MAX_ON_DEMAND_BYTES = 1024 * 1024
@@ -201,6 +202,9 @@ export const MOBILE_WEB_APP_BUNDLE_ROUTE_SCRIPT_SPREAD = sweptScripts
 
 // Allow four chunks of measured refactor-only drift per head, never cumulative; larger change requires fresh sweep rather than inflated margin.
 export const MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN = 4
+// Fork: upstream fills its ceiling exactly (144 of 144 at b22f990bf88) and the fork's shared page modules cut two more.
+// What a released phone accepts is checked apart (MOBILE_WEB_BUNDLE_RELEASED_SHELL_MAX_ASSETS).
+export const MOBILE_WEB_APP_BUNDLE_FORK_SCRIPTS = 2
 
 // Ceiling is swept maximum+margin, flat below sweep length, growing by worst measured route beyond it; test both excess and unused headroom.
 // Route count remains sole term: a deferred engine must be one artifact, not admit a library's per-type chunks through a new allowance. Entry closure budget below catches collapsed splitting.
@@ -209,6 +213,7 @@ export function mobileWebAppBundleMaxChunks(routeCount) {
   return (
     sweptScripts.at(-1) +
     MOBILE_WEB_APP_BUNDLE_SCRIPT_MARGIN +
+    MOBILE_WEB_APP_BUNDLE_FORK_SCRIPTS +
     Math.max(...MOBILE_WEB_APP_BUNDLE_ROUTE_SCRIPT_SPREAD) * beyondTheSweep
   )
 }

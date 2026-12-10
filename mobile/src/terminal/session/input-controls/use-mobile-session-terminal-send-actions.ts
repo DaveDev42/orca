@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react'
 import { Keyboard } from 'react-native'
 import { translate } from '../../../i18n/mobile-i18n'
 import { triggerError } from '../../../platform/haptics/haptics'
+import { isHardwareKeyboardAttached } from '../../../platform/keyboard/hardware-keyboard'
 import type { createTerminalLiveAccessoryInput } from '../../live-input/terminal-live-accessory-input'
 import { sendTerminalLiveAccessoryRawBytes } from '../../live-input/terminal-live-accessory-raw-send'
 import {
@@ -21,6 +22,7 @@ import { useTerminalTextFieldSubmitBinding } from '../../live-input/use-terminal
 import { useAgentSendKeyboardDismissal } from './use-agent-send-keyboard-dismissal'
 import { useNotedTerminalQuestion } from '../accessory-keys/send-agent-smart-key'
 import { touchLandedAt } from '../../../platform/repeat-tap'
+import { useHardwareKeyboardFieldKeys } from './use-hardware-keyboard-field-keys'
 import type { TerminalLiveInputSender } from '../../live-input/terminal-live-input-sender'
 import { useOptionalHostProtocolGates } from '../../../components/host-connection/host-protocol-gates-context'
 import { classifyPredictiveInput } from '#shared/terminal/predictive-echo/policy'
@@ -83,13 +85,16 @@ export function useMobileSessionTerminalSendActions(
       generation: getSendCompletionGeneration(),
       interaction: getLiveInteractionGeneration()
     }
+    // Dismissing blurs the field, and a hardware keyboard has no other way back into the terminal.
+    const keepsField = isHardwareKeyboardAttached()
     void submit.then((accepted) =>
       dismissKeyboardAfterAgentSend(
         sendOrigin,
-        accepted && sendOrigin.interaction === getLiveInteractionGeneration()
+        accepted && !keepsField && sendOrigin.interaction === getLiveInteractionGeneration()
       )
     )
   }, [activeSessionTab, dismissKeyboardAfterAgentSend, handleLiveInputSubmit])
+  const { hardwareKeyCommandRef, keyOptions } = useHardwareKeyboardFieldKeys()
   const bindLiveInputField = useTerminalTextFieldSubmitBinding(
     liveInputRef,
     submitLiveInput,
@@ -101,7 +106,8 @@ export function useMobileSessionTerminalSendActions(
       return true
     },
     handleLiveInputCompositionEnd,
-    () => liveInputHiddenRef?.current === true
+    () => liveInputHiddenRef?.current === true,
+    keyOptions
   )
 
   async function handleAccessoryKey(
@@ -253,6 +259,7 @@ export function useMobileSessionTerminalSendActions(
     dismissSoftwareKeyboard,
     dismissKeyboardAfterAgentSend,
     bindLiveInputField,
+    hardwareKeyCommandRef,
     submitLiveInput
   }
 }

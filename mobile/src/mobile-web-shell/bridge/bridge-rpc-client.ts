@@ -4,11 +4,7 @@ import type {
   BridgeRpcClientOptions
 } from './client-state/bridge-rpc-client-contract'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import {
-  createPageConnectorReturnClaims,
-  emitPageConnectorReturn
-} from './page-lifecycle/bridge-connector-return'
-import { createPageChatDismissZoneClaims } from './page-geometry/bridge-chat-dismiss-zone'
+import { emitPageConnectorReturn } from './page-lifecycle/bridge-connector-return'
 import { createBridgeAppPresence } from './page-lifecycle/page-swap-safety'
 import type { SendRequestOptions } from '../../transport/rpc/unvalidated-rpc-request-port'
 import type { ConnectionState } from '../../transport/connection/connection-state'
@@ -42,6 +38,7 @@ import {
 } from './client-state/bridge-client-errors'
 import { createBridgeInboundFrameReader } from './client-state/bridge-client-inbound-frames'
 import { createBridgeClientNotifications } from './client-state/bridge-client-notifications'
+import { createBridgeClientPageClaims } from './client-state/bridge-client-page-claims'
 import { createBridgeClientTerminalKeys } from './client-state/bridge-client-terminal-keys'
 import { createBridgeClientBackSwipe } from './client-state/bridge-client-back-swipe'
 import { createPageBackConsumers } from './page-lifecycle/page-back-consumers'
@@ -152,6 +149,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
     notifySwapSafe: (safe, round) => notifications.notifySwapSafe(safe, round)
   })
   const readInboundFrame = createBridgeInboundFrameReader({
+    acceptKeyCommand: (id) => claims.keyCommands.accept(id),
     requests,
     subscriptions,
     report,
@@ -161,8 +159,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
       shellSession.accept(message)
       back.reassert()
       terminalKeys.reassert()
-      connectorReturnClaims.reassert()
-      dismissZone.reassert()
+      claims.reassert()
     },
     acceptState: (connection) => acceptState(cache.apply(connection)),
     acceptConnectionPath: (connection) => acceptState(cache.applyPath(connection)),
@@ -275,8 +272,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
     closed = true
     handshake.stop()
     back.clear()
-    connectorReturnClaims.clear()
-    dismissZone.clear()
+    claims.clear()
     appPresence.disarm()
     subscriptions.closeAll()
     sendFrame({ v: BRIDGE_PROTOCOL_VERSION, type: 'close' })
@@ -293,10 +289,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
     hasGrant
   })
   const terminalKeys = createBridgeClientTerminalKeys(notifications.notifyTerminalKeyRailClaim)
-  const connectorReturnClaims = createPageConnectorReturnClaims(
-    notifications.notifyConnectorReturnClaim
-  )
-  const dismissZone = createPageChatDismissZoneClaims(notifications.notifyChatDismissZone)
+  const claims = createBridgeClientPageClaims(notifications)
 
   const unsubscribeFromMessages = options.onMessage(receive)
   handshake.start()
@@ -343,13 +336,14 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
       notifications.notifyPageLocation(href, trail)
     },
     claimBack: back.claim,
-    claimConnectorReturns: connectorReturnClaims.set,
-    publishChatDismissZone: dismissZone.set,
+    claimConnectorReturns: claims.connectorReturns.set,
+    publishChatDismissZone: claims.dismissZone.set,
     close,
     ...shellSessionListeners(shellSession),
     claimTerminalKeyRail: terminalKeys.claim,
     followBackSwipe: backSwipe.follow,
     backSwipePopsStack: back.popsStack,
+    claimKeyCommands: claims.keyCommands.claim,
     getShellSession: shellSession.current,
     nativeRequestRoom: () => bridgePendingRequestCap(true) - requests.size,
     clearRouteParam: (param, value) => posted(routeParamClearFrame(param, value))

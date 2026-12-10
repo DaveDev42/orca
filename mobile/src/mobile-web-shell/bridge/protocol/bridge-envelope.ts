@@ -11,6 +11,7 @@ import type { RpcResponse } from '../../../transport/rpc/rpc-wire-types'
 import { BridgeConnectionSnapshotSchema } from './bridge-connection-snapshot'
 import { BridgeAppFactsSchema } from '../app-page/bridge-app-page'
 import { BridgeErrorCaptureSchema } from './bridge-error-capture'
+import { BridgeGrantsSchema } from './bridge-grants'
 import { BridgeInitRouteSchema } from './bridge-init-route'
 import { BridgePageRouteGrantsSchema } from './bridge-page-route-grants'
 import { BridgeSafeAreaInsetsSchema } from '../page-geometry/bridge-safe-area-insets'
@@ -23,6 +24,7 @@ import { BridgePageGeometrySchema } from '../page-geometry/bridge-page-geometry'
 import { BridgeFoldDivisionSchema } from '../page-geometry/bridge-fold-division'
 import { BridgeNotifySchema } from './bridge-notify-envelope'
 import { BRIDGE_BACK_FRAME } from '../page-lifecycle/bridge-page-back'
+import { keyCommandFrameSchema } from '../native-capabilities/bridge-key-command-frame'
 import {
   BRIDGE_TERMINAL_KEY_FRAME,
   BridgeTerminalKeyIdSchema,
@@ -51,15 +53,7 @@ export type { BridgeInitHost } from './bridge-init-host'
 
 const BRIDGE_BINARY_FORMATS = ['jpeg', 'png'] as const
 
-const BridgeGrantsSchema = z.object({
-  rpc: z.object({
-    maxPendingRequests: z.number().int().positive(),
-    maxSubscriptions: z.number().int().positive()
-  }),
-  native: z.array(z.string().min(1).max(64))
-})
-
-export type BridgeGrants = z.infer<typeof BridgeGrantsSchema>
+export type { BridgeGrants } from './bridge-grants'
 
 // The app's resolved light/dark scheme, so the page paints the same palette as the native chrome around it.
 const BridgeColorSchemeSchema = z.enum(['light', 'dark'])
@@ -246,6 +240,7 @@ const BridgeHostMessageSchema = z.union([
     key: BridgeTerminalKeyIdSchema,
     inputOwner: z.string().min(1).max(128).optional()
   }),
+  keyCommandFrameSchema,
   z.object({
     v: versionSchema,
     type: z.literal('end'),
@@ -283,6 +278,9 @@ const BridgeHostMessageSchema = z.union([
     terminalKeyRail: salvagedOptional('terminalKeyRail', BridgeTerminalKeyRailSchema).optional(),
     // Older pages strip this key; a locale this page does not ship is salvaged rather than refusing init.
     uiLocale: salvagedOptional('uiLocale', BridgeUiLocaleSchema).optional(),
+    /** Whether the shell sees a hardware keyboard connected. Absent means the shell cannot tell,
+     *  and the page reads the keyboard from its own keydowns. */
+    hardwareKeyboard: salvagedOptional('hardwareKeyboard', z.boolean()).optional(),
     host: BridgeInitHostSchema.optional(),
     /** Only an app page gets these; it has no `host`. */
     app: salvagedOptional('app', BridgeAppFactsSchema).optional(),

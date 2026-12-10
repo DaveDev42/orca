@@ -17,6 +17,7 @@ import type {
 } from '../host-streams/bridge-terminal-output-backlog'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { BridgeSessionBack } from './bridge-host-back'
+import type { BridgeKeyCommands } from '../bridge/native-capabilities/bridge-key-commands'
 import type { BridgeRefusal } from '../bridge/protocol/bridge-caps'
 import type {
   BridgeColorScheme,
@@ -111,6 +112,8 @@ export type BridgeHostOptions = {
   safeAreaInsets?: BridgeSafeAreaInsets
   // Default to zero; publishKeyboardInset moves native keyboard height later.
   keyboardInset?: number
+  /** Whether a hardware keyboard is connected; null or absent when the shell cannot tell. */
+  hardwareKeyboard?: boolean | null
   // Default to dark; publishColorScheme moves the app's resolved scheme later.
   colorScheme?: BridgeColorScheme
   /** 1 when absent; publishFontScale moves it later. */
@@ -161,6 +164,9 @@ export type BridgeHostOptions = {
   onConnectorReturnClaim?: (sources: readonly ConnectorLinkSource[], reassert: boolean) => void
   /** Active chat composer bar bounds for native interactive keyboard dismissal, or null when inactive/document ends. */
   onChatDismissZone?: (zone: BridgeChatDismissZone | null) => void
+  /** The chords the page wants registered now; empty also arrives each time a document starts or
+   *  ends, and the page claims again on the `init` that follows. */
+  onKeyCommandsClaim?: (commands: BridgeKeyCommands) => void
   /**
    * The page applied a one-shot route param and is asking for it to be erased, naming
    * the value it applied. The holder of that param compares before it clears: a tap that has moved
@@ -190,6 +196,8 @@ export type BridgeHost = {
   publishSafeAreaInsets: (next: BridgeSafeAreaInsets) => void
   /** `motionMs` is how long the keyboard still takes to get there, `move` all of its way; absent when the app cannot say. */
   publishKeyboardInset: (next: number, motionMs?: number, move?: BridgeKeyboardMove) => void
+  /** Moves the hardware-keyboard reading on the insets' lane; null when the shell cannot tell. */
+  publishHardwareKeyboard: (next: boolean | null) => void
   /** Hands this session a moved fold over the same re-sent `init`. */
   publishPageGeometry: (next: BridgePageGeometry) => void
   publishFoldDivision: (next: BridgeFoldDivision | null) => void
@@ -203,6 +211,11 @@ export type BridgeHost = {
    * which is every page older than it, or when no document holds the view.
    */
   sendTerminalKey: (key: BridgeTerminalKeyId, inputOwner?: string) => boolean
+  /**
+   * Hands the page one press of a chord it claimed. False for an id it does not hold now, which is
+   * every id for a page older than the grant, or when no document holds the view.
+   */
+  sendKeyCommand: (id: string) => boolean
   /**
    * Hands the page one Back press. False when this document never said it takes one, which is
    * every page older than the frame; the caller then leaves the key to the navigator.

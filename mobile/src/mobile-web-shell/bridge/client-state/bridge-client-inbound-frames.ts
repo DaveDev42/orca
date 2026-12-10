@@ -34,6 +34,7 @@ type BridgeInboundFramePort = {
   acceptConnectorReturn: (link: ConnectorLinkDeepLink) => void
   acceptTerminalKey: (key: BridgeTerminalKeyId, inputOwner?: string) => void
   acceptBackSwipe: (swipe: BridgeBackSwipe) => void
+  acceptKeyCommand: (id: string) => void
 }
 
 function describeStreamFailure(error: unknown): string {
@@ -100,6 +101,9 @@ export function createBridgeInboundFrameReader(
             ? { phase: 'move', dx: message.dx }
             : { phase: 'end', dx: message.dx, vx: message.vx ?? 0, commit: message.commit === true }
         )
+        return
+      case 'keyCommand':
+        port.acceptKeyCommand(message.id)
         return
       case 'reply':
         if (!requests.has(message.id)) {

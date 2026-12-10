@@ -5,6 +5,13 @@ import {
   type ThreadPutAside
 } from '../page-lifecycle/bridge-thread-put-aside'
 import type { BridgeTerminalToolbar } from '../native-capabilities/bridge-terminal-key'
+import {
+  BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY,
+  BRIDGE_KEY_COMMANDS_GRANT,
+  BRIDGE_KEY_COMMANDS_PLAIN_TAB_GRANT,
+  isPlainTabKeyCommand,
+  type BridgeKeyCommands
+} from '../native-capabilities/bridge-key-commands'
 import type { ForegroundNudgeReason } from '../../../transport/connection/connection-state'
 import {
   BRIDGE_WORKSPACE_PEER_ROUTES_GRANT,
@@ -79,6 +86,7 @@ export type BridgeClientNotifications = {
   notifyConnectorReturnClaim: (sources: readonly ConnectorLinkSource[], reassert?: boolean) => void
   notifyChatDismissZone: (zone: BridgeChatDismissZone | null) => void
   notifyThreadPutAside: (thread: ThreadPutAside) => boolean
+  notifyKeyCommandsClaim: (commands: BridgeKeyCommands) => void
 }
 
 export function createBridgeClientNotifications(
@@ -234,6 +242,19 @@ export function createBridgeClientNotifications(
         type: 'notify',
         name: BRIDGE_THREAD_PUT_ASIDE_NOTIFY,
         thread
-      })
+      }),
+    // Only to a shell that granted key commands; an older one registers nothing and keeps the chords.
+    notifyKeyCommandsClaim: (commands) => {
+      if (deps.hasGrant(BRIDGE_KEY_COMMANDS_GRANT)) {
+        // Fork (hardware-keyboard): an older shell rejects plain Tab, and with it the whole claim.
+        const plainTab = deps.hasGrant(BRIDGE_KEY_COMMANDS_PLAIN_TAB_GRANT)
+        post({
+          v: BRIDGE_PROTOCOL_VERSION,
+          type: 'notify',
+          name: BRIDGE_KEY_COMMANDS_CLAIM_NOTIFY,
+          commands: commands.filter((command) => plainTab || !isPlainTabKeyCommand(command))
+        })
+      }
+    }
   }
 }

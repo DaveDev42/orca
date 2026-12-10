@@ -39,7 +39,10 @@ import { MotionView } from '../components/motion/css-transition'
 import { useKeyboardFollow } from '../components/motion/keyboard-follow'
 import { MobileSessionColumnContext } from './mobile-session-column'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useMobileSessionKeyboardLift } from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
+import {
+  useMobileSessionKeyboardLift,
+  useMobileSessionKeyboardOcclusion
+} from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
 import { useLiveInputCaptureText } from '../terminal/session/input-controls/live-input-capture'
 import { useKeyboardPersistingTaps } from '../platform/keyboard/keyboard-persisting-taps'
 import { MobileDictationLiveContext } from '../dictation/mobile-dictation-live-context'
@@ -53,6 +56,13 @@ import {
   usePhoneDockExpansion,
   type PhoneDockExpansionController
 } from '../terminal/session/accessory-keys/use-phone-dock-expansion'
+import { useHardwareKeyboardAttached } from '../platform/keyboard/hardware-keyboard'
+import {
+  HardwareKeyboardPreeditChip,
+  HardwareKeyboardReadout,
+  hardwareKeyboardBarReserve,
+  type HardwareKeyboardLayoutController
+} from './MobileSessionHardwareKeyboardChrome'
 
 export type MobileSessionCommandDockController = Pick<
   MobileSessionGroups,
@@ -64,6 +74,7 @@ export type MobileSessionCommandDockController = Pick<
   | 'attachments'
   | 'presentation'
 > &
+  HardwareKeyboardLayoutController &
   SessionTerminalKeyRailController &
   SessionCommandDockVisibilityState &
   PhoneDockExpansionController &
@@ -108,8 +119,10 @@ export function MobileSessionCommandDock({
   const { insets } = controller.screenLayout
   const { liveInputHiddenRef } = controller.liveInput
   const dockShown = sessionCommandDockShown(controller)
-  const fieldHidden = phoneBar && !rail.keysInRail && !inRail && !keysOverField
-  const pillShown = fieldHidden || keysOverField || inRail
+  // A hardware keyboard has Esc, Ctrl, Tab and the arrows itself, so the keys step aside wherever they sit.
+  const hardwareKeyboard = useHardwareKeyboardAttached()
+  const fieldHidden = phoneBar && !rail.keysInRail && !inRail && !keysOverField && !hardwareKeyboard
+  const pillShown = !hardwareKeyboard && (fieldHidden || keysOverField || inRail)
   const [ownWidth, setOwnWidth] = useState(0)
   const dockWidth = fieldHidden ? windowSize.width - insets.left - insets.right : ownWidth
   useLayoutEffect(() => {
@@ -141,14 +154,21 @@ export function MobileSessionCommandDock({
     handleDictationPressOut
   } = controller.dictationControls
   const { isAttaching, isAttachmentBusy, attachImage } = controller.attachments
-  if (!dockShown) {
-    return null
-  }
+  // A hardware keyboard types into the field out of sight: the bar steps aside with the key row
+  // (back while a dictation runs, so its status shows), the field stays focused under it, and the
+  // shortcut bar's room is reserved in layout rather than lifting the terminal under the header.
+  const occlusion = useMobileSessionKeyboardOcclusion()
   const dictating =
     dictation.isStarting ||
     dictation.isRecording ||
     dictation.isProcessing ||
     live?.failureReason != null
+  const compact = hardwareKeyboard && !dictating
+  const reserve = hardwareKeyboard ? hardwareKeyboardBarReserve(occlusion) : 0
+  const layout = { hardwareKeyboard, compact, occlusion, keyboardLift, reserve }
+  if (!dockShown) {
+    return null
+  }
   const liveStatus = (
     <MobileTerminalLiveInputStatus
       dictation={dictation}
@@ -185,14 +205,15 @@ export function MobileSessionCommandDock({
     <MotionView
       style={[
         dockStyles.dock,
-        { paddingBottom: insets.bottom },
+        { paddingBottom: Math.max(insets.bottom, reserve) },
+        compact && { paddingTop: 0 },
         fieldHidden && { paddingLeft: insets.left, paddingRight: insets.right },
         railGround !== null && { backgroundColor: railGround },
         follow
       ]}
       onLayout={(event) => setOwnWidth(event.nativeEvent.layout.width)}
     >
-      {(!pillShown || expansion.sheetScope !== null) && (
+      {!hardwareKeyboard && (!pillShown || expansion.sheetScope !== null) && (
         <AppColorScheme>
           <MobileTerminalMoreKeysSheet
             key={pillShown ? expansion.sheetScope : 'row-or-rail'}
@@ -204,7 +225,7 @@ export function MobileSessionCommandDock({
           />
         </AppColorScheme>
       )}
-      {rail.keysInRail ? null : (
+      {rail.keysInRail || hardwareKeyboard ? null : (
         <MobileSessionAccessoryKeys
           controller={controller}
           variant={pillShown ? 'phoneBar' : 'row'}
@@ -246,13 +267,20 @@ export function MobileSessionCommandDock({
           }
         />
       )}
+      <HardwareKeyboardReadout controller={controller} layout={layout} />
+      {compact ? <HardwareKeyboardPreeditChip bottom={Math.max(insets.bottom, reserve)} /> : null}
       {fieldHidden ? (
         // The field still takes every keystroke and IME composition; the toolbar replaces its face.
         <View style={dockStyles.hiddenLiveField} pointerEvents="none">
           {liveField}
         </View>
       ) : (
-        <View ref={keepsKeyboard} style={dockStyles.inputBar}>
+        <View
+          ref={keepsKeyboard}
+          style={[dockStyles.inputBar, compact && hiddenCaptureBar]}
+          pointerEvents={compact ? 'none' : 'auto'}
+          aria-hidden={compact}
+        >
           <MobileTerminalLeadingButton
             canSend={canSend && !isAttachmentBusy}
             isAttaching={isAttaching}
@@ -276,6 +304,15 @@ type LiveInputFieldController = Pick<
   MobileSessionGroups,
   'liveInputDraft' | 'liveInput' | 'terminalSend' | 'dockKeys'
 >
+
+// Out of sight and out of layout, still focused and still typing: the hardware keyboard's target.
+const hiddenCaptureBar = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: 0,
+  opacity: 0
+} as const
 
 // Only this field reads the typed text, so a keystroke re-renders it and not the dock or session.
 function LiveInputField({

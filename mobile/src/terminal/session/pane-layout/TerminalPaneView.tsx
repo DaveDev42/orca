@@ -18,6 +18,8 @@ import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import type { TerminalFrame, TerminalHostSettings } from '../../webview/terminal-webview-messages'
 import { TerminalWebView } from '../../webview/TerminalWebView'
 import { MobileSessionDockOverlapContext } from '../../../session/mobile-session-dock-overlap'
+import { focusesTerminalAfterClick } from '../../../hardware-keyboard/terminal-click-focus'
+import { isHardwareKeyboardAttached } from '../../../platform/keyboard/hardware-keyboard'
 import { MobileNativeChatFloatingControls } from '../../../session/native-chat/lower-region/MobileNativeChatFloatingControls'
 import { useDockKeysRide } from '../accessory-keys/dock-keys-motion'
 import { useKeyboardPersistingTaps } from '../../../platform/keyboard/keyboard-persisting-taps'
@@ -268,7 +270,13 @@ export function TerminalPaneView({
               onModesChanged={(m) => onModesChanged(handle, m)}
               onKeyboardAvoidanceMetrics={(m) => onKeyboardAvoidanceMetrics(handle, m)}
               onHaptic={onHaptic}
-              onTerminalInput={(bytes, input) => onTerminalInput(handle, bytes, input)}
+              onTerminalInput={(bytes, input) => {
+                onTerminalInput(handle, bytes, input)
+                // Fork (hardware-keyboard): a tap a mouse-tracking TUI took as a click still focuses the field.
+                if (focusesTerminalAfterClick(input, isHardwareKeyboardAttached())) {
+                  onTerminalTap(handle)
+                }
+              }}
               onTerminalQueryReply={(bytes) => onTerminalQueryReply(handle, bytes)}
               onTerminalInteraction={() => onTerminalInteraction(handle)}
               onTerminalTap={() => onTerminalTap(handle)}
