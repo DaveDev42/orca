@@ -1,4 +1,5 @@
 import { createMobileDeviceDeclarationSync } from '../../pairing/mobile-device-declaration-sync'
+import { attachConnectTrace } from '../../diagnostics/connect-trace/connect-trace-hub'
 import { attachPushRegistration } from '../../notifications/push-registration'
 import { recordHostDescriptorFromStatus } from '../../host-descriptors/host-descriptor-recorder'
 import { startRuntimeStatusProbe } from './runtime-status-probe'
@@ -139,6 +140,8 @@ export async function openHostClientEntry(
     }
     // Label this phone on the host once per connection and when its name changes in Settings.
     const deviceDeclaration = createMobileDeviceDeclarationSync(client)
+    // Fork: one connect-phase record per attempt, shipped to this host.
+    const detachConnectTrace = attachConnectTrace(hostId, client)
     // Probe descriptors per connection, with cutover retry, so every host surface shares the same read without screen-owned requests.
     let stopDescriptorProbe: (() => void) | null = null
     const syncDescriptorProbe = (next: ConnectionState): void => {
@@ -184,6 +187,7 @@ export async function openHostClientEntry(
       unsubState: () => {
         unsubscribeState()
         deviceDeclaration.dispose()
+        detachConnectTrace()
         detachPushRegistration?.()
         detachPushRegistration = null
         stopDescriptorProbe?.()
