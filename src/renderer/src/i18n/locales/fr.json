@@ -18933,6 +18933,11 @@
           "pairedDescription": "Il ne pourra pas se connecter tant que vous ne l’aurez pas appairé à nouveau.",
           "removed": "Téléphone retiré",
           "notRemoved": "Impossible de retirer le téléphone"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Les téléphones ne peuvent pas joindre cet ordinateur via Relay.",
+          "body": "Le compte Orca de cet ordinateur est déconnecté. Reconnectez-vous pour les relier à nouveau ; le LAN fonctionne toujours.",
+          "dismiss": "Ignorer"
         }
       },
       "gitlab": {

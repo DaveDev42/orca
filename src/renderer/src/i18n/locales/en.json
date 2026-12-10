@@ -19231,6 +19231,11 @@
           "pairedDescription": "It can’t connect until you pair it again.",
           "removed": "Phone removed",
           "notRemoved": "Couldn’t remove the phone"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Phones can’t reach this computer over Relay.",
+          "body": "The Orca account on this computer is signed out. Sign in again to reconnect them; LAN still works.",
+          "dismiss": "Dismiss"
         }
       },
       "gitlab": {

@@ -18277,6 +18277,11 @@
           "pairedDescription": "No podrá conectarse hasta que lo emparejes de nuevo.",
           "removed": "Teléfono quitado",
           "notRemoved": "No se pudo quitar el teléfono"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Los teléfonos no pueden conectar con este ordenador mediante Relay.",
+          "body": "La cuenta de Orca de este ordenador ha cerrado sesión. Vuelve a iniciar sesión para reconectarlos; la LAN sigue funcionando.",
+          "dismiss": "Descartar"
         }
       },
       "gitlab": {

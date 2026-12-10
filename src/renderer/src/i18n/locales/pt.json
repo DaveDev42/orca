@@ -20965,6 +20965,11 @@
           "pairedDescription": "Ele não poderá se conectar até que você o pareie novamente.",
           "removed": "Celular removido",
           "notRemoved": "Não foi possível remover o celular"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Os telefones não conseguem acessar este computador pelo Relay.",
+          "body": "A conta Orca deste computador está desconectada. Entre novamente para reconectá-los; a LAN continua funcionando.",
+          "dismiss": "Dispensar"
         }
       },
       "PullRequestConfirmation": {
