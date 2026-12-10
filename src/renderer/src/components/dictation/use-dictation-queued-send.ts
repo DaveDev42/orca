@@ -10,6 +10,8 @@ import {
 } from './dictation-insertion-target'
 import type { DictationKeptRecording } from './dictation-kept-recording'
 import { getUtf8ByteLength } from '../../../../shared/text/utf8-byte-limits'
+import { findDictationAutoSend, registerDictationAutoSend } from './dictation-auto-send'
+import type { DesktopAutoStopSwitches } from '../../../../shared/speech/dictation/dictation-auto-stop-window'
 
 export type DictationQueuedSendKind = 'chat' | 'terminal'
 
@@ -39,7 +41,9 @@ let composerSendQueue: ComposerSendQueue | null = null
 export function useSendAfterDictation<Intent>(
   root: RefObject<HTMLElement | null>,
   sendMessage: (intent?: Intent) => void,
-  scopeKey?: string
+  scopeKey?: string,
+  /** False while the composer edits a queued message: a pause must not send it. */
+  sendsAfterPause = true
 ): (intent?: Intent) => void {
   const [pending, setPending] = useState<{ intent?: Intent; scopeKey?: string } | null>(null)
   const released = useRef<typeof pending>(null)
@@ -75,6 +79,16 @@ export function useSendAfterDictation<Intent>(
       })
     }
   }, [pending, scopeKey, sendMessage])
+  // A pause-ended dictation into this composer sends the way Send does, once its words are in.
+  useEffect(() => {
+    const element = root.current
+    return element && sendsAfterPause
+      ? registerDictationAutoSend(element, () => {
+          waiting.current = true
+          setPending({ scopeKey })
+        })
+      : undefined
+  }, [root, scopeKey, sendsAfterPause])
   return (intent) => {
     const queue = (): void => {
       queued.current = false
@@ -176,6 +190,38 @@ export function useDictationQueuedSend(
     [keptRef, queue]
   )
 
+  /**
+   * A pause ended the dictation: stop it and, if this computer's switches say so, send what it heard. A chat
+   * composer or comment box sends with the send switch; a terminal gets Enter only with its own switch, as
+   * Enter runs the line. Like every queued send, nothing goes unless words landed. False when nothing is
+   * queued, so the caller just stops.
+   */
+  const queueAfterQuiet = useCallback(
+    (switches: Pick<DesktopAutoStopSwitches, 'autoSend' | 'terminalEnter'>): boolean => {
+      const kept = keptRef.current
+      const target = kept?.target
+      if (!kept || !target) {
+        return false
+      }
+      if (target.kind === 'terminal') {
+        return (
+          switches.terminalEnter &&
+          queue('terminal', (stillQueued) =>
+            // Like a typed Enter: wait until the pane has ingested everything that landed.
+            pressDictationTerminalEnter(
+              target,
+              stillQueued,
+              getUtf8ByteLength(kept.deliver.landedText())
+            )
+          )
+        )
+      }
+      const send = switches.autoSend ? findDictationAutoSend(target) : null
+      return send !== null && queue('chat', () => send())
+    },
+    [keptRef, queue]
+  )
+
   const clear = useCallback(() => {
     queuedRef.current?.cancel?.()
     queuedRef.current = null
@@ -210,5 +256,5 @@ export function useDictationQueuedSend(
     [keptRef, sessionRef, clear]
   )
 
-  return { queuedKind, handleEnter, release, clear }
+  return { queuedKind, handleEnter, queueAfterQuiet, release, clear }
 }

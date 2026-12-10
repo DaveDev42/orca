@@ -133,6 +133,16 @@ export type VoiceSettings = {
   unloadModelAfterMinutes: number | null
   /** Seconds of silence that end a toggled dictation; null never does. Absent = 60. */
   stopAfterSilenceSeconds?: number | null
+  /** Ms of quiet after speech that ends a phone's tap-started dictation (600-3000). Absent = 1600. */
+  mobileAutoStopSilenceMs?: number
+  /** This computer ends a tap-started dictation after a pause, like the phone. Absent = on. */
+  desktopAutoStop?: boolean
+  /** Ms of quiet after speech that ends it here (600-3000). Absent = 1600. */
+  desktopAutoStopSilenceMs?: number
+  /** A chat composer or comment box sends what a pause-ended dictation heard. Absent = off. */
+  desktopAutoSend?: boolean
+  /** A terminal gets Enter after a pause-ended dictation; Enter runs the line, so it is its own switch. Absent = off. */
+  desktopTerminalAutoEnter?: boolean
   /** 'off' keeps on-device recognition on the CPU, for machines whose GPU driver hard-crashes. Absent = 'auto'. */
   speechGpu?: SpeechGpuMode
   /** Personal dictionary, used in every repo; each repo adds its own Repo.dictationTerms. */
