@@ -64,3 +64,34 @@ describe('RuntimeMobileSpeechCatalog phone auto-stop window', () => {
     expect(await read({ mobileAutoStopSilenceMs: 99_999 })).toBe(3000)
   })
 })
+
+describe('RuntimeMobileSpeechCatalog voice settings for the CLI', () => {
+  it('writes the window, style prompt, cloud switch and personal terms, and the phone reads the window', async () => {
+    let voice: VoiceSettings = getDefaultVoiceSettings()
+    const store = partialRuntimeStore({
+      getSettings: () => ({ voice }),
+      updateSettings: (updates: { voice?: VoiceSettings }) => {
+        voice = updates.voice ?? voice
+      }
+    })
+    const catalog = new RuntimeMobileSpeechCatalog(() => store)
+    const saved = await catalog.updateVoiceSettings({
+      autoStopSilenceMs: 1000,
+      transcriptionPrompt: '  그거 맞나요?  ',
+      cloudTranscriptionVocabulary: false,
+      dictationTerms: [{ term: 'docker', heardAs: '도커' }]
+    })
+    expect(saved).toEqual({
+      autoStopSilenceMs: 1000,
+      transcriptionPrompt: '그거 맞나요?',
+      cloudTranscriptionVocabulary: false,
+      dictationTerms: [{ term: 'docker', heardAs: '도커' }]
+    })
+    expect((await catalog.list({})).autoStopSilenceMs).toBe(1000)
+    expect(
+      (await catalog.updateVoiceSettings({ transcriptionPrompt: '' })).transcriptionPrompt
+    ).toBe('')
+    expect(voice.transcriptionPrompt).toBeUndefined()
+    expect(voice.dictationTerms).toEqual([{ term: 'docker', heardAs: '도커' }])
+  })
+})

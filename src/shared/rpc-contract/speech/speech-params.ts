@@ -1,6 +1,12 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalString, requiredString } from '../rpc-param-primitives'
+import { normalizeDictationTerms } from '../../speech/dictation/dictation-dictionary'
+import {
+  MAX_AUTO_STOP_SILENCE_MS,
+  MIN_AUTO_STOP_SILENCE_MS
+} from '../../speech/dictation/dictation-auto-stop-window'
+import { MAX_TRANSCRIPTION_STYLE_PROMPT_LENGTH } from '../../speech/dictation/transcription-prompt'
 
 export const AUDIO_BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/
 
@@ -94,6 +100,24 @@ export const DictationSetup = lazyZodSchema(() =>
     dictationHoldToRecord: z.boolean().optional(),
     locale: OptionalString
   })
+)
+
+/** Host Voice settings the CLI writes (settings-write; phones read them through speech.models.list). */
+export const SpeechVoiceSettingsUpdate = lazyZodSchema(() =>
+  z
+    .object({
+      autoStopSilenceMs: z
+        .number()
+        .int()
+        .min(MIN_AUTO_STOP_SILENCE_MS)
+        .max(MAX_AUTO_STOP_SILENCE_MS)
+        .optional(),
+      transcriptionPrompt: z.string().max(MAX_TRANSCRIPTION_STYLE_PROMPT_LENGTH).optional(),
+      cloudTranscriptionVocabulary: z.boolean().optional(),
+      // Replaces the personal list; malformed entries are dropped and the list is capped.
+      dictationTerms: z.unknown().transform(normalizeDictationTerms).optional()
+    })
+    .strict()
 )
 
 /** Why the cap: an OpenAI key is ~200 characters; anything far longer is a paste mistake. */
