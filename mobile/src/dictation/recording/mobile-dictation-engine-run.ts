@@ -1,4 +1,5 @@
 import { translate } from '../../i18n/mobile-i18n'
+import { beginDictationTrace, traceDictationTiming } from '../dictation-timing-trace'
 import type { RefObject } from 'react'
 import { dictationSessionErrorMessage } from '../mobile-dictation-setup'
 import type { DictationCapture } from '../../platform/audio-capture/dictation-capture-contract'
@@ -233,7 +234,10 @@ export async function finishMobileDictationOnDevice(
     return
   }
   const text = finished.text.trim()
-  const settle = () => settleMobileDictation(run, text, emptyTranscriptMessage)
+  const settle = () => {
+    traceDictationTiming('text-received', { u: dictationId, len: text.length })
+    settleMobileDictation(run, text, emptyTranscriptMessage)
+  }
   // A recognizer set to another language hears speech as nothing; if the computer can't start, the phone's answer stands.
   const heardSpeech = run.lastSpeechAt() > 0 && run.recording.current.bytes > 0
   if (finished.heardNothing && heardSpeech && replayClient(run, engine)) {
@@ -299,6 +303,7 @@ export async function startMobileDictation(
   }
   const dictationId = createMobileDictationId()
   run.activeId.current = dictationId
+  beginDictationTrace(dictationId, engine.kind === 'device' ? 'phone' : 'computer')
   if (engine.kind === 'device') {
     commitMobileDictationOnDevice(run, dictationId, engine.fallback)
   } else if (client) {

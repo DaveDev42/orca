@@ -23,6 +23,7 @@ import {
 import { useMobileDictationHaptics } from './use-mobile-dictation-haptics'
 import { useMobileDictationSilenceStop } from './use-mobile-dictation-silence-stop'
 import { useMobileDictationAutoStop } from './use-mobile-dictation-auto-stop'
+import { traceDictationTiming } from './dictation-timing-trace'
 import { requestMobileDictationAutoSend } from './mobile-dictation-auto-send'
 import { loadDictationAutoSend, loadDictationAutoStop } from '../storage/preferences'
 import { DEFAULT_STOP_AFTER_SILENCE_SECONDS } from '#shared/speech/dictation/dictation-silence-stop'
@@ -159,6 +160,7 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     dictationTerms: owner?.dictationTerms,
     worktreeId: owner?.worktreeId,
     onTranscript: (text) => {
+      traceDictationTiming('text-committed', { len: text.length })
       const current = ownerRef.current
       const sendAfter = endedByQuietRef.current && autoSendEnabledRef.current
       endedByQuietRef.current = false
@@ -216,6 +218,10 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     owner?.autoStopSilenceMs ?? DEFAULT_AUTO_STOP_SILENCE_MS,
     () => {
       endedByQuietRef.current = true
+      traceDictationTiming('speech-end', {
+        by: 'quiet',
+        quietMs: owner?.autoStopSilenceMs ?? DEFAULT_AUTO_STOP_SILENCE_MS
+      })
       quietLog('native-dictation quiet auto-stop')
       say(forkDictationCopy.stoppedAfterQuiet())
       stop()
