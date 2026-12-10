@@ -1,5 +1,9 @@
 import type { MobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
 import { BRIDGE_TERMINAL_KEY_RAIL_GRANT } from '../bridge/native-capabilities/bridge-terminal-key'
+import {
+  BRIDGE_KEY_COMMANDS_GRANT,
+  BRIDGE_KEY_COMMANDS_PLAIN_TAB_GRANT
+} from '../bridge/native-capabilities/bridge-key-commands'
 import { BRIDGE_EXTERNAL_NAVIGATION_GRANT } from './cancelled-navigation-target'
 import { BRIDGE_HAPTICS_GRANT } from '../bridge/native-capabilities/bridge-haptics-notify'
 import { BRIDGE_NATIVE_VERB_NAMES } from '../bridge/native-capabilities/bridge-native-verbs'
@@ -19,6 +23,11 @@ export const MOBILE_WEB_SHELL_GRANTS = [
   // The iPhone Duo key rail: the shell draws terminal keys in a side inset strip and forwards each
   // press as a frame, which only a page declaring this knows.
   BRIDGE_TERMINAL_KEY_RAIL_GRANT,
+  // iPad hardware-keyboard chords: the page claims them, the shell registers them as UIKeyCommands
+  // and forwards each press as a frame. Android registers nothing, so the claims there are inert.
+  BRIDGE_KEY_COMMANDS_GRANT,
+  // Fork (hardware-keyboard): this shell also takes plain Tab as a claimed chord.
+  BRIDGE_KEY_COMMANDS_PLAIN_TAB_GRANT,
   // Spread rather than restated: the verb table is keyed on this same tuple, so a verb cannot be
   // advertised without a row and a row cannot exist without being advertised.
   ...BRIDGE_NATIVE_VERB_NAMES
