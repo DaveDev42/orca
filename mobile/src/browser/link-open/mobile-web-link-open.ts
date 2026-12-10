@@ -1,6 +1,6 @@
 import { openExternalLink } from '../../platform/external-links/external-link'
 import type { MobileLinkOpenMode } from '../../storage/preferences'
-import { isLoopbackHttpUrl } from '../../../../src/shared/workspace/ports/localhost-worktree-labels'
+import { resolveLinkTap } from './link-open-targets'
 
 /**
  * Where a web link tapped in terminal output or chat opens. The phone's browser stands in
@@ -12,14 +12,13 @@ export function openMobileWebLink(
   openInOrca: ((url: string) => void) | undefined,
   ask: (url: string) => void
 ): void {
-  // Why: a loopback URL names the host that printed it; the phone's own browser would load the phone.
-  if (openInOrca && isLoopbackHttpUrl(url)) {
-    openInOrca(url)
-  } else if (mode === 'ask') {
+  const env = { openOnHost: openInOrca, sameMachine: false }
+  const decision = resolveLinkTap(url, mode, env)
+  if (decision.kind === 'open') {
+    decision.target.open(url, env)
+  } else if (decision.kind === 'ask') {
     ask(url)
-  } else if (mode === 'orca-browser' && openInOrca) {
-    openInOrca(url)
   } else {
-    openExternalLink(url)
+    void openExternalLink(url)
   }
 }
