@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isUpdaterAvailable } from '../fork-update-source'
 import {
   getVersionChannel,
   hasDedicatedReleaseRepo,
@@ -99,7 +100,7 @@ export abstract class UpdaterBuildSelection extends UpdaterMenuChecks {
 
   /** Pin any published channel/tag, including deliberate downgrades that keep the daemon protocol. */
   protected async checkForPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
-    if (!app.isPackaged) {
+    if (!isUpdaterAvailable()) {
       this.sendStatus({ state: 'not-available', userInitiated: true })
       return
     }
