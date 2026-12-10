@@ -2,6 +2,7 @@ import type { MobileEndpointSupervisorDependencies } from '../connection/mobile-
 import type { StableLogicalRpcClient } from '../connection/stable-logical-rpc-client'
 import type { MobileEndpointHysteresis } from '../connection/mobile-endpoint-hysteresis'
 import type { DirectReturnProbe } from './mobile-direct-return-probe'
+import { noteConnectRelayDial } from '../../diagnostics/connect-trace/connect-trace-notes'
 
 // Give direct (LAN < 50 ms, Tailscale 200-400 ms) a brief head start before racing relay, bounding /24 Wi-Fi collisions.
 export const DIRECT_DIAL_GRACE_MS = 450
@@ -269,6 +270,7 @@ export class MobileRelayDirectGraceTimer {
       const dial = this.afterGrace ?? this.dialRelay
       this.afterGrace = undefined
       if (!this.stopped && this.logical.getState() !== 'connected') {
+        noteConnectRelayDial(this.hostId, waitForDirect ? 'grace' : 'immediate')
         dial()
       }
     }, delayMs)
