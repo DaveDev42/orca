@@ -807,6 +807,20 @@
     "count": 1
   },
   {
+    "filePath": "mobile/src/hardware-keyboard/use-terminal-tab-key-commands.web.ts",
+    "kind": "object-property:title",
+    "text": "Shift-Tab",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/hardware-keyboard/use-terminal-tab-key-commands.web.ts",
+    "kind": "object-property:title",
+    "text": "Tab",
+    "dynamic": false,
+    "count": 1
+  },
+  {
     "filePath": "mobile/src/project-admission/AddProjectFormViews.tsx",
     "kind": "jsx-attribute:placeholder",
     "text": "https://github.com/owner/repo",

@@ -34,6 +34,10 @@ import {
 } from './tabs/use-mobile-session-tab-summaries'
 import { SESSION_PANE_INTENT_PARAM } from './session-pane-intent'
 import { useSessionRouteRequest } from './use-session-route-request'
+import {
+  useSessionKeyCommands,
+  type SessionKeyCommandsController
+} from '../hardware-keyboard/use-session-key-commands'
 
 type MobileSessionSurfaceController = Pick<
   MobileSessionController,
@@ -54,6 +58,7 @@ type MobileSessionSurfaceController = Pick<
   | 'worktreeName'
   | 'terminalSummary'
 > &
+  SessionKeyCommandsController &
   MobileSessionSidebarController &
   MobileSessionHeaderController &
   MobileWorkerAutoCloseStripController &
@@ -68,6 +73,21 @@ export function MobileSessionSurface({
   const styles = useThemedStyles(stylesSheet)
   const { setMobileSessionRootRef } = controller
   const layout = useResponsiveLayout()
+  const sheetOpen = Boolean(
+    controller.headerMoreActionsTarget != null ||
+    controller.showCreateTabDrawer ||
+    controller.showTerminalLayout ||
+    (controller.showQuickCommands && controller.quickCommandsSupported === true) ||
+    controller.pendingDiffNotesDelivery != null ||
+    controller.bulkCloseConfirm.visible ||
+    controller.leaveDrafts != null ||
+    controller.discardMarkdownTarget != null ||
+    controller.renameTarget != null ||
+    controller.showCustomKeyModal ||
+    controller.showDictationSetup ||
+    controller.deleteKeyTarget != null
+  )
+  useSessionKeyCommands(controller, sheetOpen)
   const { itemsOnPhone, openBotPanel, routeBot, openItemNumber } = controller
   const latestChatTabScope: BotChatTabScope = {
     client: controller.client,

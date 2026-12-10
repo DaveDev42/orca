@@ -3,6 +3,10 @@ import {
   measuredSoftKeyboardHeight,
   subscribeSoftKeyboard
 } from '../../../platform/keyboard/keyboard-occlusion'
+import {
+  isHardwareKeyboardAttached,
+  subscribeHardwareKeyboard
+} from '../../../platform/keyboard/hardware-keyboard'
 import { useTerminalViewportRefit } from '../../viewport/terminal-viewport-refit'
 import { removeCustomKey, type CustomKey } from '../../key-input/terminal-custom-keys'
 import { useWorkspaceExecutionHost } from '../../../navigation/workspace-execution-host'
@@ -81,12 +85,28 @@ export function useMobileSessionKeyboardState(scope: MobileSessionKeyboardScope)
   })
 
   // Use the keyboard seam because web Keyboard emits nothing; visibility goes out with the event, before the lift renders, so refits defer while it opens.
+  // Fork (hardware-keyboard): under a hardware keyboard the only thing "open" is the shortcut bar,
+  // whose room the dock reserves in layout, so the terminal must refit to the smaller frame at once
+  // instead of waiting for a keyboard that never closes (its bottom rows sat under the bar).
   useEffect(() => {
-    notifyKeyboardVisibility((measuredSoftKeyboardHeight() ?? 0) > 0)
-    return subscribeSoftKeyboard(
-      () => notifyKeyboardVisibility(true),
-      () => notifyKeyboardVisibility(false)
+    let softOpen = (measuredSoftKeyboardHeight() ?? 0) > 0
+    const report = (): void => notifyKeyboardVisibility(softOpen && !isHardwareKeyboardAttached())
+    report()
+    const stopSoft = subscribeSoftKeyboard(
+      () => {
+        softOpen = true
+        report()
+      },
+      () => {
+        softOpen = false
+        report()
+      }
     )
+    const stopHardware = subscribeHardwareKeyboard(report)
+    return () => {
+      stopSoft()
+      stopHardware()
+    }
   }, [notifyKeyboardVisibility])
 
   const executionHost = useWorkspaceExecutionHost()

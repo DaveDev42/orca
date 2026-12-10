@@ -1323,6 +1323,10 @@
       "trustArchiveScriptFailed": "Failed to trust archive script.",
       "keptUnconfirmed": "Couldn't check with Git, so Orca kept the workspace.",
       "keptListed": "Git lists a checkout at this path, so Orca kept the workspace."
+    },
+    "keyCommands": {
+      "openWorkspace": "Workspace {{n}}",
+      "searchWorkspaces": "Search Workspaces"
     }
   },
   "webShell": {
@@ -4037,6 +4041,10 @@
     },
     "terminal": {
       "inputLabel": "Terminal input"
+    },
+    "keyCommands": {
+      "closeTab": "Close Tab",
+      "selectTab": "Tab {{n}}"
     }
   },
   "chat": {

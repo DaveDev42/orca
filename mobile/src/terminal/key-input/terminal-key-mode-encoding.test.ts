@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodeTerminalKeyForModes } from './terminal-key-mode-encoding'
+import { encodeTerminalKeyForModes, selectTerminalKeyEncoding } from './terminal-key-mode-encoding'
 import { createTerminalKeyChordInput } from './terminal-key-chord-input'
 import { terminalLiveAccessoryInputEndsLine } from '../live-input/terminal-live-text-commit'
 import type { TerminalModes } from '../webview/terminal-webview-contract'
@@ -61,5 +61,30 @@ describe('encodeTerminalKeyForModes', () => {
     expect(encodeTerminalKeyForModes(ctrlEnter, { ...MODES, kittyKeyboardFlags: 1 }, 'win32')).toBe(
       '\x1b[13;5u'
     )
+  })
+})
+
+describe('selectTerminalKeyEncoding', () => {
+  const optionLeft = {
+    bytes: '\x1bb',
+    variants: { kitty: '\x1b[1;3D', windowsHost: '\x1b[1;3D' }
+  }
+  const optionDelete = { bytes: '\x1bd', variants: { kitty: '\x1b[3;3~', altScreen: '\x1b[3;3~' } }
+
+  it('keeps the readline fallback without kitty, a Windows host or a full-screen program', () => {
+    expect(selectTerminalKeyEncoding(optionLeft, MODES, 'darwin')).toBe('\x1bb')
+    expect(selectTerminalKeyEncoding(optionLeft, undefined)).toBe('\x1bb')
+    expect(selectTerminalKeyEncoding({ bytes: '\x03' }, MODES, 'win32')).toBe('\x03')
+  })
+
+  it('hands the key to xterm’s native form where desktop leaves it to xterm', () => {
+    expect(
+      selectTerminalKeyEncoding(optionLeft, { ...MODES, kittyKeyboardFlags: 1 }, 'linux')
+    ).toBe('\x1b[1;3D')
+    expect(selectTerminalKeyEncoding(optionLeft, MODES, 'win32')).toBe('\x1b[1;3D')
+    expect(selectTerminalKeyEncoding(optionDelete, { ...MODES, altScreen: true }, 'darwin')).toBe(
+      '\x1b[3;3~'
+    )
+    expect(selectTerminalKeyEncoding(optionDelete, MODES, 'win32')).toBe('\x1bd')
   })
 })
