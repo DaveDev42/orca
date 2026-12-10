@@ -170,7 +170,7 @@ export class MobileEndpointSupervisor {
     }
   }
 
-  private isActive = (): boolean => !this.stopped && this.backgroundGrace.isForeground()
+  protected isActive = (): boolean => !this.stopped && this.backgroundGrace.isForeground()
   nudge = (reason: ForegroundNudgeReason): void => this.nudgeRouter.nudge(reason)
   setHeld = (held: boolean): void => this.relayReconnect.setHeld(held)
 
@@ -222,7 +222,7 @@ export class MobileEndpointSupervisor {
     }
   }
 
-  private hedgeForegroundResume(inboundBefore: number, resumeGeneration: number): Promise<void> {
+  protected hedgeForegroundResume(inboundBefore: number, resumeGeneration: number): Promise<void> {
     if (!this.isActive()) {
       return Promise.resolve()
     }
