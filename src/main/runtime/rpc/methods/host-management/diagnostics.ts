@@ -12,6 +12,8 @@ import {
   APPEND_MOBILE_KEYBOARD_TRACE_METHOD,
   AppendMobileKeyboardTraceParamsSchema
 } from '../../../../../shared/remote-runtime/diagnostics/mobile-keyboard-trace-contract'
+import { APPEND_MOBILE_DICTATION_TRACE_METHOD } from '../../../../../shared/speech/dictation/dictation-timing-trace-line'
+import { appendPhoneDictationTrace } from '../../../../diagnostics/dictation-timing-trace'
 
 export const DIAGNOSTICS_METHODS = [
   defineMethod({
@@ -42,5 +44,13 @@ export const DIAGNOSTICS_METHODS = [
     params: AppendMobileKeyboardTraceParamsSchema,
     // A phone page's keyboard trace goes to <userData>/mobile-keyboard-trace.ndjson, capped and rotated.
     handler: (params) => getMobileKeyboardTraceLog().append(params)
+  }),
+  defineMethod({
+    name: APPEND_MOBILE_DICTATION_TRACE_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AppendMobileAudioTraceParamsSchema,
+    // A phone page's dictation timings go to <userData>/mobile-dictation-trace.ndjson, re-checked, capped and rotated.
+    handler: (params) => appendPhoneDictationTrace(params)
   })
 ]
