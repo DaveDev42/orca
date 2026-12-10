@@ -25285,7 +25285,13 @@
           "add": "Hinzufügen",
           "repoNameHint": "Repo-Namen als Hinweis verwenden",
           "repoNameHintDescription": "Hilft, den Namen des Repos zu erkennen.",
-          "repoSaveFailed": "Die Begriffe des Repos konnten nicht gespeichert werden. Auf dem Host dieses Repos ist eventuell ein Orca-Update nötig."
+          "repoSaveFailed": "Die Begriffe des Repos konnten nicht gespeichert werden. Auf dem Host dieses Repos ist eventuell ein Orca-Update nötig.",
+          "cloudPrompt": "Vokabular an Cloud-Transkription senden",
+          "cloudPromptDescription": "Fügt deine Begriffe als Prompt zu OpenAI- und OpenAI-kompatiblen Anfragen hinzu.",
+          "imported": "{{added}} importiert. Schon vorhanden {{duplicates}}, keine Begriffe {{skipped}}, über dem Limit {{overCap}}.",
+          "copied": "Liste als TSV kopiert.",
+          "import": "Liste importieren…",
+          "copyList": "Als TSV kopieren"
         },
         "micTest": {
           "test": "Testen",
@@ -25397,11 +25403,19 @@
           "removeLabel": "OpenAI-kompatiblen Anbieter entfernen",
           "setUp": "Einrichten"
         },
-        "localOnlyNotice": "Sprich, statt in einem beliebigen Bereich zu tippen. Diese Einstellungen gelten nur für diesen Computer; {{host}} behält seine eigenen."
+        "localOnlyNotice": "Sprich, statt in einem beliebigen Bereich zu tippen. Diese Einstellungen gelten nur für diesen Computer; {{host}} behält seine eigenen.",
+        "stylePrompt": {
+          "label": "Stil-Prompt",
+          "empty": "Keiner. Beispielsätze hier lenken Zeichensetzung und Schreibweise in Whisper- und OpenAI-kompatiblen Modellen.",
+          "edit": "Bearbeiten",
+          "hint": "Schreibe ein oder zwei Sätze so, wie das Diktat aussehen soll. Leer lassen für keinen.",
+          "cancel": "Abbrechen",
+          "save": "Speichern"
         },
         "phoneQuietStop": {
           "label": "Telefon stoppt nach einer Pause von",
           "short": "Kürzer beendet das Diktat auf dem Telefon früher, nachdem du aufhörst zu sprechen."
+        }
       },
       "advanced": {
         "localOnlyNotice": "Systemnahe Kompatibilitätseinstellungen zur Fehlerbehebung. Diese Einstellungen werden auf diesem Computer gespeichert, nicht auf {{host}}."

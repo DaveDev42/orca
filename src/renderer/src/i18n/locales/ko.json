@@ -24377,7 +24377,13 @@
           "add": "추가",
           "repoNameHint": "저장소 이름을 힌트로 사용",
           "repoNameHintDescription": "저장소 이름을 더 잘 인식하도록 돕습니다.",
-          "repoSaveFailed": "저장소 용어를 저장하지 못했습니다. 이 저장소의 호스트에서 Orca 업데이트가 필요할 수 있습니다."
+          "repoSaveFailed": "저장소 용어를 저장하지 못했습니다. 이 저장소의 호스트에서 Orca 업데이트가 필요할 수 있습니다.",
+          "cloudPrompt": "클라우드 전사에 용어 보내기",
+          "cloudPromptDescription": "OpenAI 및 OpenAI 호환 요청에 용어를 프롬프트로 붙입니다.",
+          "imported": "{{added}}개를 가져왔습니다. 이미 있음 {{duplicates}}, 용어 아님 {{skipped}}, 한도 초과 {{overCap}}.",
+          "copied": "목록을 TSV로 복사했습니다.",
+          "import": "목록 가져오기…",
+          "copyList": "TSV로 복사"
         },
         "micTest": {
           "test": "테스트",
@@ -24471,6 +24477,14 @@
           "description": "로드되어 있는 동안 받아쓰기가 바로 시작됩니다.",
           "always": "항상",
           "never": "안 함"
+        },
+        "stylePrompt": {
+          "label": "문체 프롬프트",
+          "empty": "없음. 여기에 예문을 쓰면 Whisper와 OpenAI 호환 모델의 문장부호와 표기를 이끕니다.",
+          "edit": "편집",
+          "hint": "받아쓰기 결과가 이렇게 나왔으면 하는 문장을 한두 개 쓰세요. 비워 두면 쓰지 않습니다.",
+          "cancel": "취소",
+          "save": "저장"
         },
         "phoneQuietStop": {
           "label": "폰 받아쓰기 자동 종료까지 쉬는 시간",

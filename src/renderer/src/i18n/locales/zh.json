@@ -24375,7 +24375,13 @@
           "add": "添加",
           "repoNameHint": "将仓库名用作提示",
           "repoNameHintDescription": "帮助识别仓库名称",
-          "repoSaveFailed": "无法保存仓库的术语，运行此仓库的主机可能需要更新 Orca"
+          "repoSaveFailed": "无法保存仓库的术语，运行此仓库的主机可能需要更新 Orca",
+          "cloudPrompt": "将词汇发送到云端转录",
+          "cloudPromptDescription": "将你的术语作为提示添加到 OpenAI 及兼容 OpenAI 的请求中。",
+          "imported": "已导入 {{added}} 项。已存在 {{duplicates}}，非术语 {{skipped}}，超出上限 {{overCap}}。",
+          "copied": "已将列表复制为 TSV。",
+          "import": "导入列表…",
+          "copyList": "复制为 TSV"
         },
         "micTest": {
           "test": "测试",
@@ -24487,11 +24493,19 @@
           "correctionWordDescription": "说出这个词即可撤回刚说的内容：“四点，{{word}}，五点”",
           "correctionWordOff": "无"
         },
-        "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置"
+        "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置",
+        "stylePrompt": {
+          "label": "风格提示",
+          "empty": "无。在此填写示例句子，可引导 Whisper 及兼容 OpenAI 的模型的标点和拼写。",
+          "edit": "编辑",
+          "hint": "按你希望听写呈现的样子写一两句话。留空则不使用。",
+          "cancel": "取消",
+          "save": "保存"
         },
         "phoneQuietStop": {
           "label": "手机在停顿多久后停止",
           "short": "越短，停止说话后手机听写越早结束。"
+        }
       },
       "advanced": {
         "localOnlyNotice": "排查问题用的底层兼容性设置。这些设置保存在此电脑上，而不是 {{host}}"

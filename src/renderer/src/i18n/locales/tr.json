@@ -25293,7 +25293,13 @@
           "add": "Ekle",
           "repoNameHint": "Depo adını ipucu olarak kullan",
           "repoNameHintDescription": "Depo adının tanınmasına yardımcı olur.",
-          "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Orca güncellemesi gerekebilir."
+          "repoSaveFailed": "Deponun terimleri kaydedilemedi. Bu deponun ana makinesinde Orca güncellemesi gerekebilir.",
+          "cloudPrompt": "Kelime dağarcığını bulut transkripsiyonuna gönder",
+          "cloudPromptDescription": "Terimlerinizi OpenAI ve OpenAI uyumlu isteklere istem olarak ekler.",
+          "imported": "{{added}} içe aktarıldı. Zaten var {{duplicates}}, terim değil {{skipped}}, sınırın üstünde {{overCap}}.",
+          "copied": "Liste TSV olarak kopyalandı.",
+          "import": "Listeyi içe aktar…",
+          "copyList": "TSV olarak kopyala"
         },
         "micTest": {
           "test": "Test et",
@@ -25405,6 +25411,14 @@
           "edit": "Düzenle",
           "removeLabel": "OpenAI uyumlu sağlayıcıyı kaldır",
           "setUp": "Kur"
+        },
+        "stylePrompt": {
+          "label": "Üslup istemi",
+          "empty": "Yok. Buradaki örnek cümleler Whisper ve OpenAI uyumlu modellerde noktalama ve yazımı yönlendirir.",
+          "edit": "Düzenle",
+          "hint": "Dikte sonucunun nasıl görünmesini istiyorsanız öyle bir iki cümle yazın. Hiçbiri için boş bırakın.",
+          "cancel": "İptal",
+          "save": "Kaydet"
         },
         "phoneQuietStop": {
           "label": "Telefon şu kadar duraklamadan sonra durur",

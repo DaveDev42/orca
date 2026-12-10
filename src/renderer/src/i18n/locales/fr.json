@@ -25366,7 +25366,13 @@
           "add": "Ajouter",
           "repoNameHint": "Utiliser le nom du dépôt comme indice",
           "repoNameHintDescription": "Aide à reconnaître le nom du dépôt.",
-          "repoSaveFailed": "Impossible d’enregistrer les termes du dépôt. L’hôte de ce dépôt doit peut-être mettre Orca à jour."
+          "repoSaveFailed": "Impossible d’enregistrer les termes du dépôt. L’hôte de ce dépôt doit peut-être mettre Orca à jour.",
+          "cloudPrompt": "Envoyer le vocabulaire à la transcription cloud",
+          "cloudPromptDescription": "Ajoute vos termes comme prompt aux requêtes OpenAI et compatibles OpenAI.",
+          "imported": "{{added}} importés. Déjà présents {{duplicates}}, pas des termes {{skipped}}, au-delà de la limite {{overCap}}.",
+          "copied": "Liste copiée au format TSV.",
+          "import": "Importer une liste…",
+          "copyList": "Copier en TSV"
         },
         "micTest": {
           "test": "Tester",
@@ -25460,6 +25466,14 @@
           "description": "La dictée démarre aussitôt tant qu’il est chargé.",
           "always": "Toujours",
           "never": "Jamais"
+        },
+        "stylePrompt": {
+          "label": "Prompt de style",
+          "empty": "Aucun. Des phrases d’exemple ici orientent la ponctuation et l’orthographe dans Whisper et les modèles compatibles OpenAI.",
+          "edit": "Modifier",
+          "hint": "Écrivez une ou deux phrases comme vous voulez que la dictée sorte. Laissez vide pour aucun.",
+          "cancel": "Annuler",
+          "save": "Enregistrer"
         },
         "phoneQuietStop": {
           "label": "Le téléphone s’arrête après une pause de",
