@@ -1,5 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { currentSoftKeyboardHeight } from '../../platform/keyboard/keyboard-occlusion'
+import {
+  isHardwareKeyboardAttached,
+  useHardwareKeyboardAttached
+} from '../../platform/keyboard/hardware-keyboard'
+import { useTerminalTabKeyCommands } from '../../hardware-keyboard/use-terminal-tab-key-commands'
+import { installTerminalStrayKeyRedirect } from './terminal-stray-key-redirect'
 import {
   clearTerminalLiveInputFocusTimer,
   focusTerminalLiveInputTarget,
@@ -79,6 +85,13 @@ export function useTerminalLiveInputFocus<T extends TerminalLiveInputFocusTarget
       if (handle !== activeHandleRef.current || !context.canSend) {
         return
       }
+      // Fork (hardware-keyboard): with a hardware keyboard nothing on screen is tapped to type, so
+      // the field takes focus inside the tap too. iPadOS WebKit hands key input to a focused field
+      // only for focus that comes from a user interaction or while the web view already has it; a
+      // focus from the timer alone leaves the field focused with no keys arriving.
+      if (isHardwareKeyboardAttached() && typeof document !== 'undefined') {
+        focusLiveInput()
+      }
       // WKWebView still owns first responder during its touchend notification.
       scheduleTerminalLiveInputFocus(timerRef, () => {
         if (activeHandleRef.current === handle) {
@@ -88,6 +101,46 @@ export function useTerminalLiveInputFocus<T extends TerminalLiveInputFocusTarget
     },
     [activeHandleRef, focusLiveInput, timerRef]
   )
+
+  // Fork (hardware-keyboard): keys that reach the page while focus sits off the field go to it.
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return undefined
+    }
+    return installTerminalStrayKeyRedirect(document, {
+      field: () => {
+        const node: unknown = inputRef.current
+        return typeof HTMLElement !== 'undefined' && node instanceof HTMLElement ? node : null
+      },
+      active: () => contextRef.current.canSend && activeHandleRef.current !== null
+    })
+  }, [activeHandleRef, inputRef])
+
+  // Fork (hardware-keyboard): Tab and Shift+Tab come back from the shell as claimed chords (iPadOS
+  // keeps Tab from the page); they go through the field's own key handling as if typed there.
+  const hardwareKeyboard = useHardwareKeyboardAttached()
+  const sendTab = useCallback(
+    (shift: boolean) => {
+      const node: unknown = inputRef.current
+      if (typeof HTMLElement === 'undefined' || !(node instanceof HTMLElement)) {
+        return
+      }
+      if (document.activeElement !== node) {
+        node.focus()
+      }
+      node.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Tab',
+          code: 'Tab',
+          shiftKey: shift,
+          bubbles: true,
+          cancelable: true
+        })
+      )
+    },
+    [inputRef]
+  )
+  useTerminalTabKeyCommands(hardwareKeyboard && canSend, sendTab)
 
   return { focusLiveInput, handleTerminalTap, resetLiveInputFocus }
 }
