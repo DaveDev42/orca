@@ -1,5 +1,6 @@
 import { TERMINAL_SETTINGS_STORAGE_KEYS } from '../../page-storage/page-storage-keys'
 import type { BridgeClientNotifications } from './bridge-client-notifications'
+import { createHardwareKeyboardListeners } from './bridge-client-hardware-keyboard-listeners'
 import {
   readShellSession,
   refreshShellSettings,
@@ -58,6 +59,8 @@ export type BridgeClientShellSession = {
   onRouteUpdate: (listener: (route: BridgeInitRoute | null) => void) => () => void
   onSafeAreaInsetsUpdate: (listener: (insets: BridgeSafeAreaInsets) => void) => () => void
   onKeyboardInsetUpdate: (listener: (height: number) => void) => () => void
+  /** Fires when an `init` moved the shell's hardware-keyboard reading. */
+  onHardwareKeyboardUpdate: (listener: (attached: boolean | null) => void) => () => void
   /** Fires when an `init` moved the fold the page holds, including a replacement's. */
   onPageGeometryUpdate: (listener: (geometry: BridgePageGeometry) => void) => () => void
   onFoldDivisionUpdate: (listener: (division: BridgeFoldDivision | null) => void) => () => void
@@ -78,6 +81,7 @@ export type BridgeShellSessionListeners = Pick<
   | 'onStorageUpdate'
   | 'onSafeAreaInsetsUpdate'
   | 'onKeyboardInsetUpdate'
+  | 'onHardwareKeyboardUpdate'
   | 'onColorSchemeUpdate'
   | 'onUiLocaleUpdate'
   | 'onPageGeometryUpdate'
@@ -96,6 +100,7 @@ export function shellSessionListeners(
     onStorageUpdate: session.onStorageUpdate,
     onSafeAreaInsetsUpdate: session.onSafeAreaInsetsUpdate,
     onKeyboardInsetUpdate: session.onKeyboardInsetUpdate,
+    onHardwareKeyboardUpdate: session.onHardwareKeyboardUpdate,
     onColorSchemeUpdate: session.onColorSchemeUpdate,
     onUiLocaleUpdate: session.onUiLocaleUpdate,
     onPageGeometryUpdate: session.onPageGeometryUpdate,
@@ -138,6 +143,7 @@ export function createBridgeClientShellSession(args: {
   const routeUpdateListeners = new Set<(route: BridgeInitRoute | null) => void>()
   const insetsListeners = new Set<(insets: BridgeSafeAreaInsets) => void>()
   const keyboardListeners = new Set<(height: number) => void>()
+  const hardwareKeyboardListeners = createHardwareKeyboardListeners()
   const geometryListeners = new Set<(geometry: BridgePageGeometry) => void>()
   const foldListeners = new Set<(division: BridgeFoldDivision | null) => void>()
   const railListeners = new Set<(keys: BridgeTerminalKeyRail) => void>()
@@ -178,6 +184,8 @@ export function createBridgeClientShellSession(args: {
       const safeAreaInsets = held === null || movedInsets ? sent : held.safeAreaInsets
       const keyboardInset = message.keyboardInset ?? 0
       const movedKeyboard = held !== null && held.keyboardInset !== keyboardInset
+      const hardwareKeyboard = message.hardwareKeyboard ?? null
+      const movedHardwareKeyboard = held !== null && held.hardwareKeyboard !== hardwareKeyboard
       const sentGeometry = message.pageGeometry ?? EMPTY_PAGE_GEOMETRY
       const movedGeometry = held !== null && !samePageGeometry(held.pageGeometry, sentGeometry)
       const pageGeometry = held === null || movedGeometry ? sentGeometry : held.pageGeometry
@@ -214,6 +222,7 @@ export function createBridgeClientShellSession(args: {
               route: message.route ?? null,
               safeAreaInsets,
               keyboardInset,
+              hardwareKeyboard,
               pageGeometry,
               foldDivision,
               terminalKeyRail,
@@ -237,6 +246,7 @@ export function createBridgeClientShellSession(args: {
       }
       announce(movedInsets, insetsListeners, safeAreaInsets)
       announce(movedKeyboard, keyboardListeners, keyboardInset)
+      hardwareKeyboardListeners.notify(movedHardwareKeyboard, hardwareKeyboard)
       announce(movedGeometry, geometryListeners, pageGeometry)
       announce(movedFold, foldListeners, foldDivision)
       announce(movedRail, railListeners, terminalKeyRail)
@@ -271,6 +281,7 @@ export function createBridgeClientShellSession(args: {
     onRouteUpdate: listenTo(routeUpdateListeners),
     onSafeAreaInsetsUpdate: listenTo(insetsListeners),
     onKeyboardInsetUpdate: listenTo(keyboardListeners),
+    onHardwareKeyboardUpdate: hardwareKeyboardListeners.add,
     onPageGeometryUpdate: listenTo(geometryListeners),
     onFoldDivisionUpdate: listenTo(foldListeners),
     onTerminalKeyRailUpdate: listenTo(railListeners),

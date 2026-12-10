@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createTerminalDocumentScope } from '../document-scope'
 import type { TerminalDocumentTerminal } from '../document-terminal-shape'
 import { attachTermObservers } from '../engine/term-observers'
+import { handleMsg } from '../host-bridge/host-message-router'
 import { startSelectionMenuButtons } from './selection-menu-buttons'
 import { syncSelectionHandleToViewportPoint } from './selection-overlay'
 
@@ -49,6 +50,12 @@ async function openPhone(output: string) {
   return {
     scope,
     write,
+    /** Cmd+A then Cmd+C on a hardware keyboard, which reach the page as host messages. */
+    hardwareCopyAll: () => {
+      handleMsg(scope, { type: 'do-select-all' })
+      handleMsg(scope, { type: 'copy-selection' })
+      return posted.findLast(({ type }) => type === 'selection')?.text
+    },
     selectAll: () => scope.btnSelAll!.click(),
     copy: () => {
       scope.btnCopy!.click()
@@ -87,4 +94,9 @@ it('cancels instead of copying when nothing was printed', async () => {
   const phone = await openPhone('')
   phone.selectAll()
   expect([phone.copy(), phone.scope.sel]).toEqual([undefined, null])
+})
+
+it('leaves the empty rows out for a hardware keyboard too', async () => {
+  const phone = await openPhone('one\r\n')
+  expect(phone.hardwareCopyAll()).toBe('one')
 })

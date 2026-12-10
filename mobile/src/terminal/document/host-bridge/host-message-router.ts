@@ -8,6 +8,7 @@ import { reflow } from '../viewport/reflow'
 import { resumeTerminalDataReplyAuthority } from '../engine/query-reply'
 import { applyChromeColors, repositionOverlay } from '../selection/selection-overlay'
 import { cancelSelect } from '../selection/selection-mode'
+import { copyTerminalSelection, selectAllTerminal } from '../selection/selection-menu-buttons'
 import { applyTerminalTheme } from '../engine/terminal-theme'
 import { applyTerminalHostSettings } from '../engine/terminal-host-settings'
 import {
@@ -137,6 +138,17 @@ export function handleMsg(scope: TerminalDocumentScope, msg: TerminalHostMessage
     if (scope.term !== scope.committedTerm) {
       scope.term?.scrollToBottom()
     }
+  } else if (msg.type === 'scroll-to-top') {
+    scope.pendingReplayScrollAnchorRows = null
+    suspendSurfaceTouchGestures(scope)
+    scope.committedTerm?.scrollToTop()
+    if (scope.term !== scope.committedTerm) {
+      scope.term?.scrollToTop()
+    }
+  } else if (msg.type === 'copy-selection') {
+    if (scope.selMode === 'select') {
+      copyTerminalSelection(scope)
+    }
   } else if (msg.type === 'clear') {
     setDocumentPredictiveInitReplaying(scope, false)
     resetDocumentPredictiveEcho(scope)
@@ -207,19 +219,12 @@ export function handleMsg(scope: TerminalDocumentScope, msg: TerminalHostMessage
     resetDocumentPredictiveEcho(scope)
     if (scope.term) {
       try {
-        scope.term.selectAll()
-        const b = scope.term.buffer.active
         if (scope.selMode !== 'select') {
           scope.selMode = 'select'
           scope.selectionOverlay!.classList.add('active')
           notify(scope, { type: 'set-select-mode', enabled: true })
         }
-        scope.sel = {
-          anchor: { col: 0, row: 0 },
-          focus: { col: scope.term.cols - 1, row: b.length - 1 },
-          activeHandle: null
-        }
-        repositionOverlay(scope)
+        selectAllTerminal(scope)
       } catch {}
     }
   }
