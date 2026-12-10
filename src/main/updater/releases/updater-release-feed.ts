@@ -11,6 +11,7 @@ import { ReleaseFeedPreflightError, type CheckFailureSource } from '../lifecycle
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import { UpdaterInstallExecution } from '../lifecycle/updater-install-execution'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import { getForkUpdatePolicy } from '../fork-update-source'
 
 export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
   protected clearPrereleaseFallbackContextIfSettled(): void {
@@ -217,6 +218,13 @@ export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
           ? 'Could not resolve perf update feed'
           : 'Could not resolve the required update feed'
       )
+    }
+    // The fork publishes only pre-releases: no newer one means up to date, not a missing stable release.
+    if (
+      releaseTagsResult.state === 'no-newer' &&
+      !getForkUpdatePolicy(currentVersion).stableFallback
+    ) {
+      return 'not-available'
     }
     if (releaseDelay?.heldRelease) {
       // Everything newer is still inside the delay; the stable fallback would offer it anyway.
