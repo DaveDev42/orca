@@ -1307,6 +1307,7 @@
     "worktree.releaseBotHome",
     "worktree.resolveCallerParent",
     "diagnostics.appendMobileAudioTrace",
+    "diagnostics.appendMobileConnectTrace",
     "diagnostics.appendMobileDictationTrace",
     "pairing.declareMobileDevice",
     "speech.voiceSettings.get",
