@@ -10,6 +10,7 @@ import {
   pruneMobileNativeChatDraftSkills,
   useMobileComposerFocus
 } from './drafts/mobile-native-chat-draft-inputs'
+import { useMobileNativeChatComposerAutoSend } from './dictation/use-mobile-native-chat-composer-auto-send'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
 import { useRef } from 'react'
 import { Keyboard, View, type HostInstance, type TextInputInstance } from 'react-native'
@@ -262,6 +263,8 @@ export function MobileNativeChatComposer({
     draftScopeKey,
     !editSession && !readOnly
   )
+  // A dictation that ended on its own sends once its words reach the draft.
+  useMobileNativeChatComposerAutoSend(draftScopeKey, !!editSession, value, canSend, handleSend)
   const composerIdle =
     !editSession &&
     value === '' &&

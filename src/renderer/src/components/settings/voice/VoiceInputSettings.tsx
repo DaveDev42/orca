@@ -3,6 +3,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { VoiceMicrophoneSetting } from './VoiceMicrophoneSetting'
 import { VoiceSilenceStopSetting } from './VoiceSilenceStopSetting'
+import { VoicePhoneQuietStopSetting } from './VoicePhoneQuietStopSetting'
+import { VoiceDesktopAutoStopSettings } from './VoiceDesktopAutoStopSettings'
 
 type VoiceInputSettingsProps = {
   voiceSettings: VoiceSettings
@@ -24,6 +26,14 @@ export function VoiceInputSettings({
         onUpdateVoiceSettings={onUpdateVoiceSettings}
       />
       <VoiceSilenceStopSetting
+        voiceSettings={voiceSettings}
+        onUpdateVoiceSettings={onUpdateVoiceSettings}
+      />
+      <VoiceDesktopAutoStopSettings
+        voiceSettings={voiceSettings}
+        onUpdateVoiceSettings={onUpdateVoiceSettings}
+      />
+      <VoicePhoneQuietStopSetting
         voiceSettings={voiceSettings}
         onUpdateVoiceSettings={onUpdateVoiceSettings}
       />
