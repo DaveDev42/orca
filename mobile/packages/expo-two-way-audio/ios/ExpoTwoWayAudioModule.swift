@@ -10,11 +10,16 @@ public class ExpoTwoWayAudioModule: Module {
     private var audioEngine: AudioEngine?
     // OnDeviceSpeechController on iOS 26 and later; nil before, where every speech function answers unsupported.
     private var speech: AnyObject?
+    // Async functions may run concurrently; two overlapping initialize calls would build two engines, and the one
+    // overwritten here would keep its voice I/O (and a car's call mode) up with nothing left to tear it down.
+    private let initializeLock = NSLock()
     public func definition() -> ModuleDefinition {
         Name("ExpoTwoWayAudio")
 
         OnCreate { [weak self] in
             guard let self else { return }
+            // From app start on, so route, interruption and volume changes between dictations are in the trace.
+            OrcaAudioTrace.shared.startObserving()
             let permissionsManager = self.appContext?.permissions
             EXPermissionsMethodsDelegate.register(
                 [
@@ -36,8 +41,11 @@ public class ExpoTwoWayAudioModule: Module {
         }
 
         AsyncFunction("initialize") { () -> Bool in
+            self.initializeLock.lock()
+            defer { self.initializeLock.unlock() }
             do {
                 if self.audioEngine != nil {
+                    orcaAudioLogLine("initialize reused the existing engine")
                     return true
                 }
                 self.audioEngine = try AudioEngine()
@@ -46,7 +54,7 @@ public class ExpoTwoWayAudioModule: Module {
                 self.setupAudioInterruptionCallback()
                 return true
             } catch {
-                print("Failed to initialize AudioEngine: \(error)")
+                orcaAudioLogLine("initialize failed: \(error)")
                 return false
             }
         }
@@ -100,6 +108,53 @@ public class ExpoTwoWayAudioModule: Module {
                 }
             } else {
                 print("This code only runs on iOS 14 and lower")
+            }
+        }
+
+        // JavaScript's side of the audio story (who opened, began, ended or released the session and why), so a
+        // stuck session in the device log names its caller. Best effort; carries no data beyond the message.
+        Function("audioLog") { (message: String) in
+            orcaAudioLogLine("js: \(message)")
+        }
+
+        // The in-memory trace ring (see OrcaAudioTrace): lines with a step above `afterStep`, oldest first. JavaScript
+        // ships them to the paired desktop; only state and route text, never audio or transcripts.
+        Function("getAudioTrace") { (afterStep: Int, limit: Int) -> [String: Any] in
+            OrcaAudioTrace.shared.snapshot(after: afterStep, limit: limit)
+        }
+
+        // One line with the whole session state (category, mode, options, route, rates, volume), so a shipped batch
+        // starts from a known state even when nothing changed since the last one.
+        Function("markAudioState") { (label: String) in
+            orcaAudioLogLine("state \(label) \(orcaAudioSessionSummary())")
+        }
+
+        // The dictation audio switches of the phone's Voice settings (OrcaAudioTunables); a change applies from the
+        // next recording.
+        Function("getAudioTunables") { () -> [String: Bool] in
+            OrcaAudioTunables.load(from: .standard).dictionary
+        }
+
+        Function("setAudioTunable") { (name: String, value: Bool) -> Bool in
+            let saved = OrcaAudioTunables.save(name, value, to: .standard)
+            orcaAudioLogLine("tunable \(name)=\(value ? "on" : "off") saved=\(saved)")
+            return saved
+        }
+
+        // Preferred (what the user picked) and active (what the current input runs) system microphone mode.
+        Function("getMicrophoneModes") { () -> [String: String] in
+            guard #available(iOS 15.0, *) else { return [:] }
+            return [
+                "preferred": orcaMicrophoneModeName(AVCaptureDevice.preferredMicrophoneMode),
+                "active": orcaMicrophoneModeName(AVCaptureDevice.activeMicrophoneMode),
+            ]
+        }
+
+        // Apps cannot set the mode; this opens the system picker (remembered per app).
+        Function("showMicrophoneModePicker") {
+            guard #available(iOS 15.0, *) else { return }
+            DispatchQueue.main.async {
+                AVCaptureDevice.showSystemUserInterface(.microphoneModes)
             }
         }
 
