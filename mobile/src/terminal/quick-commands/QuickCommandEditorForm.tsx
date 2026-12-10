@@ -149,6 +149,8 @@ export function QuickCommandEditorForm({
         }
       />
       <MessageBox
+        // Fork: an agent prompt is said; a shell command is typed.
+        dictation={isAgent}
         monospace={!isAgent}
         value={isAgent ? draft.prompt : draft.command}
         onChangeText={(text) => onChange(isAgent ? { prompt: text } : { command: text })}
