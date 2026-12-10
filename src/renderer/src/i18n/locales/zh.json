@@ -23147,6 +23147,10 @@
           "correctionWordOff": "无"
         },
         "localOnlyNotice": "在任意面板中用说话代替打字。这些设置仅对此电脑生效，{{host}} 会保留自己的设置"
+        },
+        "phoneQuietStop": {
+          "label": "手机在停顿多久后停止",
+          "short": "越短，停止说话后手机听写越早结束。"
       },
       "advanced": {
         "localOnlyNotice": "排查问题用的底层兼容性设置。这些设置保存在此电脑上，而不是 {{host}}"
