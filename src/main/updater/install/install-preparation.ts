@@ -72,7 +72,7 @@ export class InstallPreparation {
       return false
     }
     const automatic = trigger === 'automatic'
-    if (automatic && !settings.isAutomaticDownloadAndInstallEnabled()) {
+    if (automatic && !settings.isAutomaticRestartEnabled()) {
       this.cancelAutomaticInstall(version)
       return false
     }

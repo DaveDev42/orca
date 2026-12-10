@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { isUpdaterAvailable } from '../fork-update-source'
+import { assertUpstreamBuildsAllowed, isUpdaterAvailable } from '../fork-update-source'
 import {
   getVersionChannel,
   hasDedicatedReleaseRepo,
@@ -111,6 +111,7 @@ export class ChosenBuildChecks {
   }
 
   async list(channel: ReleaseChannel, options?: ReleaseBuildListOptions): Promise<ReleaseBuild[]> {
+    assertUpstreamBuildsAllowed()
     return this.releaseBuildCache.list(channel, options)
   }
 
@@ -119,6 +120,12 @@ export class ChosenBuildChecks {
     const { feed, available, check, status, results, nudges } = this.updater
     if (!isUpdaterAvailable()) {
       status.send({ state: 'not-available', userInitiated: true })
+      return
+    }
+    try {
+      assertUpstreamBuildsAllowed()
+    } catch (error) {
+      status.send({ state: 'error', ...updaterErrorMessage(error), userInitiated: true })
       return
     }
     // Enforce platform artifact availability in main; renderer-disabled options do not protect IPC.
