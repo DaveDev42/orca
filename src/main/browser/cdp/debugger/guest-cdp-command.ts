@@ -68,7 +68,8 @@ export function sendGuestCdpCommand(
       method === 'Input.dispatchMouseEvent' &&
       sessionId === undefined &&
       params &&
-      guest.isOffscreen()
+      // A wheel is routed on visible pages too: their page-level wheel does not scroll a cross-site frame either.
+      (guest.isOffscreen() || params.type === 'mouseWheel')
         ? sendOffscreenPagePointerInput(guest, sendRaw, params)
         : sendRaw(method, params, sessionId)
     )
