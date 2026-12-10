@@ -6,6 +6,7 @@ import {
   MobileDictationMicIcon,
   MobileDictationRetryButton
 } from '../../../../dictation/MobileDictationLiveControls'
+import { usePrewarmWhenMicShown } from '../../../../dictation/mobile-dictation-prewarm'
 import { useMobileDictationCancelDrop } from '../../../../dictation/use-mobile-dictation-cancel-drop'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { keepHeldPressThroughLongPress } from '../../../../platform/held-press-long-press'
@@ -55,6 +56,7 @@ export function MobileNativeChatComposerMic({
   const inputStyles = useThemedStyles(inputStylesSheet)
   const t = useMobileTranslation()
   const live = useContext(MobileDictationLiveContext)
+  usePrewarmWhenMicShown(!disabled && onMicPress !== undefined)
   const release = useMobileDictationCancelDrop(cancelRef, live?.cancel, onMicPressOut)
   // Focus taken from the field closes the keyboard, and the mic's blur ends a held press.
   const keepsField = useKeyboardPersistingTaps('always')
