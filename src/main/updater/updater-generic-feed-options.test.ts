@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGenericUpdateFeedOptions } from './updater-generic-feed-options'
+import { UPDATE_RELEASE_REPO } from './fork-update-source'
 import {
   isGitHubReleaseTransitionFailure,
   isMissingUpdateManifestFailure
@@ -134,8 +135,8 @@ describe('Windows bridge updater feed and readiness', () => {
       probeRemoteServerTagReadiness('v1.4.306', { hostPlatform: 'win32' })
     ).resolves.toEqual({ readiness: 'ready', daemonProtocolVersion: null })
     expect(probedUrls.sort()).toEqual([
-      'https://github.com/stablyai/orca/releases/download/v1.4.306/stable-arm64.yml',
-      'https://github.com/stablyai/orca/releases/download/v1.4.306/stable.yml'
+      `https://github.com/${UPDATE_RELEASE_REPO}/releases/download/v1.4.306/stable-arm64.yml`,
+      `https://github.com/${UPDATE_RELEASE_REPO}/releases/download/v1.4.306/stable.yml`
     ])
   })
 })
