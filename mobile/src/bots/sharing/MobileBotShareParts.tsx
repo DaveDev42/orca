@@ -369,6 +369,7 @@ export function ShareListPage({ list, ctx }: { list: ShareList; ctx: ShareContex
       return (
         <View style={styles.note}>
           <TextField
+            dictation
             value={ctx.note}
             onChangeText={ctx.setNote}
             multiline
