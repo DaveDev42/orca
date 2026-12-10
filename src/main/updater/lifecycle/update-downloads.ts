@@ -28,7 +28,7 @@ import { AUTO_UPDATE_RETRY_INTERVAL_MS } from './updater-state'
 export class UpdateDownloads {
   constructor(
     private readonly updater: {
-      settings: Pick<UpdaterSettings, 'isAutomaticDownloadAndInstallEnabled'>
+      settings: Pick<UpdaterSettings, 'isAutomaticDownloadEnabled' | 'isAutomaticRestartEnabled'>
       feed: UpdateFeed
       available: AvailableUpdate
       check: Pick<UpdateCheckRun, 'launchPending' | 'queuedUserCheck'>
@@ -111,7 +111,7 @@ export class UpdateDownloads {
     if (handoff.isRequested) {
       return
     }
-    const automatic = settings.isAutomaticDownloadAndInstallEnabled()
+    const automatic = settings.isAutomaticRestartEnabled()
     status.send(automatic ? { ...download, installing: true } : download, { force: true })
     if (automatic) {
       installs.request('automatic')
@@ -133,7 +133,7 @@ export class UpdateDownloads {
     const { settings, feed, available, quitTimeInstall } = this.updater
     return (
       app.isPackaged &&
-      settings.isAutomaticDownloadAndInstallEnabled() &&
+      settings.isAutomaticDownloadEnabled() &&
       quitTimeInstall.isSupported &&
       available.isAutomaticOffer(version) &&
       feed.isRoutine
