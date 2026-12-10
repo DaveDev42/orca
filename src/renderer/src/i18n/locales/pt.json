@@ -25222,7 +25222,13 @@
           "add": "Adicionar",
           "repoNameHint": "Usar o nome do repositório como dica",
           "repoNameHintDescription": "Ajuda a reconhecer o nome do repositório.",
-          "repoSaveFailed": "Não foi possível salvar os termos do repositório. O host deste repositório pode precisar de uma atualização do Orca."
+          "repoSaveFailed": "Não foi possível salvar os termos do repositório. O host deste repositório pode precisar de uma atualização do Orca.",
+          "cloudPrompt": "Enviar o vocabulário para a transcrição na nuvem",
+          "cloudPromptDescription": "Adiciona seus termos como prompt às solicitações da OpenAI e compatíveis com a OpenAI.",
+          "imported": "{{added}} importados. Já existentes {{duplicates}}, não são termos {{skipped}}, acima do limite {{overCap}}.",
+          "copied": "Lista copiada como TSV.",
+          "import": "Importar lista…",
+          "copyList": "Copiar como TSV"
         },
         "micTest": {
           "test": "Testar",
@@ -25334,11 +25340,19 @@
           "removeLabel": "Remover provedor compatível com OpenAI",
           "setUp": "Configurar"
         },
-        "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias."
+        "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias.",
+        "stylePrompt": {
+          "label": "Prompt de estilo",
+          "empty": "Nenhum. Frases de exemplo aqui orientam a pontuação e a grafia no Whisper e em modelos compatíveis com a OpenAI.",
+          "edit": "Editar",
+          "hint": "Escreva uma ou duas frases do jeito que você quer que o ditado saia. Deixe vazio para nenhum.",
+          "cancel": "Cancelar",
+          "save": "Salvar"
         },
         "phoneQuietStop": {
           "label": "O telefone para após uma pausa de",
           "short": "Mais curto encerra o ditado no telefone mais cedo depois que você para de falar."
+        }
       },
       "advanced": {
         "localOnlyNotice": "Configurações de compatibilidade de baixo nível para solução de problemas. Estas configurações ficam salvas neste computador, não em {{host}}."
