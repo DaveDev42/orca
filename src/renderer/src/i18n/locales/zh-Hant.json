@@ -23758,6 +23758,10 @@
           "description": "模型載入期間，聽寫會立即開始。",
           "always": "一律",
           "never": "永不"
+        },
+        "phoneQuietStop": {
+          "label": "手機在停頓多久後停止",
+          "short": "越短，停止說話後手機聽寫越早結束。"
         }
       },
       "advanced": {

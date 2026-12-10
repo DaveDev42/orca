@@ -24133,6 +24133,10 @@
           "setUp": "Einrichten"
         },
         "localOnlyNotice": "Sprich, statt in einem beliebigen Bereich zu tippen. Diese Einstellungen gelten nur für diesen Computer; {{host}} behält seine eigenen."
+        },
+        "phoneQuietStop": {
+          "label": "Telefon stoppt nach einer Pause von",
+          "short": "Kürzer beendet das Diktat auf dem Telefon früher, nachdem du aufhörst zu sprechen."
       },
       "advanced": {
         "localOnlyNotice": "Systemnahe Kompatibilitätseinstellungen zur Fehlerbehebung. Diese Einstellungen werden auf diesem Computer gespeichert, nicht auf {{host}}."
