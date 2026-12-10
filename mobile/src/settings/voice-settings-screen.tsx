@@ -26,6 +26,7 @@ import {
 } from '../../../src/shared/speech/dictation/dictation-shortcut-mode'
 import { SettingsNote, SettingsScreen, SettingsSection } from './settings-screen-frame'
 import { VoiceTranscribeOnSection } from './voice-transcribe-on-section'
+import { VoiceAudioTuningSection } from './voice-audio-tuning-section'
 import { dictationModes, isDictationShortcutMode } from './voice-dictation-modes'
 
 const POLL_INTERVAL_MS = 1500
@@ -410,6 +411,7 @@ export default function VoiceSettingsScreen({
         </>
       )}
       <VoiceTranscribeOnSection />
+      <VoiceAudioTuningSection />
     </SettingsScreen>
   )
 }

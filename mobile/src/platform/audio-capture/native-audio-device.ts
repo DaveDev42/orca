@@ -1,5 +1,6 @@
 import {
   addExpoTwoWayAudioEventListener,
+  audioLog,
   initialize,
   requestMicrophonePermissionsAsync,
   speechFeed,
@@ -43,6 +44,7 @@ export const nativeAudioDeviceEngine: NativeAudioEngine = {
     toggleRecording(false)
     tearDown()
   },
+  log: audioLog,
   screenLock: nativeMicrophoneScreenLock,
   onMicrophoneData: (handler) =>
     addExpoTwoWayAudioEventListener('onMicrophoneData', (event) => {
