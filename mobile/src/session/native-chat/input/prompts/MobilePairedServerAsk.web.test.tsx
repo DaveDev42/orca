@@ -24,6 +24,10 @@ vi.mock('../../../../i18n/use-mobile-translation', () => ({
 vi.mock('../../transcript/message-content/MobileNativeChatMarkdown', () => ({
   MobileNativeChatMarkdown: () => null
 }))
+// The fork's decline-words mic (dictation-everywhere) would load expo's dictation stack here.
+vi.mock('../../composer/dictation/MobileNativeChatComposerMic', () => ({
+  MobileNativeChatComposerMic: () => null
+}))
 vi.mock('../../../../platform/haptics/haptics', () => ({
   triggerSelection: () => {},
   triggerMediumImpact: () => {}

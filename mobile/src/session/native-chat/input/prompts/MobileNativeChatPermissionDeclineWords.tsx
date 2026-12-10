@@ -18,6 +18,8 @@ import { isPlanApprovalSubject } from '../../../../../../src/shared/agent-sessio
 import type { MobileChatPermission } from './mobile-native-chat-permission'
 import { structuredApprovalOptionId } from './mobile-structured-agent-prompts'
 import { ASK_CARD_PADDING, PROMPT_CARD_TEXT_INSET } from './MobileNativeChatAsk.styles'
+import { useMobileTextFieldMic } from '../../../../dictation/field/use-mobile-field-mic'
+import { MobileNativeChatComposerMic } from '../../composer/dictation/MobileNativeChatComposerMic'
 
 const LINE_MAX_LINES = 4
 
@@ -40,6 +42,14 @@ export function useMobileNativeChatPermissionDeclineWords(
   const inputRef = useRef<TextInputInstance>(null)
   const [words, setWords] = useState('')
   const contentHeight = useTextInputContentHeight(inputRef, words)
+  // The words that go with a decline are said as often as typed.
+  const mic = useMobileTextFieldMic({
+    enabled: permission.declineWords !== undefined,
+    control: MobileNativeChatComposerMic,
+    value: words,
+    onChangeText: setWords,
+    disabled: pending !== null
+  })
   const decline = permission.declineWords
   const declineOption = permission.options.find(
     (option) => structuredApprovalOptionId(option.send) === decline?.optionId
@@ -99,6 +109,7 @@ export function useMobileNativeChatPermissionDeclineWords(
             pending !== null && styles.disabled
           ]}
         />
+        {mic}
         {typed ? (
           <ComposerSendButton
             size="compact"
