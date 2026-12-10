@@ -12,3 +12,47 @@ export const UPDATE_FEED = {
 export function isUpdaterAvailable(): boolean {
   return app.isPackaged && process.env.ORCA_UPDATER_DISABLED !== '1'
 }
+
+// Fork releases are `v1.4.N-dave.k` GitHub pre-releases; nothing else in the feed is a fork build.
+const FORK_RELEASE_VERSION = /^v?\d+\.\d+\.\d+-dave\.\d+$/
+
+export function isForkReleaseVersion(versionOrTag: string): boolean {
+  return FORK_RELEASE_VERSION.test(versionOrTag)
+}
+
+export type ForkUpdatePolicy = {
+  /** Offer only `-dave.k` releases, so a fork build never moves to an upstream build. */
+  forkReleasesOnly: boolean
+  /** Download a new release in the background whenever automatic checks are on (not only in Auto mode). */
+  downloadInBackground: boolean
+  /** Restart Orca by itself once an automatic download finishes. */
+  restartAfterDownload: boolean
+  /** Hold releases for the Settings update delay. */
+  honorUpdateDelay: boolean
+  /** With no newer pre-release, fall back to the repo's latest stable release (the fork has none). */
+  stableFallback: boolean
+}
+
+const UPSTREAM_POLICY: ForkUpdatePolicy = {
+  forkReleasesOnly: false,
+  downloadInBackground: false,
+  restartAfterDownload: true,
+  honorUpdateDelay: true,
+  stableFallback: true
+}
+
+// Why: a fork build downloads each fork release as soon as it is out and installs it when Orca quits
+// (electron-updater autoInstallOnAppQuit), so an update never restarts Orca while it is in use. Fork
+// releases ship only after the port gates, so the update delay would only hold them back.
+const FORK_POLICY: ForkUpdatePolicy = {
+  forkReleasesOnly: true,
+  downloadInBackground: true,
+  restartAfterDownload: false,
+  honorUpdateDelay: false,
+  stableFallback: false
+}
+
+/** The update policy for a running version: fork releases follow the fork policy, anything else upstream's. */
+export function getForkUpdatePolicy(version: string = app.getVersion()): ForkUpdatePolicy {
+  return isForkReleaseVersion(version) ? FORK_POLICY : UPSTREAM_POLICY
+}
