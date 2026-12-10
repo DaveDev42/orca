@@ -3,6 +3,11 @@ import { defineMethod } from '../../core'
 import { readHostLoad } from '../../../../memory/host-load'
 import { toPairedMemoryReply } from '../../../../memory/memory-snapshot-paired-reply'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { getMobileAudioTraceLog } from '../../../../diagnostics/mobile-audio-trace-log'
+import {
+  APPEND_MOBILE_AUDIO_TRACE_METHOD,
+  AppendMobileAudioTraceParamsSchema
+} from '#shared/remote-runtime/diagnostics/mobile-audio-trace-contract'
 
 export const DIAGNOSTICS_METHODS = [
   defineMethod({
@@ -30,5 +35,14 @@ export const DIAGNOSTICS_METHODS = [
       // Paired machines get terminals only unless they opt in with includeAgents: true.
       return toPairedMemoryReply(snapshot, { includeAgents: params.includeAgents === true })
     }
+  }),
+  defineMethod({
+    name: APPEND_MOBILE_AUDIO_TRACE_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
+    params: AppendMobileAudioTraceParamsSchema,
+    // A phone's audio state trace goes to <userData>/mobile-audio-trace.ndjson, capped and rotated there.
+    handler: (params) => getMobileAudioTraceLog().append(params)
   })
 ]

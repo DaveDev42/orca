@@ -1,5 +1,6 @@
 import {
   addExpoTwoWayAudioEventListener,
+  audioLog,
   initialize,
   requestMicrophonePermissionsAsync,
   tearDown,
@@ -38,6 +39,7 @@ const nativeDictationCapture: DictationCapture = {
   // Native events already delivered the tail. Tear down, not just mute, so other apps' audio resumes; the next open re-initializes.
   end: async () => releaseMicrophone(),
   release: releaseMicrophone,
+  log: audioLog,
   onChunk: (handler) =>
     addExpoTwoWayAudioEventListener('onMicrophoneData', (event) => {
       const raw = event.data
