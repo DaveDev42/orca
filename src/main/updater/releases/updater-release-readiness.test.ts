@@ -22,10 +22,12 @@ vi.mock('../../network/http-client', () => ({
   getMainHttpClient: () => ({ fetch: mainHttpFetchMock, proxySession: () => null })
 }))
 
+import { UPDATE_RELEASE_REPO } from '../fork-update-source'
+
 const ORIGINAL_PLATFORM = process.platform
 const ORIGINAL_ARCH = process.arch
 const ORIGINAL_RESOURCES_PATH = process.resourcesPath
-const RELEASES = 'https://github.com/stablyai/orca/releases'
+const RELEASES = `https://github.com/${UPDATE_RELEASE_REPO}/releases`
 
 const tempDirs: string[] = []
 
