@@ -54,7 +54,8 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     ...(options.foldDivision === undefined ? {} : { foldDivision: options.foldDivision }),
     ...(options.terminalKeyRail === undefined ? {} : { terminalKeyRail: options.terminalKeyRail }),
     ...(options.colorScheme === undefined ? {} : { colorScheme: options.colorScheme }),
-    ...(options.uiLocale === undefined ? {} : { uiLocale: options.uiLocale })
+    ...(options.uiLocale === undefined ? {} : { uiLocale: options.uiLocale }),
+    hardwareKeyboard: options.hardwareKeyboard ?? null
   })
   let closed = false
   // Close ends document service until the next ready. Native delivery preserves frame order, so stragglers remain between those markers without an epoch.
@@ -135,6 +136,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
           terminalKeyRail: routes.terminalKeyRail(),
           colorScheme: routes.colorScheme(),
           uiLocale: routes.uiLocale(),
+          hardwareKeyboard: routes.hardwareKeyboard(),
           pageRoutes,
           ...(parsedRouteGrants?.success === true
             ? { pageRouteGrants: parsedRouteGrants.data }
@@ -326,6 +328,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     },
     publishSafeAreaInsets: (next) => routes.publishSafeAreaInsets(next, deliverable()),
     publishKeyboardInset: (next) => routes.publishKeyboardInset(next, deliverable()),
+    publishHardwareKeyboard: (next) => routes.publishHardwareKeyboard(next, deliverable()),
     publishStorage: () => sendInit(true),
     publishHostStatus: () => verdict.publish(() => deliverable() && sendInit(), dispatch),
     publishPageGeometry: (next) => routes.publishPageGeometry(next, deliverable()),

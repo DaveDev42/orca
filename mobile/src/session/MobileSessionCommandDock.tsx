@@ -30,13 +30,23 @@ import { useThemedStyles } from '../theme/themed-styles'
 import { SHEET_CURVE } from '../components/motion/sheet-motion-values'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { MobileSessionController } from './use-mobile-session-controller'
-import { useMobileSessionKeyboardLift } from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
+import {
+  useMobileSessionKeyboardLift,
+  useMobileSessionKeyboardOcclusion
+} from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
 import { useLiveInputCaptureText } from '../terminal/session/input-controls/live-input-capture'
 import { useKeyboardPersistingTaps } from '../platform/keyboard/keyboard-persisting-taps'
 import { MobileDictationLiveContext } from '../dictation/mobile-dictation-live-context'
 import { getResponsiveLayoutMetrics } from '../layout/responsive-layout-metrics'
 import { useTerminalInInstalledApp } from '../terminal/session/accessory-keys/terminal-in-installed-app'
 import { usePhoneDockExpansion } from '../terminal/session/accessory-keys/use-phone-dock-expansion'
+import { useHardwareKeyboardAttached } from '../platform/keyboard/hardware-keyboard'
+import {
+  HardwareKeyboardPreeditChip,
+  HardwareKeyboardReadout,
+  hardwareKeyboardBarReserve,
+  useKeyboardLayoutTrace
+} from './MobileSessionHardwareKeyboardChrome'
 
 // Native iOS reports the lift as the keyboard starts its 250 ms move; Android and the page (even on an iPhone) report it once it has landed.
 const IOS_KEYBOARD_MOTION_MS = 250
@@ -78,7 +88,9 @@ export function MobileSessionCommandDock({
     useTerminalInInstalledApp() &&
     !getResponsiveLayoutMetrics(windowSize.width, windowSize.height).isTabletLayout
   const { insets } = controller
-  const phoneDock = phoneBar && !rail.keysInRail
+  // A hardware keyboard has Esc, Ctrl, Tab and the arrows itself, so the key row steps aside.
+  const hardwareKeyboard = useHardwareKeyboardAttached()
+  const phoneDock = phoneBar && !rail.keysInRail && !hardwareKeyboard
   const expansion = usePhoneDockExpansion({
     controller,
     enabled: phoneDock,
@@ -104,14 +116,22 @@ export function MobileSessionCommandDock({
     isAttachmentBusy,
     attachImage
   } = controller
-  if (!sessionCommandDockShown(controller)) {
-    return null
-  }
+  // A hardware keyboard types into the field out of sight: the bar steps aside with the key row
+  // (back while a dictation runs, so its status shows), the field stays focused under it, and the
+  // shortcut bar's room is reserved in layout rather than lifting the terminal under the header.
+  const occlusion = useMobileSessionKeyboardOcclusion()
   const dictating =
     dictation.isStarting ||
     dictation.isRecording ||
     dictation.isProcessing ||
     live?.failureReason != null
+  const compact = hardwareKeyboard && !dictating
+  const reserve = hardwareKeyboard ? hardwareKeyboardBarReserve(occlusion) : 0
+  const layout = { hardwareKeyboard, compact, occlusion, keyboardLift, reserve }
+  useKeyboardLayoutTrace(controller, layout)
+  if (!sessionCommandDockShown(controller)) {
+    return null
+  }
   const liveStatus = (
     <MobileTerminalLiveInputStatus
       dictation={dictation}
@@ -149,12 +169,13 @@ export function MobileSessionCommandDock({
       // never resizes the terminal; they cover its bottom rows, which lift into view like the keyboard.
       style={[
         dockStyles.dock,
-        { paddingBottom: insets.bottom, marginTop: -overlap },
+        { paddingBottom: Math.max(insets.bottom, reserve), marginTop: -overlap },
+        compact && { paddingTop: 0 },
         phoneDock && { paddingLeft: insets.left, paddingRight: insets.right },
         liftStyle
       ]}
     >
-      {(!phoneDock || expansion.sheetScope !== null) && (
+      {!hardwareKeyboard && (!phoneDock || expansion.sheetScope !== null) && (
         <MobileTerminalMoreKeysSheet
           key={phoneDock ? expansion.sheetScope : 'row-or-rail'}
           controller={controller}
@@ -164,7 +185,7 @@ export function MobileSessionCommandDock({
           onClose={phoneDock ? expansion.collapse : rail.closeMoreKeys}
         />
       )}
-      {rail.keysInRail ? null : (
+      {rail.keysInRail || hardwareKeyboard ? null : (
         <MobileSessionAccessoryKeys
           controller={controller}
           variant={phoneBar ? 'phoneBar' : 'row'}
@@ -196,13 +217,20 @@ export function MobileSessionCommandDock({
           }
         />
       )}
+      <HardwareKeyboardReadout controller={controller} layout={layout} />
+      {compact ? <HardwareKeyboardPreeditChip bottom={Math.max(insets.bottom, reserve)} /> : null}
       {phoneDock ? (
         // The field still takes every keystroke and IME composition; the toolbar replaces its face.
         <View style={dockStyles.hiddenLiveField} pointerEvents="none">
           {liveField}
         </View>
       ) : (
-        <View ref={keepsKeyboard} style={dockStyles.inputBar}>
+        <View
+          ref={keepsKeyboard}
+          style={[dockStyles.inputBar, compact && hiddenCaptureBar]}
+          pointerEvents={compact ? 'none' : 'auto'}
+          aria-hidden={compact}
+        >
           <MobileTerminalLeadingButton
             canSend={canSend && !isAttachmentBusy}
             isAttaching={isAttaching}
@@ -221,6 +249,15 @@ export function MobileSessionCommandDock({
     </Animated.View>
   )
 }
+
+// Out of sight and out of layout, still focused and still typing: the hardware keyboard's target.
+const hiddenCaptureBar = {
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: 0,
+  opacity: 0
+} as const
 
 // Only this field reads the typed text, so a keystroke re-renders it and not the dock or session.
 function LiveInputField({

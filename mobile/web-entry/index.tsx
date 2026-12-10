@@ -69,6 +69,9 @@ import { publishExternalLinkOpener } from '../src/platform/external-links/extern
 import { publishHapticsNotifier } from '../src/platform/haptics/haptics.web'
 import { startBlurringOnKeyboardClose } from '../src/platform/keyboard/keyboard-close-blur.web'
 import { publishShellKeyboardSource } from '../src/platform/keyboard/keyboard-occlusion.web'
+import { publishNativeHardwareKeyboard } from '../src/platform/keyboard/hardware-keyboard'
+import { hostOs } from '../src/platform/host-os'
+import { startShippingKeyboardTrace } from '../src/platform/keyboard/keyboard-trace-shipping'
 import { startKeepingArrowKeysInTextFields } from '../src/platform/keyboard/text-field-arrow-keys.web'
 // Select the page-client provider explicitly; the builder aliases extensionless screen imports to this same web module.
 import { RpcClientProvider } from '../src/transport/connection/client-context.web'
@@ -247,6 +250,14 @@ bootstrapShellPage({
     publishShellKeyboardSource({
       read: () => client.getShellSession()?.keyboardInset ?? 0,
       subscribe: client.onKeyboardInsetUpdate
+    })
+    // A shell that sees the keyboard connect says so; an older one leaves the page's keydown reading.
+    publishNativeHardwareKeyboard(session.hardwareKeyboard)
+    client.onHardwareKeyboardUpdate(publishNativeHardwareKeyboard)
+    // Keyboard state and layout lines (no typed text) go to <userData>/mobile-keyboard-trace.ndjson on the desktop.
+    startShippingKeyboardTrace(client, {
+      device: `${hostOs()} page`,
+      build: session.buildId
     })
     startBlurringOnKeyboardClose()
     startKeepingArrowKeysInTextFields()

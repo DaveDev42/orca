@@ -107,6 +107,7 @@ export type TerminalDocumentTerminal = {
   dispose: () => void
   loadAddon: (addon: TerminalDocumentWebglAddon) => void
   scrollToBottom: () => void
+  scrollToTop: () => void
   scrollLines: (amount: number) => void
 }
 
