@@ -1,3 +1,7 @@
+import type {
+  DictationTimingEvent,
+  DictationTimingFields
+} from '../../../shared/speech/dictation/dictation-timing-trace-line'
 import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
 import type { DictationCleanupResult } from '../../../shared/speech/dictation/dictation-cleanup'
 import { ipcRenderer } from 'electron'
@@ -154,5 +158,7 @@ export const speechApi = {
       callback(data)
     ipcRenderer.on('speech:error', listener)
     return () => ipcRenderer.removeListener('speech:error', listener)
-  }
+  },
+  traceDictationTiming: (event: DictationTimingEvent, fields: DictationTimingFields): void =>
+    ipcRenderer.send('speech:traceDictationTiming', event, fields)
 } satisfies PreloadApi['speech']
