@@ -18961,6 +18961,11 @@
         "MobilePairingLocalPathSwitch": {
           "label": "本機連線",
           "relayOnly": "僅限 Relay：配對時不會向你的 Wi‑Fi 或 Tailscale 網路開放這台電腦。"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "手機無法透過 Relay 連線到這台電腦。",
+          "body": "這台電腦上的 Orca 帳號已登出。重新登入即可恢復連線；區域網路仍可使用。",
+          "dismiss": "關閉"
         }
       },
       "gitlab": {
