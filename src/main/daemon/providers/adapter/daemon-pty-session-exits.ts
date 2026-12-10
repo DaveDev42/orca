@@ -9,11 +9,8 @@ import type { HistoryManager } from '../../history/storage/history-manager'
 import type { DaemonPtyRouterExitEvent } from '../../protocol/daemon-pty-router-events'
 import type { DaemonPtyCheckpointScheduler } from '../checkpointing/daemon-pty-checkpoint-scheduler'
 import { logWslPaneDiagnostic } from '../wsl/daemon-wsl-diagnostic-log'
-import {
-  classifyWslPaneExit,
-  WSL_DISTRO_LOSS_EXIT_CODE,
-  type ReadRunningWslDistros
-} from '../wsl/daemon-wsl-pane-exit'
+import type { ReadRunningWslDistros } from '../wsl/daemon-wsl-pane-exit'
+import { classifyWslPaneExit, WSL_DISTRO_LOSS_EXIT_CODE } from '../wsl/wsl-exit-restore'
 import type { DaemonPtyColdRestores } from './daemon-pty-cold-restores'
 import type { DaemonPtyDaemonRecovery } from './daemon-pty-daemon-recovery'
 import type { DaemonPtyEventSubscriptions } from './daemon-pty-event-subscriptions'
