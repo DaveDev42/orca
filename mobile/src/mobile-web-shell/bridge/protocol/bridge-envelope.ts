@@ -18,6 +18,7 @@ import { BridgePageGeometrySchema } from '../page-geometry/bridge-page-geometry'
 import { BridgeFoldDivisionSchema } from '../page-geometry/bridge-fold-division'
 import { BridgeNotifySchema } from './bridge-notify-envelope'
 import { BRIDGE_BACK_FRAME } from '../page-lifecycle/bridge-page-back'
+import { keyCommandFrameSchema } from '../native-capabilities/bridge-key-command-frame'
 import {
   BRIDGE_TERMINAL_KEY_FRAME,
   BridgeTerminalKeyIdSchema,
@@ -255,6 +256,7 @@ const BridgeHostMessageSchema = z.union([
     key: BridgeTerminalKeyIdSchema,
     inputOwner: z.string().min(1).max(128).optional()
   }),
+  keyCommandFrameSchema,
   z.object({
     v: versionSchema,
     type: z.literal('end'),
