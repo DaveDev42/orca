@@ -17,6 +17,11 @@ export function onSpeechWindowFocus(): void {
   rewarm?.()
 }
 
+/** Re-warms the selected model now, as a composer taking focus asks; nothing before warmup started. */
+export function requestSpeechModelPrewarm(): void {
+  rewarm?.()
+}
+
 /**
  * Keeps this host's selected on-device model loaded while voice is on, so the first dictation
  * does not wait for it. Returns a call that re-warms it when the user is likely to dictate.

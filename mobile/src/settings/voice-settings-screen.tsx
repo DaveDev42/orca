@@ -30,9 +30,7 @@ import {
 } from '#shared/speech/dictation/dictation-shortcut-mode'
 import { SettingsNote, SettingsScreen, SettingsSection } from './settings-screen-frame'
 import { VoiceComputersUnreachable, VoiceSettingsReadFailure } from './voice-settings-unavailable'
-import { VoiceAutoStopSection } from './voice-auto-stop-section'
-import { VoiceTranscribeOnSection } from './voice-transcribe-on-section'
-import { VoiceAudioTuningSection } from './voice-audio-tuning-section'
+import { VoiceForkSections } from './voice-audio-tuning-section'
 import { dictationModes, isDictationShortcutMode } from './voice-dictation-modes'
 import { WaitSpinner } from '../components/feedback/WaitSpinner'
 
@@ -411,9 +409,7 @@ export default function VoiceSettingsScreen({
           <Presence>{shownError ? <SettingsNote error>{shownError}</SettingsNote> : null}</Presence>
         </>
       )}
-      <VoiceAutoStopSection first={false} />
-      <VoiceTranscribeOnSection />
-      <VoiceAudioTuningSection />
+      <VoiceForkSections />
     </SettingsScreen>
   )
 }

@@ -6,10 +6,8 @@ import {
 } from './drafts/mobile-native-chat-draft-store'
 import { MobileNativeChatDraftUnsavedLine } from './drafts/MobileNativeChatDraftUnsavedLine'
 import { useMobileNativeChatComposerDictation } from './dictation/use-mobile-native-chat-composer-dictation'
-import {
-  pruneMobileNativeChatDraftSkills,
-  useMobileComposerFocus
-} from './drafts/mobile-native-chat-draft-inputs'
+import { pruneMobileNativeChatDraftSkills } from './drafts/mobile-native-chat-draft-inputs'
+import { usePrewarmedComposerFocus } from './drafts/use-prewarmed-composer-focus'
 import { useMobileNativeChatComposerAutoSend } from './dictation/use-mobile-native-chat-composer-auto-send'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
 import { useImperativeHandle, useRef } from 'react'
@@ -122,7 +120,7 @@ export function MobileNativeChatComposer({
   const groupRef = useRef<HostInstance>(null)
   // This composer's ✕, which its own held mic may be released over.
   const cancelRef = useRef<HostInstance>(null)
-  const { focused: holdsFocus, fieldFocusProps } = useMobileComposerFocus(draftScopeKey)
+  const { focused: holdsFocus, fieldFocusProps } = usePrewarmedComposerFocus(draftScopeKey)
   const keyboardLeaving = useKeyboardLeaving()
   // The box folds with the keyboard, not when the field lets go of the focus after it.
   const focused = holdsFocus && !keyboardLeaving

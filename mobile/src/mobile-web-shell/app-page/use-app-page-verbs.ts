@@ -45,7 +45,7 @@ export function useAppPageVerbs(args: {
   const connections = useRpcClientContext()
   const openHostStackRoute = useOpenHostStackRoute()
   const openInHostDocument = useOpenHostStackRoute(true)
-  const serveDeviceVerb = useNativeDeviceVerbs(sessionId, '', false)
+  const { serve: serveDeviceVerb } = useNativeDeviceVerbs(sessionId, '')
   const serveImageAction = useNativeImageActions(sessionId)
 
   // One that started over since must not be answered for the page before it.
