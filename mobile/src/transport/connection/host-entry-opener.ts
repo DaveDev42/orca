@@ -1,4 +1,4 @@
-import { declareMobileDevice } from '../../pairing/mobile-device-identity'
+import { createMobileDeviceDeclarationSync } from '../../pairing/mobile-device-declaration-sync'
 import { audioTraceHub } from '../../platform/audio-capture/audio-trace-hub'
 import { attachConnectTrace } from '../../diagnostics/connect-trace/connect-trace-hub'
 import { attachPushRegistration } from '../../notifications/push-registration'
@@ -139,16 +139,8 @@ export async function openHostClientEntry(
         detachPushRegistration = null
       }
     }
-    // Label this phone on the host once per connection, so earlier pairings get named without re-pairing.
-    let declaredDevice = false
-    const syncDeviceDeclaration = (next: ConnectionState): void => {
-      if (next !== 'connected') {
-        declaredDevice = false
-      } else if (!declaredDevice) {
-        declaredDevice = true
-        void declareMobileDevice(client).catch(() => {})
-      }
-    }
+    // Label this phone on the host once per connection and when its name changes in Settings.
+    const deviceDeclaration = createMobileDeviceDeclarationSync(client)
     // Fork: one connect-phase record per attempt, shipped to this host.
     const detachConnectTrace = attachConnectTrace(hostId, client)
     // Ship the phone's audio trace to a connected host; a host from before the method refuses it and is skipped.
@@ -185,7 +177,7 @@ export async function openHostClientEntry(
         current.clientId = hostClientIdOf(client, deviceToken)
       }
       syncPushRegistration(next)
-      syncDeviceDeclaration(next)
+      deviceDeclaration.sync(next)
       syncAudioTrace(next)
       syncDescriptorProbe(next)
       current.state = next
@@ -206,6 +198,7 @@ export async function openHostClientEntry(
       refCount: state.pendingAcquisitions.get(hostId) ?? 0,
       unsubState: () => {
         unsubscribeState()
+        deviceDeclaration.dispose()
         detachConnectTrace()
         detachPushRegistration?.()
         detachPushRegistration = null
