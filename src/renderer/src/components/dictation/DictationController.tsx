@@ -30,6 +30,7 @@ import {
 import { useHoldDictationGesture } from './use-hold-dictation-gesture'
 import { publishDictationMeter } from './dictation-meter-store'
 import { useDictationSilenceStop } from './use-dictation-silence-stop'
+import { useDictationDesktopParity } from './use-dictation-desktop-parity'
 import { stopAfterSilenceSeconds } from '../../../../shared/speech/dictation/dictation-silence-stop'
 import { useDictationSpeechEvents } from './use-dictation-speech-events'
 import { useDictationSpeechModelSetup } from './use-dictation-speech-model-setup'
@@ -63,7 +64,8 @@ export function DictationController() {
     flushBufferedAudio,
     discardBufferedAudio,
     getCapturedChunkCount,
-    getLastSpeechAt
+    getLastSpeechAt,
+    onSpeechEnd
   } = useAudioCapture(publishDictationMeter)
 
   const sessionRef = useRef<DictationSession>(initialDictationSession)
@@ -397,6 +399,9 @@ export function DictationController() {
     isHolding,
     () => void stopDictation()
   )
+
+  const parity = { sessionRef, onSpeechEnd, isHolding, queuedSend, stop: stopDictation }
+  useDictationDesktopParity(dictationState, captureLive, voice, parity)
 
   useDictationSpeechEvents({
     currentSessionId: () => sessionRef.current.sessionId,

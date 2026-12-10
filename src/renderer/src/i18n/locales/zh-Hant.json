@@ -25702,6 +25702,22 @@
         "claudeArtifactToolTitle": "Claude 的 Artifact 工具"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "停頓後停止",
+          "short": "點按開始的聽寫會在你停止說話時結束。按住按鍵或麥克風時會一直錄音，直到放開。"
+        },
+        "desktopQuietStop": {
+          "label": "停頓長度",
+          "short": "越短，停止說話後這台電腦上的聽寫結束得越早。"
+        },
+        "desktopAutoSend": {
+          "label": "停頓後傳送",
+          "short": "停頓結束聽寫時，傳送聽寫的聊天訊息或留言。"
+        },
+        "desktopTerminalEnter": {
+          "label": "停頓後在終端機按 Enter",
+          "short": "執行聽寫的命令列。關閉時，文字留在終端機中等你檢查。"
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} 不支援{{language}}，因此會自動偵測語言。",
           "auto": "自動偵測",
@@ -25898,6 +25914,10 @@
           "description": "模型載入期間，聽寫會立即開始。",
           "always": "一律",
           "never": "永不"
+        },
+        "phoneQuietStop": {
+          "label": "手機在停頓多久後停止",
+          "short": "越短，停止說話後手機聽寫越早結束。"
         }
       },
       "advanced": {
