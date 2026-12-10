@@ -68,6 +68,30 @@ export const FORK_LOCALE_TEXT: Partial<
     'settings.deviceName.title': '이 기기 이름',
     'settings.deviceName.footer': '이 폰과 연결된 컴퓨터에 표시돼요. 비워 두면 시스템 이름을 써요.',
     'settings.deviceName.limit': '최대 {{n}}자',
+    'settings.voiceAudioTuning.heading': '받아쓰기 오디오 (시험)',
+    'settings.voiceAudioTuning.micModeTitle': '마이크 모드',
+    'settings.voiceAudioTuning.micModeSubtitle': '선택: {{preferred}} · 지금: {{active}}',
+    'settings.voiceAudioTuning.micModeHint': '음성 분리가 아니에요. 눌러서 바꿔요.',
+    'settings.voiceAudioTuning.micModeChange': '변경',
+    'settings.voiceAudioTuning.modeVoiceIsolation': '음성 분리',
+    'settings.voiceAudioTuning.modeWideSpectrum': '와이드 스펙트럼',
+    'settings.voiceAudioTuning.modeStandard': '표준',
+    'settings.voiceAudioTuning.vpOnHandsFreeTitle': '차 블루투스 마이크에 음성 처리',
+    'settings.voiceAudioTuning.vpOnHandsFreeSubtitle':
+      '켜면 차에서도 음성 분리 모드가 적용돼요. 예전 빌드에서는 차가 통화와 미디어를 여러 번 오갔어요.',
+    'settings.voiceAudioTuning.vpBeforeActivationTitle': '연결 전에 한 번에 설정',
+    'settings.voiceAudioTuning.vpBeforeActivationSubtitle':
+      '차 연결을 열기 전에 음성 처리를 켜서 한 단계로 정해요. 끄면 연결이 자리 잡은 뒤에 켜요.',
+    'settings.voiceAudioTuning.vpOnOtherInputsTitle': '다른 마이크에 음성 처리',
+    'settings.voiceAudioTuning.vpOnOtherInputsSubtitle':
+      '폰·유선 마이크의 소음 억제와 자동 음량이에요.',
+    'settings.voiceAudioTuning.phoneMicTitle': '차에서도 폰 마이크 사용',
+    'settings.voiceAudioTuning.phoneMicSubtitle':
+      '블루투스 핸즈프리가 연결돼 있어도 폰 마이크로 녹음해요. 차는 미디어 모드 그대로라 음악이 계속 나와요.',
+    'settings.voiceAudioTuning.zeroFallbackTitle': '무음이면 폰 마이크로 전환',
+    'settings.voiceAudioTuning.zeroFallbackSubtitle':
+      '차 마이크가 처음 1초 동안 완전히 무음이면 이번 녹음만 폰 마이크로 이어가요.',
+    'settings.voiceAudioTuning.appliesNext': '바꾼 값은 다음 녹음부터 적용돼요.',
     'hostScreen.keyCommands.openWorkspace': '워크스페이스 {{n}}',
     'hostScreen.keyCommands.searchWorkspaces': '워크스페이스 검색',
     'session.useNativeChatDictation.stoppedAfterQuiet': '말이 멈춰서 중지했습니다',
