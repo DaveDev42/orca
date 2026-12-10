@@ -1,6 +1,10 @@
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 import { stopAfterSilenceSeconds } from '../../../shared/speech/dictation/dictation-silence-stop'
 import { autoStopSilenceMs } from '../../../shared/speech/dictation/dictation-auto-stop-window'
+import {
+  normalizeDictationTerms,
+  type DictationTerm
+} from '../../../shared/speech/dictation/dictation-dictionary'
 import type {
   RuntimeSpeechModelSummary,
   RuntimeSpeechSetupState
@@ -52,6 +56,13 @@ function recommendedSpeechModelId(
   return suggestSpeechModel(SPEECH_MODEL_CATALOG, language, {
     favorAccuracy: favorsAccurateSpeechModel(process, voice.speechGpu)
   })?.id
+}
+
+export type RuntimeSpeechVoiceSettings = {
+  autoStopSilenceMs: number
+  transcriptionPrompt: string
+  cloudTranscriptionVocabulary: boolean
+  dictationTerms: DictationTerm[]
 }
 
 export class RuntimeMobileSpeechCatalog {
@@ -165,6 +176,43 @@ export class RuntimeMobileSpeechCatalog {
     }
     store.updateSettings?.({ voice: nextVoice }, { notifyListeners: true })
     return this.list({ locale: params.locale })
+  }
+
+  /** The Voice settings `orca speech settings` and `orca speech vocabulary` read on this host. */
+  async voiceSettings(): Promise<RuntimeSpeechVoiceSettings> {
+    const voice = this.requireStore().getSettings().voice ?? getDefaultVoiceSettings()
+    return {
+      autoStopSilenceMs: autoStopSilenceMs(voice),
+      transcriptionPrompt: voice.transcriptionPrompt ?? '',
+      cloudTranscriptionVocabulary: voice.cloudTranscriptionVocabulary === true,
+      dictationTerms: normalizeDictationTerms(voice.dictationTerms) ?? []
+    }
+  }
+
+  async updateVoiceSettings(params: {
+    autoStopSilenceMs?: number
+    transcriptionPrompt?: string
+    cloudTranscriptionVocabulary?: boolean
+    dictationTerms?: DictationTerm[]
+  }): Promise<RuntimeSpeechVoiceSettings> {
+    const store = this.requireWritableStore()
+    const current = store.getSettings().voice ?? getDefaultVoiceSettings()
+    const prompt = params.transcriptionPrompt?.trim()
+    const nextVoice: VoiceSettings = {
+      ...current,
+      ...(params.autoStopSilenceMs !== undefined
+        ? { mobileAutoStopSilenceMs: params.autoStopSilenceMs }
+        : {}),
+      ...(params.transcriptionPrompt !== undefined
+        ? { transcriptionPrompt: prompt || undefined }
+        : {}),
+      ...(params.cloudTranscriptionVocabulary !== undefined
+        ? { cloudTranscriptionVocabulary: params.cloudTranscriptionVocabulary }
+        : {}),
+      ...(params.dictationTerms !== undefined ? { dictationTerms: params.dictationTerms } : {})
+    }
+    store.updateSettings?.({ voice: nextVoice }, { notifyListeners: true })
+    return this.voiceSettings()
   }
 
   /** Set cloud dictation keys over RPC for headless hosts without Settings; seal with the transcribing host's secret store. */
