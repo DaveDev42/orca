@@ -4,7 +4,7 @@ import type { ForegroundNudgeReason } from './connection-state'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import type { MobileRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { connect } from '../rpc/direct-rpc-connect'
-import { MobileEndpointSupervisor } from './mobile-endpoint-supervisor'
+import { FastReconnectSupervisor } from './mobile-endpoint-fast-reconnect-supervisor'
 import { connectMobileRelayRpcSession } from '../relay/mobile-relay-rpc-session'
 import { resolveRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import {
@@ -150,8 +150,8 @@ function createSupervisor(
   directEndpoints: HostDirectEndpointFollower,
   relay: MobileRelayEndpoint,
   onLog: ConnectionLogSink
-): MobileEndpointSupervisor {
-  return new MobileEndpointSupervisor(logical, host.id, relay, {
+): FastReconnectSupervisor {
+  return new FastReconnectSupervisor(logical, host.id, relay, {
     openDirect: () => openHostDirect(host, directEndpoints.directEndpoint(), onLog),
     // Getters: each return probe reads the saved endpoint, which follows a moved desktop.
     get directPath() {
