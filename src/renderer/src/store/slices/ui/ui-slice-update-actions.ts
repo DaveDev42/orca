@@ -59,10 +59,12 @@ export function createUiUpdateActions(set: UISliceSet, get: UISliceGet): Partial
         Boolean(status.installing) !== Boolean(previousStatus.installing)
       if (status.state !== previousStatus.state || errorBecameActionable || installStateChanged) {
         // Quiet check failures start collapsed so the status bar can still disclose them.
+        // Fork: a background download that is ready waits quietly in the status bar ("Update ready")
+        // and installs when Orca quits, so it never opens a restart card while Orca is in use.
         update.updateCardCollapsed =
           (status.automaticDownload === true &&
             (status.state === 'downloading' ||
-              (status.state === 'downloaded' && status.installing === true) ||
+              status.state === 'downloaded' ||
               (status.state === 'error' && status.retryAction !== 'install'))) ||
           (status.state === 'error' &&
             !status.userInitiated &&
