@@ -5,7 +5,10 @@ import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import { useAppStore } from '@/store/index'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { httpLinkActionDestinationsFor } from '@/lib/browser/navigation/http-link-destinations'
-import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/workspace-browser-route-eligibility'
+import {
+  canOpenRemoteLinkInWorkspaceBrowser,
+  httpLinkOrcaPlacementsFor
+} from '@/lib/browser/workspace/workspace-browser-route-eligibility'
 import { resolvePaneWslDistro } from '../host-state/terminal-pane-wsl-distro'
 import {
   resolveTerminalHttpLinkSourceOwner,
@@ -113,14 +116,17 @@ export function prepareTerminalPaneMount(
   const getHttpLinkActionDestinations = (
     paneId: number,
     url?: string
-  ): TerminalHttpLinkActionDestinations =>
-    httpLinkActionDestinationsFor(
+  ): TerminalHttpLinkActionDestinations => {
+    const sourceOwner = getHttpLinkSourceOwnerForPane(paneId)
+    return httpLinkActionDestinationsFor(
       deps.settingsRef.current,
-      getHttpLinkSourceOwnerForPane(paneId),
+      sourceOwner,
       canOpenOwnedBrowserForPane(paneId),
       url,
-      deps.worktreeId
+      deps.worktreeId,
+      httpLinkOrcaPlacementsFor(useAppStore.getState(), deps.worktreeId, sourceOwner)
     )
+  }
   const getLinkActionContext = (paneId: number): TerminalLinkActionContext | null => {
     const plainClickBehavior = terminalLinkClickBehaviorFor(deps.settingsRef.current)
     const middleClickBehavior = deps.settingsRef.current?.terminalUrlMiddleClickBehavior ?? 'open'
