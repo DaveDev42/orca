@@ -3,11 +3,8 @@ import { rpcPayloadMember } from '../transport/rpc/rpc-reader-payload'
 import type { DictationCapture } from '../platform/audio-capture/dictation-capture-contract'
 import { isCurrentMobileDictationFinish } from './mobile-dictation-session-state'
 import { finishDesktopDictation } from './mobile-dictation-desktop-start'
-import {
-  finishMobileDictationOnDevice,
-  settleMobileDictation,
-  type MobileDictationRun
-} from './mobile-dictation-engine-run'
+import { settleMobileDictation, type MobileDictationRun } from './mobile-dictation-engine-run'
+import { finishMobileDictationOnDevice } from './mobile-dictation-on-device-settle'
 
 // Stop listening and settle the dictation with its final text, from whichever engine heard it.
 export async function finishMobileDictation(
