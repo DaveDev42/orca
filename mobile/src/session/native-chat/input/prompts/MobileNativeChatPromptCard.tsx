@@ -10,6 +10,7 @@ import type {
 } from '../../../../../../src/shared/native-chat/input/questions/native-chat-ask-answer'
 import type { AskPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-ask-types'
 import { MobileNativeChatAsk } from './MobileNativeChatAsk'
+import { useMobileNativeChatSessionAskDictation } from './mobile-native-chat-ask-mic'
 import { MobileNativeChatPermission } from './MobileNativeChatPermission'
 import type { MobileChatPermission } from './mobile-native-chat-permission'
 import { MobileNativeChatQuestion } from './MobileNativeChatQuestion'
@@ -77,6 +78,8 @@ export function MobileNativeChatPromptCard({
   notice?: string | null
 } & MobileNativeChatPromptCardHeader): React.JSX.Element | null {
   const styles = useThemedStyles(stylesSheet)
+  // Fork: the card's Other answer takes the screen's dictation.
+  const askDictation = useMobileNativeChatSessionAskDictation()
   const card =
     ask && requiresTerminal ? (
       <MobileNativeChatTerminalAsk prompt={ask} onAnswerInTerminal={onAnswerInTerminal} />
@@ -86,6 +89,7 @@ export function MobileNativeChatPromptCard({
         prompt={ask}
         answerPending={askPending}
         answerSendSource={askSendSource}
+        dictation={askDictation}
         onAnswer={async (selections, hooks) => {
           const accepted = (await onAnswerAsk?.(ask, selections, hooks)) ?? false
           if (accepted && !ask.replyAsMessage) {
