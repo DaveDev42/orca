@@ -205,6 +205,7 @@ export function useMobileScreenDictation(
     removeFillerWords,
     dictationTerms,
     silenceSeconds,
+    quietStopMs,
     dictationNeedsSetupRef,
     closeDictationSetup
   } = useMobileSessionDictationSetup(scope, inFront || ownPageInFront)
@@ -257,6 +258,7 @@ export function useMobileScreenDictation(
       href: route.href,
       dictationMode: scope.dictationMode,
       silenceSeconds,
+      autoStopSilenceMs: quietStopMs,
       removeFillerWords,
       dictationTerms,
       worktreeId,
@@ -282,6 +284,7 @@ export function useMobileScreenDictation(
     removeFillerWords,
     dictationTerms,
     silenceSeconds,
+    quietStopMs,
     scope.dictationMode,
     sessionKey,
     setShowDictationSetup,
