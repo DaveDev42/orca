@@ -27,6 +27,7 @@
 2 src/main/agent-launch/trust/agent-workspace-trust.ts
 1 src/main/agent-launch/trust/antigravity-workspace-trust-ownership.ts
 8 src/main/agent-launch/trust/execution-host-workspace-trust.ts
+4 src/main/agent-restore/agent-session-process-scan.ts # fork: one scan per restore run (launch, WSL distro return); WSL path probes are existsSync/statSync
 3 src/main/ai-vault-search/session-search-child-service.ts
 4 src/main/ai-vault-search/session-search-enablement.ts
 1 src/main/ai-vault-search/storage/session-search-schema.ts
@@ -565,6 +566,7 @@
 1 src/main/ipc/linear/register-handlers.ts
 1 src/main/ipc/notebook-ipc-registration.ts # one-shot lazy notebook IPC registration moved from lazy-rare-ipc-handlers.ts (2 -> 1)
 3 src/main/ipc/notebook.ts
+1 src/main/ipc/open-agent-tab-restore-ipc.ts # fork: calls the one-shot restore scan above
 1 src/main/ipc/orca-uninstall.ts
 1 src/main/ipc/plugins/plugin-management-ipc.ts # moved from plugins.ts for lazy IPC loading
 1 src/main/ipc/plugins/plugins.ts # lazy loader references registerPluginManagementHandlers
