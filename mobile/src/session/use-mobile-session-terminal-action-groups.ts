@@ -11,6 +11,7 @@ import { useMobileSessionTerminalInput } from '../terminal/session/input-control
 import { useMobileSessionAccessorySelection } from '../terminal/session/accessory-keys/use-mobile-session-accessory-selection'
 import { useTerminalDockKeys } from '../terminal/session/accessory-keys/use-terminal-dock-keys'
 import { useMobileSessionAttachments } from '../files/attachments/use-mobile-session-attachments'
+import { useTerminalHardwareKeyCommands } from '../terminal/session/input-controls/use-terminal-hardware-key-commands'
 
 /** Typing, pasting and attaching into the terminal in front. */
 export function useMobileSessionTerminalActionGroups(
@@ -149,6 +150,15 @@ export function useMobileSessionTerminalActionGroups(
     nativeChat,
     terminalWebview,
     accessorySelection
+  })
+  useTerminalHardwareKeyCommands({
+    tabState,
+    terminalState,
+    liveInput,
+    streams,
+    terminalSend,
+    terminalInput,
+    attachments
   })
   return {
     terminalWebview,

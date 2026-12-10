@@ -87,6 +87,8 @@ type BottomSearchBarProps = {
   hidden?: boolean
   /** A screen's main entry point, e.g. Feed's: the field and its buttons float with a lit rim. */
   prominent?: boolean
+  /** Focuses the field each time this changes from its first value (a hardware-keyboard chord). */
+  focusKey?: number
 }
 
 // Search lives under the thumb on every list screen: a wide field, with a filter button and the primary action beside it.
@@ -110,7 +112,8 @@ export function BottomSearchBar({
   inSheet = false,
   grouped = false,
   hidden = false,
-  prominent = false
+  prominent = false,
+  focusKey
 }: BottomSearchBarProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -218,6 +221,8 @@ export function BottomSearchBar({
             showClear={false}
             editable={editable}
             accessibilityLabel={accessibilityLabel}
+            autoFocus={focusKey !== undefined && focusKey > 0}
+            focusKey={focusKey}
             style={[styles.field, prominent && styles.prominent]}
           />
         </View>
