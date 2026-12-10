@@ -65,6 +65,9 @@ export const FORK_LOCALE_TEXT: Partial<
       '音声入力が自動で終了し、入力欄に文字が入ったらメッセージを送信します。'
   },
   ko: {
+    'settings.deviceName.title': '이 기기 이름',
+    'settings.deviceName.footer': '이 폰과 연결된 컴퓨터에 표시돼요. 비워 두면 시스템 이름을 써요.',
+    'settings.deviceName.limit': '최대 {{n}}자',
     'hostScreen.keyCommands.openWorkspace': '워크스페이스 {{n}}',
     'hostScreen.keyCommands.searchWorkspaces': '워크스페이스 검색',
     'session.useNativeChatDictation.stoppedAfterQuiet': '말이 멈춰서 중지했습니다',

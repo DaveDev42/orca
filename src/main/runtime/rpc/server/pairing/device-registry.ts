@@ -7,6 +7,7 @@ import {
   promoteExchangedTicket
 } from './pairing-ticket-exchange'
 import { planIdleEphemeralPrune } from './ephemeral-device-rows'
+import { DeviceRegistryMobileIdentity } from './device-registry-mobile-identity'
 import { DeviceRegistryOffers } from './device-registry-offers'
 import { DeviceRegistrySightings } from './device-registry-sightings'
 import { DeviceRegistryStore } from './device-registry-store'
@@ -39,6 +40,7 @@ import type { MobilePushRegistration } from '../../../../../shared/notifications
 type Store = DeviceRegistryStore
 type Offers = DeviceRegistryOffers
 type Sightings = DeviceRegistrySightings
+type MobileIdentity = DeviceRegistryMobileIdentity
 
 /** The devices paired with this host: who may sign in, what each may do, and what is known about it. */
 export class DeviceRegistry {
@@ -48,6 +50,7 @@ export class DeviceRegistry {
   private readonly flush: DeviceSightingFlush
   private readonly sightings: DeviceRegistrySightings
   private readonly offers: DeviceRegistryOffers
+  private readonly mobileIdentity: DeviceRegistryMobileIdentity
 
   constructor(userDataPath: string) {
     const { sessionTokens, notices } = this
@@ -62,6 +65,7 @@ export class DeviceRegistry {
       notices
     )
     this.offers = new DeviceRegistryOffers(this.store, sessionTokens, this.sightings)
+    this.mobileIdentity = new DeviceRegistryMobileIdentity(this.store)
   }
 
   isReadable: Store['isReadable'] = (...args) => this.store.isReadable(...args)
@@ -164,6 +168,9 @@ export class DeviceRegistry {
       this.store.replaceRow(deviceId, (device) => withPushRegistration(device, registration))
     )
   }
+
+  setMobileIdentity: MobileIdentity['setMobileIdentity'] = (...args) =>
+    this.mobileIdentity.setMobileIdentity(...args)
 
   /** A paired desktop's claimed Orca account; null forgets it (signed out). */
   setOrcaAccount(deviceId: string, account: DeviceOrcaAccount | null): boolean {

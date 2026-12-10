@@ -146,7 +146,11 @@ export function registerMobileHandlers(
       if (!offer.available) {
         // Preserve actionable widening failure guidance rather than generic unavailability.
         return offer.reason === 'network_exposure_failed'
-          ? { available: false as const, reason: offer.reason, guidance: offer.guidance }
+          ? {
+              available: false as const,
+              reason: offer.reason,
+              guidance: offer.guidance
+            }
           : { available: false as const }
       }
 
@@ -177,6 +181,7 @@ export function registerMobileHandlers(
             name: d.name,
             pairedAt: d.pairedAt,
             lastSeenAt: d.lastSeenAt,
+            ...(d.mobileIdentity ? { identity: d.mobileIdentity } : {}),
             usesLegacyEncryption: usesLegacyE2EE(d),
             ...(d.accountPhone ? { signedIn: true as const } : {}),
             ...(usesOlderPairingMethod(d, all) ? { olderPairingMethod: true as const } : {}),
