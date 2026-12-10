@@ -14,12 +14,15 @@ export type MobileRelayStatusDetail = {
   cellUrl?: string
   /** Local clock minus Relay issuedAt; positive means the computer is ahead. */
   clockOffsetMs?: number
+  /** Fork: offline because the Orca account is signed out, with phones paired over Relay waiting. */
+  waitsForSignIn?: true
 }
 
 export type MobileRelayStatusPublisher = (
   status: MobileRelayStatus,
   cellUrl?: string,
-  clockOffsetMs?: number
+  clockOffsetMs?: number,
+  waitsForSignIn?: boolean
 ) => void
 
 // Offline/connecting hosts may retain an assignment for reuse; publish a cell only while actually serving there.
