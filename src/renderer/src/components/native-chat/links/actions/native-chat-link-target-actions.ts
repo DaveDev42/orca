@@ -15,7 +15,10 @@ import { useAppStore } from '../../../../store/index'
 import { resolveNativeChatFileLink, type NativeChatResolvedFileLink } from './native-chat-file-link'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkSourceOwner } from './native-chat-http-link-source-owner'
-import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/workspace-browser-route-eligibility'
+import {
+  canOpenRemoteLinkInWorkspaceBrowser,
+  httpLinkOrcaPlacementsFor
+} from '@/lib/browser/workspace/workspace-browser-route-eligibility'
 import { openNativeChatWebLink } from './native-chat-web-link-actions'
 import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
 import type { Translate } from '@/i18n/use-translate'
@@ -33,7 +36,8 @@ export function resolveNativeChatHttpLinkRouting(
       sourceOwner,
       canOpenRemoteLinkInWorkspaceBrowser(state, worktreeId, sourceOwner),
       url,
-      worktreeId
+      worktreeId,
+      httpLinkOrcaPlacementsFor(state, worktreeId, sourceOwner)
     )
   }
 }
@@ -95,7 +99,7 @@ export function nativeChatLinkActions(
     kind: 'url',
     ...buildHttpLinkActions(
       routing.destinations,
-      (destination) =>
+      (destination, placement) =>
         openNativeChatWebLink(
           route.url,
           {
@@ -103,7 +107,9 @@ export function nativeChatLinkActions(
             sourceTabId: context.sourceTabId,
             sourceOwner: routing.sourceOwner
           },
-          destination
+          destination,
+          false,
+          placement
         ),
       {
         worktreeId: context.worktreeId,
