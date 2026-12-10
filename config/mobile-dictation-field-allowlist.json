@@ -1,0 +1,401 @@
+{
+  "$comment": "Fork: mobile text fields without the dictation mic, and why. Checked by pnpm check:mobile-dictation-field-ratchet. A field that holds prose gets dictation instead of a line here.",
+  "fields": [
+    {
+      "file": "mobile/app/h/[hostId]/edit.tsx",
+      "component": "TextField",
+      "count": 2,
+      "reason": "A computer's name and address in its pairing settings."
+    },
+    {
+      "file": "mobile/app/pair-scan.tsx",
+      "component": "TextInputModal",
+      "count": 1,
+      "reason": "A pasted pairing code."
+    },
+    {
+      "file": "mobile/src/accounts/sign-in/MobileHostAccountSignInSheet.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted sign-in code."
+    },
+    {
+      "file": "mobile/src/automations/AutomationEditor.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "The automation's name; its prompt (MessageBox) takes dictation."
+    },
+    {
+      "file": "mobile/src/automations/AutomationSheets.tsx",
+      "component": "TextInputModal",
+      "count": 1,
+      "reason": "Advanced rows: base branch, folder and other values, not prose."
+    },
+    {
+      "file": "mobile/src/automations/BotAutomationEditor.tsx",
+      "component": "FieldTextInput",
+      "count": 1,
+      "reason": "The automation's name; its prompt takes dictation."
+    },
+    {
+      "file": "mobile/src/automations/BotAutomationTargetRows.tsx",
+      "component": "FieldTextInput",
+      "count": 1,
+      "reason": "A Slack channel or link."
+    },
+    {
+      "file": "mobile/src/bots/MobileBotGroupMembers.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A group's name."
+    },
+    {
+      "file": "mobile/src/bots/MobileBotIdentityPage.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A bot's name."
+    },
+    {
+      "file": "mobile/src/bots/MobileBotImportSheet.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A new bot's name."
+    },
+    {
+      "file": "mobile/src/bots/MobileNewBotSheet.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A bot's name; its purpose (MessageBox) takes dictation."
+    },
+    {
+      "file": "mobile/src/bots/connectors/MobileBotComposio.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted API key (secret)."
+    },
+    {
+      "file": "mobile/src/bots/connectors/MobileBotSlackSetup.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted configuration refresh token (secret)."
+    },
+    {
+      "file": "mobile/src/bots/sharing/MobileBotShareCreate.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A shared bot's name."
+    },
+    {
+      "file": "mobile/src/bots/sharing/MobileBotSharePasteLink.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted share link."
+    },
+    {
+      "file": "mobile/src/bots/tools/MobileBotAddToolPage.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A server URL or start command."
+    },
+    {
+      "file": "mobile/src/bots/tools/MobileBotToolSignInPage.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted sign-in address."
+    },
+    {
+      "file": "mobile/src/bots/tools/MobileBotToolValuePage.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A tool setting: secrets, URLs and values."
+    },
+    {
+      "file": "mobile/src/bots/webhooks/MobileBotWebhookKeyPages.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted webhook secret."
+    },
+    {
+      "file": "mobile/src/browser/pane-view/MobileBrowserBottomBar.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "The browser's address bar."
+    },
+    {
+      "file": "mobile/src/browser/pane-view/MobileBrowserJavaScriptDialog.tsx",
+      "component": "TextInputSheetContent",
+      "count": 1,
+      "reason": "A web page's prompt() answer, a value the page asks for."
+    },
+    {
+      "file": "mobile/src/browser/pane-view/MobileBrowserPagePrompt.tsx",
+      "component": "TextField",
+      "count": 2,
+      "reason": "A page's sign-in username and password."
+    },
+    {
+      "file": "mobile/src/browser/pane-view/MobileBrowserPaneView.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "Relays keystrokes to the page in the browser, not a text value."
+    },
+    {
+      "file": "mobile/src/components/composer-input/FieldTextInput.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "The FieldTextInput wrapper itself; its `dictation` prop adds the mic."
+    },
+    {
+      "file": "mobile/src/components/composer-input/MessageBox.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "The MessageBox wrapper itself; it has the mic unless dictation={false}."
+    },
+    {
+      "file": "mobile/src/components/composer-input/TextField.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "The TextField wrapper itself; its `dictation` prop adds the mic."
+    },
+    {
+      "file": "mobile/src/components/controls/MobileSearchField.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A search box."
+    },
+    {
+      "file": "mobile/src/components/rename/MobileWorkspaceNameInput.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A workspace name."
+    },
+    {
+      "file": "mobile/src/components/rich-markdown/MobileRichMarkdownEditor.tsx",
+      "component": "TextInputModal",
+      "count": 1,
+      "reason": "A link's URL in the note editor."
+    },
+    {
+      "file": "mobile/src/components/sheets/TextInputModal.tsx",
+      "component": "TextInputSheetContent",
+      "count": 1,
+      "reason": "The TextInputModal wrapper itself; its `dictation` prop passes through."
+    },
+    {
+      "file": "mobile/src/files/explorer/mobile-file-explorer-name-sheet.tsx",
+      "component": "TextInputSheetContent",
+      "count": 1,
+      "reason": "A file or folder name."
+    },
+    {
+      "file": "mobile/src/files/preview/MobileFilePreviewEditableSource.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "A file's source in the code editor."
+    },
+    {
+      "file": "mobile/src/home/MobileHomeEmptyState.tsx",
+      "component": "TextInputModal",
+      "count": 1,
+      "reason": "A pasted pairing code."
+    },
+    {
+      "file": "mobile/src/host-screen/workspace-actions/workspace-rename-sheet.tsx",
+      "component": "TextInputSheetContent",
+      "count": 1,
+      "reason": "A workspace name."
+    },
+    {
+      "file": "mobile/src/mcp-servers/MobileMcpCustomServerPage.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A server URL or start command."
+    },
+    {
+      "file": "mobile/src/new-workspace/creation/forms/SmartWorkspaceAdvancedFields.tsx",
+      "component": "TextField",
+      "count": 3,
+      "reason": "Workspace, folder and branch names."
+    },
+    {
+      "file": "mobile/src/new-workspace/source-selection/presentation/SmartWorkspaceSourceDrawer.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A name or a search for a source."
+    },
+    {
+      "file": "mobile/src/new-workspace/source-selection/presentation/SmartWorkspaceSourceField.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A name or a search for a source."
+    },
+    {
+      "file": "mobile/src/project-admission/AddProjectFormViews.tsx",
+      "component": "TextField",
+      "count": 3,
+      "reason": "A repository URL and folder names."
+    },
+    {
+      "file": "mobile/src/session/MobileSessionCommandDock.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "Own mic: the terminal dock's dictation types into the live terminal."
+    },
+    {
+      "file": "mobile/src/session/native-chat/composer/field/MobileNativeChatComposerField.tsx",
+      "component": "TextInput",
+      "count": 2,
+      "reason": "Own mic: the chat composer's, beside its send button."
+    },
+    {
+      "file": "mobile/src/session/native-chat/composer/field/MobileNativeChatComposerField.web.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "Own mic: the chat composer's, beside its send button."
+    },
+    {
+      "file": "mobile/src/session/native-chat/input/prompts/MobileNativeChatAsk.tsx",
+      "component": "MessageBox",
+      "count": 1,
+      "reason": "Own mic: useMobileNativeChatAskMic, aimed at the question shown."
+    },
+    {
+      "file": "mobile/src/session/native-chat/input/prompts/MobileNativeChatPermissionDeclineWords.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "Own mic: useMobileTextFieldMic beside the decline words."
+    },
+    {
+      "file": "mobile/src/session/native-chat/mcp/MobileNativeChatMcpPasteBox.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted sign-in page address."
+    },
+    {
+      "file": "mobile/src/session/native-chat/transcript/bot-cards/MobileBotToolAddedCard.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted sign-in address."
+    },
+    {
+      "file": "mobile/src/session/native-chat/transcript/bot-cards/MobileComposioSetupCard.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A pasted API key (secret)."
+    },
+    {
+      "file": "mobile/src/session/tabs/MobileSessionTabRenameModal.tsx",
+      "component": "TextInputSheetContent",
+      "count": 1,
+      "reason": "A session tab's name."
+    },
+    {
+      "file": "mobile/src/settings/device-name-settings-section.tsx",
+      "component": "TextInputModal",
+      "count": 1,
+      "reason": "The phone's name, outside any computer's pages."
+    },
+    {
+      "file": "mobile/src/source-control/review/pull-request/sheets/MobileLinkPrForm.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A PR number or link."
+    },
+    {
+      "file": "mobile/src/tasks/item-detail/mobile-tasks-item-field-editors.tsx",
+      "component": "TextField",
+      "count": 4,
+      "reason": "Labels and usernames, comma separated."
+    },
+    {
+      "file": "mobile/src/tasks/item-detail/mobile-tasks-item-review-sections.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "Reviewer usernames."
+    },
+    {
+      "file": "mobile/src/tasks/project-board/mobile-tasks-github-project-pickers.tsx",
+      "component": "TextField",
+      "count": 2,
+      "reason": "Search boxes."
+    },
+    {
+      "file": "mobile/src/tasks/project-board/mobile-tasks-project-field-editors.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A project field's value (text or number) for a board column."
+    },
+    {
+      "file": "mobile/src/tasks/project-board/mobile-tasks-project-review-panels.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "Reviewer usernames."
+    },
+    {
+      "file": "mobile/src/tasks/providers/jira/MobileTasksJiraConnectDrawer.tsx",
+      "component": "TextField",
+      "count": 3,
+      "reason": "Site URL, email and API token."
+    },
+    {
+      "file": "mobile/src/tasks/workspace-creation/mobile-tasks-create-drawers.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A personal API key (secret)."
+    },
+    {
+      "file": "mobile/src/tasks/workspace-creation/mobile-tasks-workspace-option-pickers.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A branch search box."
+    },
+    {
+      "file": "mobile/src/tasks/workspace-creation/mobile-tasks-workspace-trust-drawers.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A sparse checkout's name."
+    },
+    {
+      "file": "mobile/src/tasks/workspace-creation/mobile-tasks-workspace-trust-drawers.tsx",
+      "component": "MessageBox",
+      "count": 1,
+      "reason": "Folder paths, one per line."
+    },
+    {
+      "file": "mobile/src/terminal/quick-commands/QuickCommandEditorForm.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A quick command's label; its agent prompt takes dictation."
+    },
+    {
+      "file": "mobile/src/terminal/quick-commands/QuickCommandsList.tsx",
+      "component": "TextField",
+      "count": 1,
+      "reason": "A search box."
+    },
+    {
+      "file": "mobile/src/terminal/shortcuts/settings/CustomKeyModal.tsx",
+      "component": "FieldTextInput",
+      "count": 1,
+      "reason": "A key to press."
+    },
+    {
+      "file": "mobile/src/terminal/shortcuts/settings/CustomKeyModal.tsx",
+      "component": "TextField",
+      "count": 2,
+      "reason": "Text a terminal key sends, and its name."
+    },
+    {
+      "file": "mobile/src/ui/components/SearchField.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "The UI kit's search field: a search query."
+    },
+    {
+      "file": "mobile/src/ui/components/TextField.tsx",
+      "component": "TextInput",
+      "count": 1,
+      "reason": "The UI kit's bare field primitive, with no caller yet; a screen that adopts it for prose gives it dictation there."
+    }
+  ]
+}
