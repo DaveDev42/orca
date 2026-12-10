@@ -30,6 +30,8 @@ export type MobileDictationOwner = {
   readonly paneKey: string | undefined
   readonly dictationMode: string | undefined
   readonly silenceSeconds: StopAfterSilenceSeconds
+  // Quiet after speech that ends a tap-started dictation by itself (the computer's Voice setting).
+  readonly autoStopSilenceMs: number
   readonly removeFillerWords: boolean
   // The computer's terms for this worktree, for words the phone recognizes itself.
   readonly dictationTerms: readonly DictationTerm[] | undefined
