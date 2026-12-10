@@ -24,6 +24,8 @@ export type MarkdownInlineContext = {
   onOpenItem?: (number: number) => void
   // Web links other than mail go here; the screen decides where they open.
   onOpenLink: (url: string) => void
+  // Web links other than mail also offer a chooser on long-press when the screen provides one.
+  onLongPressLink?: (url: string) => void
   /** Every file link to draw is already in the tree (authored or host-confirmed); draw no others. */
   filePathsLinkedInTree?: boolean
   tone: MarkdownTone
@@ -108,6 +110,22 @@ function fadingSteps(
   return pieces
 }
 
+// The long-press for a link: only web links a chooser can serve, never mail.
+export function markdownHrefLongPress(
+  href: string,
+  ctx: Pick<MarkdownInlineContext, 'onLongPressLink'>
+): (() => void) | undefined {
+  const { onLongPressLink } = ctx
+  if (!onLongPressLink) {
+    return undefined
+  }
+  const route = routeMarkdownHref(href)
+  if (route.kind !== 'web' || /^mailto:/i.test(route.url)) {
+    return undefined
+  }
+  return () => onLongPressLink(route.url)
+}
+
 // A plain text run, with tappable file paths split out when onOpenFile is provided.
 function renderTextRun(
   text: string,
@@ -166,6 +184,7 @@ function renderLink(
         path ? fileLinkStyle(ctx, outer) : [outer, ctx.styles.link, LINK_UNDERLINE, ctx.tone.link]
       }
       onPress={() => openMarkdownHref(url, ctx)}
+      onLongPress={markdownHrefLongPress(url, ctx)}
     >
       {label}
     </MarkdownText>
@@ -179,14 +198,20 @@ function renderInlineCode(
   ctx: MarkdownInlineContext,
   outer: SpanStyle,
   onPress?: () => void,
-  fades = false
+  fades = false,
+  onLongPress?: () => void
 ): ReactNode {
   const size =
     ctx.textScale !== 1 ? { fontSize: ctx.styles.inlineCode.fontSize * ctx.textScale } : null
   const style = [outer, ctx.styles.inlineCode, size, ctx.tone.inlineCode]
   // Code that opens something keeps the code face; its underline says it opens, so the fill goes.
   const span = onPress ? (
-    <MarkdownText key={key} style={fileLinkStyle(ctx, outer)} onPress={onPress}>
+    <MarkdownText
+      key={key}
+      style={fileLinkStyle(ctx, outer)}
+      onPress={onPress}
+      onLongPress={onLongPress}
+    >
       {code}
     </MarkdownText>
   ) : (
@@ -249,7 +274,9 @@ function renderPhrasing(
           only.value,
           ctx,
           outer,
-          inert ? undefined : () => openMarkdownHref(node.url, ctx)
+          inert ? undefined : () => openMarkdownHref(node.url, ctx),
+          false,
+          inert ? undefined : markdownHrefLongPress(node.url, ctx)
         )
       }
       return inert ? (
