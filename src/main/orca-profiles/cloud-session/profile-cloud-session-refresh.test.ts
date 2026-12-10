@@ -198,7 +198,7 @@ describe('refresh rejections that end the sign-in', () => {
 
       const result = await settle(readFreshOrcaCloudSession(config, active, '/user-data'))
 
-      expect(result).toEqual({ status: 'reconnect-required' })
+      expect(result).toEqual({ status: 'reconnect-required', unusable: 'refresh-rejected' })
       expect(store.signedOut).toBe(1)
     }
   )
@@ -271,5 +271,29 @@ describe('operations wrapped in a fresh session', () => {
     }
     expect(refreshCalls).toBe(1)
     expect(store.signedOut).toBe(0)
+  })
+})
+
+describe('why no session is usable', () => {
+  it('says the stored session is missing or belongs to another account', async () => {
+    const active = signedIn(false)
+    store.session = null
+    await expect(readFreshOrcaCloudSession(config, active, '/user-data')).resolves.toEqual({
+      status: 'reconnect-required',
+      unusable: 'missing'
+    })
+
+    const other = signedIn(false)
+    store.session = {
+      accessToken: 'access-other',
+      refreshToken: 'refresh-other',
+      expiresAt: Date.now() + HOUR_MS,
+      capabilities: { flags: {}, refreshedAt: 1 },
+      identity: { userId: 'user-2', cloudProfileId: 'cloud-profile-2' }
+    }
+    await expect(readFreshOrcaCloudSession(config, other, '/user-data')).resolves.toEqual({
+      status: 'reconnect-required',
+      unusable: 'other-account'
+    })
   })
 })

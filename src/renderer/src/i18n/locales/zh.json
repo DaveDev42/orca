@@ -17904,6 +17904,11 @@
         "MobilePairingLocalPathSwitch": {
           "label": "本地连接",
           "relayOnly": "仅使用 Relay：配对时不会向你的 Wi‑Fi 或 Tailscale 网络开放此电脑。"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "手机无法通过 Relay 连接到这台电脑。",
+          "body": "这台电脑上的 Orca 账户已退出登录。重新登录即可恢复连接；局域网仍可使用。",
+          "dismiss": "关闭"
         }
       },
       "gitlab": {
