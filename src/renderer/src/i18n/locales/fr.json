@@ -25460,6 +25460,10 @@
           "description": "La dictée démarre aussitôt tant qu’il est chargé.",
           "always": "Toujours",
           "never": "Jamais"
+        },
+        "phoneQuietStop": {
+          "label": "Le téléphone s’arrête après une pause de",
+          "short": "Plus court termine plus tôt la dictée sur le téléphone quand vous arrêtez de parler."
         }
       },
       "advanced": {

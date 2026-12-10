@@ -26658,6 +26658,10 @@
           "setUp": "Configurar"
         },
         "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias."
+        },
+        "phoneQuietStop": {
+          "label": "O telefone para após uma pausa de",
+          "short": "Mais curto encerra o ditado no telefone mais cedo depois que você para de falar."
       },
       "advanced": {
         "localOnlyNotice": "Configurações de compatibilidade de baixo nível para solução de problemas. Estas configurações ficam salvas neste computador, não em {{host}}."
