@@ -10,7 +10,8 @@ import {
   httpLinkDirectClickDestination,
   openRoutedHttpLink,
   type HttpLinkActionDestinations,
-  type HttpLinkDestination
+  type HttpLinkDestination,
+  type HttpLinkPlacement
 } from '@/lib/browser/navigation/http-link-destinations'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 
@@ -40,7 +41,8 @@ export function openNativeChatWebLink(
   url: string,
   deps: Pick<NativeChatWebLinkDeps, 'worktreeId' | 'sourceOwner' | 'sourceTabId'>,
   destination: HttpLinkDestination | undefined,
-  openInSourceGroup = false
+  openInSourceGroup = false,
+  placement?: HttpLinkPlacement
 ): void {
   openRoutedHttpLink(url, {
     worktreeId: deps.worktreeId,
@@ -48,7 +50,8 @@ export function openNativeChatWebLink(
     ...(openInSourceGroup ? { openInSourceGroup: true } : {}),
     sourceOwner: deps.sourceOwner,
     modifierHeld: false,
-    ...(destination ? { forceDestination: destination } : {})
+    ...(destination ? { forceDestination: destination } : {}),
+    ...(destination && placement ? { forcePlacement: placement } : {})
   })
 }
 
@@ -58,8 +61,10 @@ export function handleNativeChatWebLink(
   url: string,
   deps: NativeChatWebLinkDeps
 ): boolean {
-  const open = (destination: HttpLinkDestination | undefined): void =>
-    openNativeChatWebLink(url, deps, destination)
+  const open = (
+    destination: HttpLinkDestination | undefined,
+    placement?: HttpLinkPlacement
+  ): void => openNativeChatWebLink(url, deps, destination, false, placement)
 
   if (isTerminalLinkDirectActivation(event)) {
     event.preventDefault()
