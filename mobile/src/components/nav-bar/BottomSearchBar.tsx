@@ -79,6 +79,8 @@ type BottomSearchBarProps = {
   grouped?: boolean
   /** True while kept mounted inside a display:none container (e.g. collapsed embedded sidebar). */
   hidden?: boolean
+  /** Focuses the field each time this changes from its first value (a hardware-keyboard chord). */
+  focusKey?: number
 }
 
 // Search lives under the thumb on every list screen: a wide field, with a filter button and the primary action beside it.
@@ -99,7 +101,8 @@ export function BottomSearchBar({
   accessibilityLabel,
   inSheet = false,
   grouped = false,
-  hidden = false
+  hidden = false,
+  focusKey
 }: BottomSearchBarProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -202,6 +205,8 @@ export function BottomSearchBar({
             showClear={false}
             editable={editable}
             accessibilityLabel={accessibilityLabel}
+            autoFocus={focusKey !== undefined && focusKey > 0}
+            focusKey={focusKey}
             style={styles.field}
           />
         </View>

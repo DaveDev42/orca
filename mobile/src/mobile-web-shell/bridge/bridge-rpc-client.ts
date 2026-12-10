@@ -42,6 +42,7 @@ import {
 } from './client-state/bridge-client-errors'
 import { createBridgeInboundFrameReader } from './client-state/bridge-client-inbound-frames'
 import { createBridgeClientNotifications } from './client-state/bridge-client-notifications'
+import { createKeyCommandRegistry } from '../../hardware-keyboard/key-command-registry'
 import { createBridgeClientTerminalKeys } from './client-state/bridge-client-terminal-keys'
 import { createPageBackConsumers } from './page-lifecycle/page-back-consumers'
 import { BridgeClientRequests } from './client-state/bridge-client-requests'
@@ -145,6 +146,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
     notifySwapSafe: (safe, round) => notifications.notifySwapSafe(safe, round)
   })
   const readInboundFrame = createBridgeInboundFrameReader({
+    acceptKeyCommand: (id) => keyCommands.accept(id),
     requests,
     subscriptions,
     report,
@@ -155,6 +157,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
       back.reassert()
       terminalKeys.reassert()
       connectorReturnClaims.reassert()
+      keyCommands.reassert()
     },
     acceptState: (connection) => acceptState(cache.apply(connection)),
     acceptConnectionPath: (connection) => acceptState(cache.applyPath(connection)),
@@ -277,6 +280,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
   const connectorReturnClaims = createPageConnectorReturnClaims(
     notifications.notifyConnectorReturnClaim
   )
+  const keyCommands = createKeyCommandRegistry(notifications.notifyKeyCommandsClaim)
 
   const unsubscribeFromMessages = options.onMessage(receive)
   handshake.start()
@@ -331,6 +335,7 @@ export function createBridgeRpcClient(options: BridgeRpcClientOptions): BridgeRp
     close,
     ...shellSessionListeners(shellSession),
     claimTerminalKeyRail: terminalKeys.claim,
+    claimKeyCommands: keyCommands.claim,
     getShellSession: shellSession.current,
     nativeRequestRoom: () => bridgePendingRequestCap(true) - requests.size,
     clearRouteParam: (param, value) => posted(routeParamClearFrame(param, value))
