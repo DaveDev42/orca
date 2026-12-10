@@ -64,6 +64,7 @@ function createTapScope(options: {
     dispose: noop,
     loadAddon: noop,
     scrollToBottom: noop,
+    scrollToTop: noop,
     scrollLines: noop
   }
   scope.term = term
