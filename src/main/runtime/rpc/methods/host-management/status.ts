@@ -25,6 +25,7 @@ import {
 import { warmGitBashAvailabilityWithin } from '../../../../pty/shell-startup/git-bash'
 import { sessionTabsHideAllAgentSessions } from '../session-tabs/session-tab-agent-status-projection'
 import { MEMBER_FILTERED } from '../../callers/rpc-method-callers'
+import { getOpenAgentTabRestoreStatusStore } from '../../../../agent-restore/open-agent-tab-restore-status-store'
 
 export function receiptStatus(context: RpcContext) {
   const token = isConsentDesktop(context) && agentCliAutoUpdate(context.runtime).loaded?.token()
@@ -125,7 +126,13 @@ export const STATUS_METHODS = [
           : ({ remoteUpdateSupport: snapshot.support } satisfies AddedReplyField<
               HostStatusReply,
               'remoteUpdateSupport'
-            >))
+            >)),
+        // Paired clients get no restore record: it names this host's sessions.
+        ...(pairedDeviceId
+          ? {}
+          : ({
+              agentRestore: getOpenAgentTabRestoreStatusStore().snapshot()
+            } satisfies AddedReplyField<HostStatusReply, 'agentRestore'>))
       } satisfies AddedReplyField<HostStatusReply, 'appVersion'>
     }
   })

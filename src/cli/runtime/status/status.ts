@@ -154,7 +154,8 @@ function projectConnectedStatus(
     },
     graph: {
       state: graphState
-    }
+    },
+    ...(response.result.agentRestore ? { agentRestore: response.result.agentRestore } : {})
   })
 }
 
