@@ -1,5 +1,6 @@
 import type { ProviderAccountOrder } from '../agent-accounts/provider-account-order'
 import type { PausedAccounts } from './paused-accounts'
+import type { AgentRestoreGlobalSettings } from '../agent-session/agent-restore-global-settings'
 import type { WorkspaceChatHistorySettings } from './workspace-chat-history-settings'
 import type { ProjectGroupingClientSettings } from '../project/grouping/project-grouping-settings'
 import type { AntigravityChatAuthSettings } from '../agent-accounts/antigravity/antigravity-chat-auth-config'
@@ -76,6 +77,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   TerminalDividerSettings &
   TerminalPredictiveEchoGlobalSettings &
   GeminiUsageSettings &
+  AgentRestoreGlobalSettings &
   UpdateGlobalSettings &
   WorkspaceChatHistorySettings &
   ProjectGroupingClientSettings &
