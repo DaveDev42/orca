@@ -1,6 +1,7 @@
 import { Smartphone, Trash2 } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PairedMobileDevice } from './paired-mobile-devices'
+import { RelaySignInWaitNotice } from './relay-sign-in-wait-notice'
 
 type HeroPairedProps = {
   devices: readonly PairedMobileDevice[]
@@ -35,6 +36,7 @@ export function HeroPaired({
           'Open Orca Mobile to pick up where you left off, or pair another device.'
         )}
       </p>
+      <RelaySignInWaitNotice className="mt-3" />
       <ul className="mp-paired-list">
         {devices.map((device) => {
           const revoking = revokingDeviceIds.includes(device.deviceId)
