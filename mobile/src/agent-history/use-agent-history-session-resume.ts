@@ -9,14 +9,13 @@ import {
   buildMobileAiVaultResumeLaunch,
   createMobileAiVaultResumeMutationRegistry,
   readMobileAiVaultResumeHost,
-  readMobileRuntimeTerminalWindowsShell,
-  resumeAiVaultSessionInTerminal
+  readMobileRuntimeTerminalWindowsShell
 } from './ai-vault-resume-launch'
+import { resumeHistorySessionInHostTerminal } from './resume-history-host-terminal'
 import {
   aiVaultResumeRefusalText,
   prepareMobileAiVaultSessionResume
 } from './ai-vault-resume-preparation'
-import { hostViewModeForNewAgentTab } from '../storage/session-view-preferences'
 import { triggerError, triggerSelection } from '../platform/haptics/haptics'
 import type * as AiVault from '../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { agentHistoryHostStatusRead } from './mobile-agent-history-operations'
@@ -148,17 +147,18 @@ export function useAgentHistorySessionResume({
           hostTerminalWindowsShell: readMobileRuntimeTerminalWindowsShell(hostStatus),
           settings
         })
-        const resumed = await resumeAiVaultSessionInTerminal(
+        // No view from the phone's chat default: the host makes the tab its own resume would.
+        const resumed = await resumeHistorySessionInHostTerminal({
           client,
-          target.worktreeId,
-          {
+          hostId,
+          worktreeId: target.worktreeId,
+          launch: {
             ...launch,
             hostCapabilities: resumeHost.capabilities,
-            clientMutationId: resumeMutationRegistryRef.current.claim(session.id),
-            viewMode: await hostViewModeForNewAgentTab(launch.launchAgent)
+            clientMutationId: resumeMutationRegistryRef.current.claim(session.id)
           },
           assertCurrentOwner
-        )
+        })
         resumeMutationRegistryRef.current.releaseOnSuccess(session.id)
         // The host accepted the resume; a cutover now only stops navigation.
         try {
