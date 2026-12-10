@@ -2,11 +2,15 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { onPairedServerChanged } from '@/lib/remote-pairing/paired-server-change'
 import { createListenerSet } from '#shared/collections/listener-set'
 
+import type { MobileDeviceIdentity } from '#shared/remote-runtime/pairing/mobile-device-identity-contract'
+
 export type PairedMobileDevice = {
   deviceId: string
   name: string
   pairedAt: number
   lastSeenAt: number
+  // What the phone said about itself; absent for the official app and older builds.
+  identity?: MobileDeviceIdentity
   // The device's last sign-in used the older E2EE framing.
   usesLegacyEncryption?: boolean
   // Paired by an app from before single-use pairing codes.

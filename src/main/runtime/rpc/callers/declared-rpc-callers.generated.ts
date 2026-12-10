@@ -1278,6 +1278,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'pairedServerAsks.servers': CALLERS_1,
   'pairedServerAsks.setServerAccess': CALLERS_0,
   'pairing.createOffer': CALLERS_0,
+  'pairing.declareMobileDevice': CALLERS_2,
   'pairing.delegatedMobileDevice.createOffer': CALLERS_1,
   'pairing.delegatedMobileDevice.sync': CALLERS_0,
   'pairing.exchangeTicket': {

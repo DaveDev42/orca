@@ -54,6 +54,11 @@ import {
 } from '#shared/remote-runtime/pairing/pairing-device-admin-contract'
 import { MEMBER_OWN } from '../../callers/rpc-method-callers'
 
+import {
+  DECLARE_MOBILE_DEVICE_METHOD,
+  MobileDeviceIdentitySchema
+} from '#shared/remote-runtime/pairing/mobile-device-identity-contract'
+
 export const PAIRING_METHODS = [
   defineMethod({
     name: PAIRING_CREATE_OFFER_METHOD,
@@ -160,6 +165,17 @@ export const PAIRING_METHODS = [
     params: DeclareOrcaAccountParamsSchema,
     handler: (params, ctx) => {
       ctx.deviceSelf?.declareOrcaAccount(params.account, params.clientInstanceId)
+      return {}
+    }
+  }),
+  defineMethod({
+    name: DECLARE_MOBILE_DEVICE_METHOD,
+    permission: 'device-self',
+    share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
+    params: MobileDeviceIdentitySchema,
+    handler: (params, ctx) => {
+      ctx.deviceSelf?.declareMobileIdentity(params)
       return {}
     }
   }),
