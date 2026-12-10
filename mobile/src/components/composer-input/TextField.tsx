@@ -12,6 +12,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { composerInputStylesSheet as stylesSheet } from './composer-input-styles'
 import { InputFocusBackdrop } from './InputFocusBackdrop'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { useMobileTextFieldMic } from '../../dictation/field/use-mobile-field-mic'
 
 type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor' | 'selectionColor'> & {
   inputRef?: Ref<TextInputInstance>
@@ -23,6 +24,9 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColor' | 's
   label?: string
   monospace?: boolean
   style?: StyleProp<ViewStyle>
+  /** Fork: the screen's dictation mic after the text, for a field that takes prose. Off by
+   *  default; pnpm check:mobile-dictation-field-ratchet asks each new field to choose. */
+  dictation?: boolean
 }
 
 // One line of text as a row of a grouped list; on its own it is a group of one.
@@ -34,11 +38,18 @@ export function TextField({
   monospace = false,
   style,
   editable = true,
+  dictation = false,
   ...inputProps
 }: TextFieldProps): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const ownInputRef = useRef<TextInputInstance>(null)
+  const mic = useMobileTextFieldMic({
+    enabled: dictation,
+    value: inputProps.value,
+    onChangeText: inputProps.onChangeText,
+    disabled: !editable
+  })
   const bindInputRef = useCallback(
     (node: TextInputInstance | null) => {
       ownInputRef.current = node
@@ -80,6 +91,7 @@ export function TextField({
         {...inputProps}
       />
       {trailing}
+      {mic}
     </View>
   )
 }
