@@ -1,3 +1,4 @@
+import type { OpenAgentTabRestoreStatus } from '../../agent-session/lifecycle/resume/open-agent-tab-restore-status'
 import type { BrowserPageInventoryEntry } from '../../browser/runtime/browser-page-inventory'
 import type {
   AgentSenderPublication,
@@ -103,6 +104,8 @@ export type RuntimeStatus = {
   gitBashAvailable?: boolean
   deviceScope?: DeviceScope
   floatingWorkspaceEnabled?: boolean
+  /** Local callers only; absent from older hosts, which restore no agent tabs on their own. */
+  agentRestore?: OpenAgentTabRestoreStatus
   // COMPAT(runtimeStatusMobileAliases): added 2026-05-15 for older mobile builds.
   protocolVersion?: number
   minCompatibleMobileVersion?: number
@@ -140,6 +143,8 @@ export type CliStatusResult = {
   }
   /** This process's Orca session ID when it runs as an Orca session; see `CliStatusCaller`. */
   caller?: CliStatusCaller
+  /** What the app restored on launch or WSL return; absent on hosts without that restore. */
+  agentRestore?: OpenAgentTabRestoreStatus
 }
 
 export type RuntimeSyncedTab = {
