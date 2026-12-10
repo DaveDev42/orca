@@ -4,7 +4,7 @@
  */
 export type DictationTerm = { term: string; heardAs?: string; hint?: true }
 
-export const MAX_DICTATION_TERMS = 500
+export const MAX_DICTATION_TERMS = 2000
 export const MAX_DICTATION_TERM_LENGTH = 100
 
 /** Well-formed, distinct entries only, trimmed and capped; undefined when the value isn't a list. */

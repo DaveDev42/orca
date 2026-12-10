@@ -1469,6 +1469,8 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'speech.openAiKey.clear': CALLERS_0,
   'speech.openAiKey.set': CALLERS_0,
   'speech.openAiKey.status': CALLERS_0,
+  'speech.voiceSettings.get': CALLERS_0,
+  'speech.voiceSettings.update': CALLERS_0,
   'ssh.addTarget': CALLERS_0,
   'ssh.browseDir': CALLERS_0,
   'ssh.connect': CALLERS_1,

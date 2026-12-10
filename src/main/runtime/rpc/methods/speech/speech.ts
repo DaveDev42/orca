@@ -7,7 +7,8 @@ import {
   OpenAiSpeechKeySet,
   SpeechModelAction,
   SpeechModelDelete,
-  SpeechSetupRead
+  SpeechSetupRead,
+  SpeechVoiceSettingsUpdate
 } from '#shared/rpc-contract/speech/speech-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 
@@ -92,6 +93,26 @@ export const SPEECH_METHODS = [
     params: DictationHandle,
     handler: async (params, { runtime, clientId }) =>
       runtime.cancelMobileDictation({ ...params, clientId })
+  }),
+  defineMethod({
+    name: 'speech.voiceSettings.get',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_params, { runtime }) =>
+      (await runtime.parts.commands.mobileSpeechOwners.loadMobileSpeech()).voiceSettings()
+  }),
+  defineMethod({
+    name: 'speech.voiceSettings.update',
+    permission: 'settings-write',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: SpeechVoiceSettingsUpdate,
+    handler: async (params, { runtime }) =>
+      (await runtime.parts.commands.mobileSpeechOwners.loadMobileSpeech()).updateVoiceSettings(
+        params
+      )
   }),
   defineMethod({
     name: 'speech.openAiKey.status',
