@@ -61,7 +61,7 @@ type TerminalPaneViewProps = {
     candidates: readonly ParsedFileLinkLocation[],
     fallback?: TerminalFileTapFallback
   ) => void
-  onOpenUrl: (handle: string, url: string) => void
+  onOpenUrl: (handle: string, url: string, options?: { chooser: true }) => void
   onTextScaleChange: (scale: number) => void
   onCellBoxChange: (handle: string) => void
 }
@@ -228,7 +228,7 @@ export function TerminalPaneView({
             onTerminalInteraction={() => onTerminalInteraction(handle)}
             onTerminalTap={() => onTerminalTap(handle)}
             onFileTap={(candidates, fallback) => onFileTap(handle, candidates, fallback)}
-            onOpenUrl={(url) => onOpenUrl(handle, url)}
+            onOpenUrl={(url, options) => onOpenUrl(handle, url, options)}
             onTextScaleChange={onTextScaleChange}
             onCellBoxChange={() => onCellBoxChange(handle)}
             onScrolledUpChange={setScrolledUp}
