@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { isUpdaterAvailable, UPDATE_FEED } from '../fork-update-source'
+import { getForkUpdatePolicy, isUpdaterAvailable, UPDATE_FEED } from '../fork-update-source'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
@@ -83,7 +83,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     if (this.autoUpdaterInitialized) {
       this.armAutomaticUpdateSchedules()
     }
-    if (!this.isAutomaticDownloadAndInstallEnabled()) {
+    if (!this.isAutomaticDownloadEnabled()) {
       return
     }
     if (this.currentStatus.state === 'downloaded' && !this.currentStatus.installing) {
@@ -175,7 +175,10 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     this.getReleaseChannelOverride = opts?.getReleaseChannelOverride ?? null
     this.getTeamUpdatePolicy = opts?.getTeamUpdatePolicy ?? null
     this.teamRestartOptions = opts?.teamRestart
-    this.getUpdateDelayDays = opts?.getUpdateDelayDays ?? null
+    // Fork builds ignore the delay setting (fork-update-source: releases ship after the port gates).
+    this.getUpdateDelayDays = getForkUpdatePolicy().honorUpdateDelay
+      ? (opts?.getUpdateDelayDays ?? null)
+      : () => 0
     this.getAutomaticUpdateMode = opts?.getAutomaticUpdateMode ?? null
     this.getAutomaticUpdates = opts?.getAutomaticUpdates ?? null
     this.updateInstallMode = opts?.installMode ?? 'interactive'
