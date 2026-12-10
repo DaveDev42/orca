@@ -26,6 +26,7 @@ import { RelayPendingRequests } from './relay-pending-requests'
 import { MobileRelayConnectWaiters } from './mobile-relay-connect-waiters'
 import {
   createMobileRelayLivenessWatchdog,
+  noteRelayProbeReply,
   probeRelayOnForeground
 } from './mobile-relay-liveness-watchdog'
 import { createMobileRelayResumeConfirmationTracker } from './mobile-relay-resume-confirmation'
@@ -183,11 +184,9 @@ export function connectMobileRelayRpcSession(args: {
       link.isDeviceKeyAuthenticated() ? (keyAuth?.deviceKeyId ?? null) : null,
     onInbound: (listener) => subscribeToSet(inboundListeners, listener),
     onStateChange: (listener) => subscribeToSet(stateListeners, listener),
-    notifyForeground: (reason = 'focus') => {
-      if (state === 'connected') {
-        probeRelayOnForeground(livenessWatchdog, livenessIdentity, reason)
-      }
-    },
+    notifyForeground: (reason = 'focus') =>
+      state === 'connected' &&
+      probeRelayOnForeground(livenessWatchdog, livenessIdentity, reason, args.hostId),
     close() {
       connectWaiters.releaseAll()
       if (!closed) {
@@ -213,7 +212,8 @@ export function connectMobileRelayRpcSession(args: {
     isConnected: () => state === 'connected',
     sendFrame,
     onLog: args.onLog,
-    onTerminate: () => fail(new Error('relay session liveness timeout'))
+    onTerminate: () => fail(new Error('relay session liveness timeout')),
+    hostId: args.hostId
   })
   if (keyAuth?.credentialNotReady) {
     // Wait for Keychain load instead of dialing Relay with a migrated sentinel as a bearer token.
@@ -290,7 +290,7 @@ export function connectMobileRelayRpcSession(args: {
     try {
       const value: unknown = JSON.parse(plaintext)
       if (isRpcResponse(value)) {
-        livenessWatchdog.noteProbeReply(livenessIdentity, value.id)
+        noteRelayProbeReply(livenessWatchdog, livenessIdentity, value.id, args.hostId)
         if (!pending.settle(value)) {
           streams.handleResponse(value)
         }

@@ -2015,6 +2015,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.resultChunk': DesktopBrowserBridgeResultChunkParams,
   'desktopBrowserBridge.setUnroutedStatus': DesktopBrowserBridgeSetUnroutedStatusParams,
   'diagnostics.appendMobileAudioTrace': AppendMobileAudioTraceParamsSchema,
+  'diagnostics.appendMobileConnectTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.appendMobileDictationTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.hostLoad': null,
   'diagnostics.memory': DiagnosticsMemoryParams,
