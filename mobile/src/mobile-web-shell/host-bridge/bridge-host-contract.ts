@@ -1,4 +1,5 @@
 import type { DesktopBound } from './bridge-host-verdict-hold'
+import type { BridgeSpeechRead } from '../bridge/native-capabilities/bridge-speech-verbs'
 import type { BridgeAppFrame } from '../bridge/page-lifecycle/bridge-app-resumed'
 import type {
   ConnectorLinkDeepLink,
@@ -195,6 +196,11 @@ export type BridgeHost = {
    * every id for a page older than the grant, or when no document holds the view.
    */
   sendKeyCommand: (id: string) => boolean
+  /**
+   * Hands the page the live recognizer's text. False when this session was not granted the speech
+   * session extensions, which is every page older than them, or when no document holds the view.
+   */
+  sendSpeechText: (read: BridgeSpeechRead) => boolean
   /**
    * Hands the page one Back press. False when this document never said it takes one, which is
    * every page older than the frame; the caller then leaves the key to the navigator.
