@@ -5,6 +5,8 @@ import {
   APPEND_MOBILE_AUDIO_TRACE_METHOD,
   AppendMobileAudioTraceParamsSchema
 } from '../../../../../shared/remote-runtime/diagnostics/mobile-audio-trace-contract'
+import { APPEND_MOBILE_DICTATION_TRACE_METHOD } from '../../../../../shared/speech/dictation/dictation-timing-trace-line'
+import { appendPhoneDictationTrace } from '../../../../diagnostics/dictation-timing-trace'
 
 export const DIAGNOSTICS_METHODS = [
   defineMethod({
@@ -27,5 +29,13 @@ export const DIAGNOSTICS_METHODS = [
     params: AppendMobileAudioTraceParamsSchema,
     // A phone's audio state trace goes to <userData>/mobile-audio-trace.ndjson, capped and rotated there.
     handler: (params) => getMobileAudioTraceLog().append(params)
+  }),
+  defineMethod({
+    name: APPEND_MOBILE_DICTATION_TRACE_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AppendMobileAudioTraceParamsSchema,
+    // A phone page's dictation timings go to <userData>/mobile-dictation-trace.ndjson, re-checked, capped and rotated.
+    handler: (params) => appendPhoneDictationTrace(params)
   })
 ]
