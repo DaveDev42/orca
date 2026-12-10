@@ -1,5 +1,6 @@
 import { app } from 'electron'
-import { isUpdaterAvailable, UPDATE_FEED } from '../fork-update-source'
+import { UPDATE_FEED } from '../fork-update-source'
+import { isUpdaterAvailable } from '../fork-updater-host'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -119,7 +120,7 @@ export class UpdaterSetup {
         return
       }
     }
-    if (!settings.isAutomaticDownloadAndInstallEnabled()) {
+    if (!settings.isAutomaticDownloadEnabled()) {
       downloads.revealSuppressedOffer()
       return
     }

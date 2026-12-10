@@ -7,6 +7,7 @@ import {
   requiredMinimumVersion,
   type TeamUpdatePolicy
 } from '../releases/updater-release-policy'
+import { runningForkUpdatePolicy } from '../fork-updater-host'
 import { hasServeUpdateSupervisor } from '../serve-update-handoff'
 import type { UpdateInstallMode } from './updater-state'
 import type { UpdateCheckVariant } from './updater-types'
@@ -43,7 +44,10 @@ export class UpdaterSettings {
   }
 
   get updateDelayDays(): (() => number) | null {
-    return this.source.getUpdateDelayDays ?? null
+    // Fork builds ignore the delay setting (fork-update-source: releases ship after the port gates).
+    return runningForkUpdatePolicy().honorUpdateDelay
+      ? (this.source.getUpdateDelayDays ?? null)
+      : () => 0
   }
 
   teamPolicy(): TeamUpdatePolicy | undefined {
@@ -80,6 +84,13 @@ export class UpdaterSettings {
 
   isAutomaticDownloadAndInstallEnabled(): boolean {
     return this.effectiveMode() === 'auto'
+  }
+
+  /** Fork builds download in the background whenever checks are on; upstream only in Auto mode. */
+  isAutomaticDownloadEnabled(): boolean {
+    return runningForkUpdatePolicy().downloadInBackground
+      ? this.areBackgroundChecksEnabled()
+      : this.isAutomaticDownloadAndInstallEnabled()
   }
 
   checkVariant(options?: UpdateCheckOptions): UpdateCheckVariant {

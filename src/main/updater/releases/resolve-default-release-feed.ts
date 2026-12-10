@@ -2,6 +2,7 @@ import { normalizeTagToVersion, type ReleaseChannel } from '#shared/updater/rele
 import { updateDelayDaysToMs } from '#shared/updater/update-delay'
 import type { DelayedUpdate } from '#shared/updater/update-status-types'
 import { ReleaseFeedPreflightError } from '../lifecycle/updater-state'
+import { getForkUpdatePolicy } from '../fork-update-source'
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import { compareVersions, createPrereleaseFallbackContext } from './updater-fallback'
 import { fetchLatestStableReleaseTag } from './updater-latest-stable-release'
@@ -200,6 +201,13 @@ function feedFromReleaseTags(
         ? 'Could not resolve perf update feed'
         : 'Could not resolve the required update feed'
     )
+  }
+  // The fork publishes only pre-releases: no newer one means up to date, not a missing stable release.
+  if (
+    releaseTagsResult.state === 'no-newer' &&
+    !getForkUpdatePolicy(currentVersion).stableFallback
+  ) {
+    return { kind: 'not-available', delayedUpdate }
   }
   if (releaseTagsResult.releaseDelay?.heldRelease) {
     // Everything newer is still inside the delay; the stable fallback would offer it anyway.

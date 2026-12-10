@@ -1,5 +1,5 @@
 import { app, powerMonitor } from 'electron'
-import { isUpdaterAvailable } from '../fork-update-source'
+import { isUpdaterAvailable } from '../fork-updater-host'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
 import type { UpdateStatusPublisher } from '../lifecycle/update-status-publisher'
 import type { UpdaterSettings } from '../lifecycle/updater-settings'

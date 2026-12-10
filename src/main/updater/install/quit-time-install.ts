@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { getQuitInstallMarkerPath } from '#shared/remote-runtime/bootstrap/quit-install-marker'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
+import { runningForkUpdatePolicy } from '../fork-updater-host'
 import { isMacInstallerReady } from '../mac-install/updater-mac-install'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
 import type { UpdateStatusPublisher } from '../lifecycle/update-status-publisher'
@@ -25,8 +26,9 @@ export class QuitTimeInstall {
   ) {}
 
   // The NSIS installer removes Orca.exe and the CLI for 10-30s, so only an explicit restart may run it.
+  // Fork builds accept that gap (fork-update-source).
   private get waitsForRestart(): boolean {
-    return process.platform === 'win32'
+    return process.platform === 'win32' && !runningForkUpdatePolicy().installOnWindowsQuit
   }
 
   get isSupported(): boolean {

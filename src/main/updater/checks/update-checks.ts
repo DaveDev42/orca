@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { isUpdaterAvailable } from '../fork-update-source'
+import { isUpdaterAvailable } from '../fork-updater-host'
 import { withUpdaterSpan } from '../../observability/instrumentation'
 import type { UpdateCheckOptions } from '#shared/updater/update-status-types'
 import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
