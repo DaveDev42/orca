@@ -1370,6 +1370,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'desktopBrowserBridge.resultChunk': { phone: 'refused', teammate: 'refused' },
   'desktopBrowserBridge.setUnroutedStatus': { phone: 'refused', teammate: 'refused' },
   'diagnostics.appendMobileAudioTrace': { phone: 'paired-desktop', teammate: 'refused' },
+  'diagnostics.appendMobileConnectTrace': { phone: 'paired-desktop', teammate: 'refused' },
   'diagnostics.appendMobileDictationTrace': { phone: 'paired-desktop', teammate: 'refused' },
   'diagnostics.memory': { phone: 'paired-desktop', teammate: 'refused' },
   'emulator.addFile': { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
