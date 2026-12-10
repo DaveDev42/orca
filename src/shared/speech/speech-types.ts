@@ -140,6 +140,10 @@ export type VoiceSettings = {
   dictationTerms?: DictationTerm[]
   /** Adds the current repo's name as a hint (DictationTerm.hint). Absent = on. */
   dictationRepoNameHint?: boolean
+  /** Sends the vocabulary as the prompt of cloud and OpenAI-compatible transcription requests. Absent = off. */
+  cloudTranscriptionVocabulary?: boolean
+  /** A sample of how the user's sentences look, sent first in every transcription prompt. Absent = none. */
+  transcriptionPrompt?: string
   /** Sends each dictation's text through the AI cleanup agent before it lands. Absent = off. */
   aiCleanup?: boolean
   /** The agent the user agreed to send dictated text to; cleanup stays off for any other. */

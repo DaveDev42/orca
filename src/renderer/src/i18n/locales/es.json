@@ -24634,7 +24634,13 @@
           "add": "Añadir",
           "repoNameHint": "Usar el nombre del repo como pista",
           "repoNameHintDescription": "Ayuda a reconocer el nombre del repo.",
-          "repoSaveFailed": "No se pudieron guardar los términos del repo. Puede que el host de este repo necesite actualizar Orca."
+          "repoSaveFailed": "No se pudieron guardar los términos del repo. Puede que el host de este repo necesite actualizar Orca.",
+          "cloudPrompt": "Enviar el vocabulario a la transcripción en la nube",
+          "cloudPromptDescription": "Añade tus términos como prompt a las solicitudes de OpenAI y compatibles con OpenAI.",
+          "imported": "Importados {{added}}. Ya estaban {{duplicates}}, no son términos {{skipped}}, por encima del límite {{overCap}}.",
+          "copied": "Lista copiada como TSV.",
+          "import": "Importar lista…",
+          "copyList": "Copiar como TSV"
         },
         "micTest": {
           "test": "Probar",
@@ -24746,11 +24752,19 @@
           "removeLabel": "Quitar el proveedor compatible con OpenAI",
           "setUp": "Configurar"
         },
-        "localOnlyNotice": "Habla en lugar de escribir en cualquier panel. Estos ajustes solo se aplican a este equipo; {{host}} conserva los suyos."
+        "localOnlyNotice": "Habla en lugar de escribir en cualquier panel. Estos ajustes solo se aplican a este equipo; {{host}} conserva los suyos.",
+        "stylePrompt": {
+          "label": "Prompt de estilo",
+          "empty": "Ninguno. Las frases de ejemplo aquí orientan la puntuación y la ortografía en Whisper y los modelos compatibles con OpenAI.",
+          "edit": "Editar",
+          "hint": "Escribe una o dos frases tal como quieres que salga el dictado. Déjalo vacío para no usar ninguno.",
+          "cancel": "Cancelar",
+          "save": "Guardar"
         },
         "phoneQuietStop": {
           "label": "El teléfono se detiene tras una pausa de",
           "short": "Más corto termina antes el dictado en el teléfono cuando dejas de hablar."
+        }
       },
       "advanced": {
         "localOnlyNotice": "Ajustes de compatibilidad de bajo nivel para solucionar problemas. Estos ajustes se guardan en este equipo, no en {{host}}."
