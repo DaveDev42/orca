@@ -74,6 +74,8 @@ final class OnDeviceSpeechController: @unchecked Sendable {
             return (session, mine, stale)
         }
         stale.forEach { $0.cancel() }
+        // The recognizer only reads PCM that JavaScript feeds it; it opens no audio session, engine or input node.
+        orcaAudioLogLine("speech start locale=\(identifier) rate=\(sampleRate) replaced=\(stale.count)")
 
         do {
             let locale = try await session.ready.value
@@ -101,6 +103,7 @@ final class OnDeviceSpeechController: @unchecked Sendable {
             generation += 1
             return session
         }
+        orcaAudioLogLine("speech finish running=\(session != nil)")
         guard let session else {
             throw Self.speechException("No on-device speech session is running")
         }
@@ -120,13 +123,14 @@ final class OnDeviceSpeechController: @unchecked Sendable {
 
     func cancel() {
         let stale = lock.withLock { detachAll() }
+        orcaAudioLogLine("speech cancel sessions=\(stale.count)")
         stale.forEach { $0.cancel() }
     }
 
     private func fail(_ generation: Int, _ error: Error) {
         guard let session = take(generation) else { return }
         session.cancel()
-        print("On-device speech session failed: \(error)")
+        orcaAudioLogLine("speech failed: \(error)")
         emit(ON_SPEECH_ERROR_EVENT_NAME, ["code": Self.reason(for: error)])
     }
 

@@ -1368,6 +1368,7 @@
     "worktree.persistSortOrder",
     "worktree.releaseBotHome",
     "worktree.resolveCallerParent",
+    "diagnostics.appendMobileAudioTrace",
     "pairing.declareMobileDevice"
   ],
   "hostWindow": {
