@@ -18,6 +18,8 @@ import type {
 
 export type SpeechApi = {
   getCatalog: () => Promise<SpeechModelManifest[]>
+  /** Loads the selected on-device model ahead of a likely dictation; a no-op when it is loaded or voice is off. */
+  prewarm: () => Promise<void>
   getModelStates: () => Promise<SpeechModelState[]>
   getOpenAiApiKeyStatus: () => Promise<{
     configured: boolean
