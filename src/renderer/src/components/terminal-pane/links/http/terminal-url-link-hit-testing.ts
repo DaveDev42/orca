@@ -17,6 +17,7 @@ import {
   openRoutedHttpLink,
   type HttpLinkActionDestinations,
   type HttpLinkDestination,
+  type HttpLinkPlacement,
   type HttpLinkRoutingPreferenceRequester
 } from '@/lib/browser/navigation/http-link-destinations'
 import {
@@ -34,6 +35,7 @@ type UrlLinkHitTestDeps = {
   actionDestinations?: HttpLinkActionDestinations
   actionDestination?: string
   forceDestination?: HttpLinkDestination
+  forcePlacement?: HttpLinkPlacement
 }
 
 type UrlLinkClickFallbackDeps = {
@@ -80,8 +82,13 @@ export function handleTerminalHttpLink(
     kind: 'url',
     ...buildHttpLinkActions(
       deps.actionDestinations,
-      (destination) =>
-        openRoutedHttpLink(url, { ...deps, modifierHeld: false, forceDestination: destination }),
+      (destination, forcePlacement) =>
+        openRoutedHttpLink(url, {
+          ...deps,
+          modifierHeld: false,
+          forceDestination: destination,
+          ...(forcePlacement ? { forcePlacement } : {})
+        }),
       {
         ...deps,
         url,
