@@ -1,0 +1,30 @@
+name: Dave Fork orcad Template
+
+# Fork-only. Builds the packaged orcad template (the server files Orca deploys into WSL distros and
+# managed SSH hosts) for a fork release commit, through the same qualified-orcad-template.yml that
+# upstream's release-cut calls. The fork's desktop builds run outside Actions; they download the
+# `orcad-template` artifact of this run into out/orcad-template and package with
+# ORCA_REQUIRE_ORCAD_TEMPLATE=1, as upstream's release build does. Manual dispatch only, no secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Full commit SHA of the fork release (the commit the desktop builds check out)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  orcad-template:
+    if: github.repository == 'DaveDev42/orca'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/qualified-orcad-template.yml
+    with:
+      ref: ${{ inputs.ref }}
+      # Same as upstream's release-cut: node runtime (template schema 5), no Windows prebuild cache reuse.
+      standalone_bun: false
