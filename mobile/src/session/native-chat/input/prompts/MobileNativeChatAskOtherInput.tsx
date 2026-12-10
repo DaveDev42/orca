@@ -120,6 +120,8 @@ export function AskOtherInput({
   return (
     <MessageBox
       inputRef={inputRef}
+      // Fork: the card wires its own mic (the step's scope), so the box draws none of its own.
+      dictation={false}
       inline={inlineMic}
       onFocus={() => {
         fieldFocusProps.onFocus()
