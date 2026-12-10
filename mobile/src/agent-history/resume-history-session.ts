@@ -2,7 +2,6 @@ import type { AiVaultSession } from '../../../src/shared/ai-vault/contracts/ai-v
 import { aiVaultResumeUsesOldFolder } from '#shared/ai-vault/resume/ai-vault-moved-folder'
 import { translate } from '../i18n/mobile-i18n'
 import type { MobileReviewTerminalTab } from '../source-control/review/terminal-delivery/review-terminal-reply-schema'
-import { hostViewModeForNewAgentTab } from '../storage/session-view-preferences'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { interpretOrThrowRefusalMessage } from '../transport/rpc/rpc-refusal-message'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
@@ -11,7 +10,6 @@ import {
   createMobileAiVaultResumeMutationRegistry,
   readMobileAiVaultResumeHost,
   readMobileRuntimeTerminalWindowsShell,
-  resumeAiVaultSessionInTerminal,
   type MobileAiVaultResumeMutationRegistry
 } from './ai-vault-resume-launch'
 import {
@@ -20,6 +18,7 @@ import {
 } from './ai-vault-resume-preparation'
 import { agentHistoryHostStatusRead } from './mobile-agent-history-operations'
 import { prepareMobileHistoryResumeTarget } from './mobile-history-resume-target-preparation'
+import { resumeHistorySessionInHostTerminal } from './resume-history-host-terminal'
 
 type ResumedHistorySession =
   | { status: 'resumed'; worktreeId: string; terminal: MobileReviewTerminalTab }
@@ -28,6 +27,7 @@ type ResumedHistorySession =
 /** Continues a session in a new terminal its host prepared. */
 export async function resumeHistorySessionInTerminal(args: {
   client: RpcClient
+  hostId: string
   session: AiVaultSession
   worktreeId: string
   onlyThere?: boolean
@@ -79,17 +79,18 @@ export async function resumeHistorySessionInTerminal(args: {
     hostTerminalWindowsShell: readMobileRuntimeTerminalWindowsShell(hostStatus),
     settings
   })
-  const terminal = await resumeAiVaultSessionInTerminal(
+  // No view from the phone's chat default: the host makes the tab its own resume would.
+  const terminal = await resumeHistorySessionInHostTerminal({
     client,
-    target.worktreeId,
-    {
+    hostId: args.hostId,
+    worktreeId: target.worktreeId,
+    launch: {
       ...launch,
       hostCapabilities: resumeHost.capabilities,
-      clientMutationId: mutations.claim(session.id),
-      viewMode: await hostViewModeForNewAgentTab(launch.launchAgent)
+      clientMutationId: mutations.claim(session.id)
     },
     assertCurrentOwner
-  )
+  })
   mutations.releaseOnSuccess(session.id)
   return { status: 'resumed', worktreeId: target.worktreeId, terminal }
 }

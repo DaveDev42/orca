@@ -161,6 +161,7 @@ async function openAgain(of: ThreadAddress, args: Reopening): Promise<ReopenedTh
     }
     const resumed = await resumeHistorySessionInTerminal({
       client,
+      hostId: of.hostId,
       session,
       worktreeId: thread.worktreeId,
       onlyThere: true,

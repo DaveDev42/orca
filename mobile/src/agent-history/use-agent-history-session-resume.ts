@@ -113,6 +113,7 @@ export function useAgentHistorySessionResume({
         }
         const resumed = await resumeHistorySessionInTerminal({
           client,
+          hostId,
           session,
           worktreeId,
           worktrees,

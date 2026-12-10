@@ -10,6 +10,10 @@ import {
   type MobileSessionView,
   type SessionViewOverridesPreference
 } from '../storage/session-view-preferences'
+import {
+  subscribeSessionViewOverrides,
+  withNewTabViewOverrides
+} from '../storage/session-view-override-updates'
 
 type ViewOverridesState = {
   hostId: string
@@ -113,6 +117,27 @@ export function useMobileSessionViewMode(args: {
       active = false
     }
   }, [ensureViewOverridesRuntime, hostId, worktreeId, scope])
+
+  // A tab another screen opened with a set view (History's resume) shows that view here at once.
+  useEffect(
+    () =>
+      subscribeSessionViewOverrides(hostId, worktreeId, (stored) => {
+        const runtime = ensureViewOverridesRuntime(hostId, worktreeId)
+        const merged = withNewTabViewOverrides(runtime.currentOverrides, stored)
+        const latest = viewOverridesStateRef.current
+        if (!merged || !isOverrideScope(latest, hostId, worktreeId)) {
+          return
+        }
+        runtime.currentOverrides = merged
+        const next = {
+          ...latest,
+          overrides: withNewTabViewOverrides(latest.overrides, stored) ?? latest.overrides
+        }
+        viewOverridesStateRef.current = next
+        setViewOverridesState(next)
+      }),
+    [ensureViewOverridesRuntime, hostId, worktreeId]
+  )
 
   useFocusEffect(
     useCallback(() => {
