@@ -1,8 +1,10 @@
 import {
   addExpoTwoWayAudioEventListener,
+  hasSpeechPrewarm,
   speechAvailability,
   speechCancel,
   speechFinish,
+  speechPrewarm,
   speechStart
 } from '@orca/expo-two-way-audio'
 import { loadDictationEnginePreference } from '../../storage/dictation-engine-preference'
@@ -12,7 +14,9 @@ import type { NativeSpeechEngine } from './native-speech'
 // Isolate the device module so tests drive the server with a fake engine.
 export const nativeSpeechDeviceEngine: NativeSpeechEngine = {
   availability: (locale) => speechAvailability(locale),
-  start: (locale) => speechStart(locale, NATIVE_AUDIO_DEVICE_SAMPLE_RATE),
+  start: (locale, options) => speechStart(locale, NATIVE_AUDIO_DEVICE_SAMPLE_RATE, options),
+  prewarm: (locale, hints) => speechPrewarm(locale, { hints }),
+  canPrewarm: () => hasSpeechPrewarm(),
   finish: () => speechFinish(),
   cancel: () => speechCancel(),
   readPreference: () => loadDictationEnginePreference(),

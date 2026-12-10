@@ -21,6 +21,7 @@ import { createBridgeHostTerminalKeyRail } from './bridge-host-terminal-key-rail
 import { createBridgeNotifyForwarder } from '../host-streams/bridge-host-notify'
 import { createBridgeHostRoute } from './bridge-host-route'
 import { createBridgeHostKeyCommands } from './bridge-host-key-commands'
+import { createBridgeHostSpeechText } from './bridge-host-speech-text'
 import { createBridgeVerdictHold, isDesktopBound } from './bridge-host-verdict-hold'
 import type { BridgeHost, BridgeHostOptions } from './bridge-host-contract'
 
@@ -339,6 +340,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     publishTerminalKeyRail: (next) => routes.publishTerminalKeyRail(next, deliverable()),
     sendTerminalKey: terminalKeyRail.send,
     sendKeyCommand: keyCommands.send,
+    sendSpeechText: createBridgeHostSpeechText(granted, send, deliverable),
     publishColorScheme: (next) => routes.publishColorScheme(next, deliverable()),
     publishUiLocale: (next) => routes.publishUiLocale(next, deliverable()),
     sendAppFrame: (frame) => {
