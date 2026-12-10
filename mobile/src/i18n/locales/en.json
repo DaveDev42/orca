@@ -1167,6 +1167,10 @@
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Failed to trust archive script."
+    },
+    "keyCommands": {
+      "openWorkspace": "Workspace {{n}}",
+      "searchWorkspaces": "Search Workspaces"
     }
   },
   "webShell": {
@@ -3786,6 +3790,10 @@
       "runtimeIncompatible": "Open the chat in a native workspace on its host and try again.",
       "runtimeRepairRequired": "Review Project Runtime settings on the host and restore native Windows execution for this chat, then try again.",
       "sourceUnavailable": "Check that the chat has a saved conversation and review the agent's command and settings on the host, then try again."
+    },
+    "keyCommands": {
+      "closeTab": "Close Tab",
+      "selectTab": "Tab {{n}}"
     }
   },
   "chat": {

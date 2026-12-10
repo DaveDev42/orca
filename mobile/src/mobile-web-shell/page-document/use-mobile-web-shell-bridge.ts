@@ -29,8 +29,10 @@ import { phoneSharedAgents } from '../../bots/shared-agents/phone-shared-agents'
 import { createBridgeHost } from '../host-bridge/bridge-host'
 import { latestBridgeCallbacks } from './bridge-latest-callbacks'
 import { usePageAppPresence } from './use-page-app-presence'
+import { usePublishedKeyboardReadings } from './use-published-keyboard-readings'
 import type { BridgeHost, BridgeNavigateBackOutcome } from '../host-bridge/bridge-host-contract'
 import type { BridgeSessionBack } from '../host-bridge/bridge-host-back'
+import type { BridgeKeyCommands } from '../bridge/native-capabilities/bridge-key-commands'
 import type { BridgeNativeVerb } from '../bridge/native-capabilities/bridge-native-verbs'
 import type { BridgeErrorCapture } from '../bridge/protocol/bridge-error-capture'
 import type { MobileWebShellSessionState } from '../session/mobile-web-shell-session-contract'
@@ -68,12 +70,16 @@ export type MobileWebShellBridgeView = {
   readonly publishRoute: (route: BridgeInitRoute) => void
   readonly publishSafeAreaInsets: (insets: BridgeSafeAreaInsets) => void
   readonly publishKeyboardInset: (height: number) => void
+  /** Hands the mounted host the hardware-keyboard reading; dropped with no host, as the insets are. */
+  readonly publishHardwareKeyboard: (attached: boolean | null) => void
   /** Hands the mounted host a moved fold; dropped with no host, as the insets are. */
   readonly publishFoldDivision: (division: BridgeFoldDivision | null) => void
   /** Tells the mounted host the key rail shows or hides; dropped with no host. */
   readonly publishTerminalKeyRail: (keys: BridgeTerminalKeyRail) => void
   /** Hands the page one rail press. False with no host, or a page not granted the rail. */
   readonly sendTerminalKey: (key: BridgeTerminalKeyId, inputOwner?: string) => boolean
+  /** Hands the page one press of a claimed chord. False with no host, or an id it does not hold. */
+  readonly sendKeyCommand: (id: string) => boolean
   /**
    * Hands the mounted host one Back press. False when there is no host, or when the document it
    * serves never said it takes one — the caller then leaves the key to the navigator.
@@ -91,6 +97,8 @@ export type MobileWebShellBridgeArgs = {
   route: BridgeInitRoute
   safeAreaInsets: BridgeSafeAreaInsets
   keyboardInset: number
+  /** What the first `init` of a new host carries; null while the shell cannot tell. */
+  hardwareKeyboard?: boolean | null
   /** What the first `init` of a new host carries; later moves go through `publishFoldDivision`. */
   pageGeometry?: BridgePageGeometry
   foldDivision: BridgeFoldDivision | null
@@ -129,6 +137,8 @@ export type MobileWebShellBridgeArgs = {
     toolbar?: BridgeTerminalToolbar
   ) => void
   onConnectorReturnClaim?: (sources: readonly ConnectorLinkSource[], reassert: boolean) => void
+  /** The chords the page wants registered; empty again on each new document. */
+  onKeyCommandsClaim?: (commands: BridgeKeyCommands) => void
   /** The page applied a one-shot route param and asks for it to be erased (ruling 34). */
   onRouteParamClear: (param: BridgeClearableRouteParam, value: string) => void
   onRouteRefused: (issue: string) => void
@@ -180,6 +190,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       route: latest.route,
       safeAreaInsets: latest.safeAreaInsets,
       keyboardInset: latest.keyboardInset,
+      hardwareKeyboard: latest.hardwareKeyboard ?? null,
       pageGeometry: latest.pageGeometry,
       foldDivision: latest.foldDivision,
       terminalKeyRail: latest.terminalKeyRail,
@@ -208,6 +219,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
           recordShellLifecycleLine(latest.hostId, line)
         }
       }),
+      onKeyCommandsClaim: (commands) => argsRef.current.onKeyCommandsClaim?.(commands),
       ...latestBridgeCallbacks(argsRef)
     })
     hostRef.current = { sessionId, host }
@@ -269,6 +281,8 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
           publishSafeAreaInsets: (insets: BridgeSafeAreaInsets) =>
             current()?.publishSafeAreaInsets(insets),
           publishKeyboardInset: (height: number) => current()?.publishKeyboardInset(height),
+          publishHardwareKeyboard: (attached: boolean | null) =>
+            current()?.publishHardwareKeyboard(attached),
           publishFoldDivision: (division: BridgeFoldDivision | null) =>
             current()?.publishFoldDivision(division),
           publishTerminalKeyRail: (keys: BridgeTerminalKeyRail) =>
@@ -281,6 +295,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       }),
     [buildId, client, sessionId, snapshot]
   )
+  usePublishedKeyboardReadings(hostPublishers, args.keyboardInset, args.hardwareKeyboard ?? null)
 
   return {
     bridgeEnabled: ready !== null,
@@ -314,6 +329,10 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       [framesWithoutHost, sessionId]
     ),
     ...hostPublishers,
+    sendKeyCommand: (id: string) => {
+      const mounted = hostRef.current
+      return mounted?.sessionId === sessionId && mounted.host.sendKeyCommand(id)
+    },
     // Fenced on the session the way inbound frames are, and answering false rather than throwing
     // when there is no host: the caller is a hardware key handler, and a press it cannot forward
     // is one the navigator has to be left to answer.
