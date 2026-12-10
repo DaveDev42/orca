@@ -33,6 +33,7 @@ export type TerminalLiveAccessoryBytesDecision =
 export type TerminalLiveAccessoryBytesDecisionInput = {
   readonly bytes: string
   readonly localEdit?: TerminalLiveAccessoryLocalEdit
+  readonly endsFieldSession?: boolean
   readonly heldText: string
   readonly sentText: string
 }
@@ -95,6 +96,7 @@ export function terminalLiveAccessoryInputEndsLine(bytes: string): boolean {
 export function getTerminalLiveAccessoryBytesDecision({
   bytes,
   localEdit,
+  endsFieldSession,
   heldText,
   sentText
 }: TerminalLiveAccessoryBytesDecisionInput): TerminalLiveAccessoryBytesDecision {
@@ -102,7 +104,8 @@ export function getTerminalLiveAccessoryBytesDecision({
     return { kind: 'local-edit', localEdit }
   }
 
-  if (heldText.length > 0) {
+  // Echoed text stays in the terminal; the field restarts so its next diff starts from nothing.
+  if (heldText.length > 0 || (endsFieldSession === true && sentText.length > 0)) {
     return { kind: 'commit-held-then-send', bytes }
   }
 

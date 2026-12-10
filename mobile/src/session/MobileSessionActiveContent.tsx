@@ -116,7 +116,8 @@ export function MobileSessionActiveContent(props: {
     showLoadingState,
     showEmptyState
   } = controller
-  const { keyboardLift, activeTerminalKeyboardLift } =
+  // Fork (hardware-keyboard): surfaces without the terminal dock lift over a hardware keyboard's shortcut bar.
+  const { keyboardLift, activeTerminalKeyboardLift, surfaceKeyboardLift } =
     useMobileSessionContentKeyboardLift(controller)
   const openUrlInOrca = useOpenUrlInOrca(controller)
   const terminalLinks = useMobileTerminalLinkOpen(controller, openUrlInOrca)
@@ -177,7 +178,7 @@ export function MobileSessionActiveContent(props: {
           tab={activeMarkdownTab}
           executionHost={executionHost}
           onOpenLink={openUrlInOrca}
-          keyboardLift={keyboardLift}
+          keyboardLift={surfaceKeyboardLift}
         />
         {toast}
       </View>
@@ -226,7 +227,7 @@ export function MobileSessionActiveContent(props: {
           tab={activeBrowserTab}
           screencastSupported={browserScreencastSupported}
           hostSupport={controller.browserHostSupport}
-          keyboardLift={keyboardLift}
+          keyboardLift={surfaceKeyboardLift}
           bottomInset={controller.insets.bottom}
           onToast={showToast}
         />
@@ -353,7 +354,7 @@ export function MobileSessionActiveContent(props: {
                     sendSurfaceId={controller.nativeChatScopeKey ?? ''}
                     sessionId={resolveMobileNativeChatSessionId(controller.activeSessionTab)}
                     getSendCompletionGeneration={controller.getSendCompletionGeneration}
-                    keyboardInset={keyboardLift}
+                    keyboardInset={surfaceKeyboardLift}
                     // A workspace routed to another server stops with that server, whose name the phone lacks.
                     hostName={executionHost === undefined && hostProfile ? hostTitle : null}
                     onOpenUrlInOrca={openUrlInOrca}
