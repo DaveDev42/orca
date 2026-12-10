@@ -80,16 +80,14 @@ export async function createTranscribeCppRecognizer(
     timestamps: 'none',
     ...(language ? { language } : {})
   }
-  // A plain list as context, not the `vocabulary` option: in the 2026-11 dev bench that dropped
-  // Whisper's sentence-final periods. Whisper keeps a long prompt's end, so the first terms go last.
-  const streamOptions = (vocabulary: readonly string[]): TranscribeCpp.TranscribeOptions =>
-    vocabulary.length > 0 && model.supports('context_prompt')
-      ? { ...baseOptions, prompt: `${vocabulary.toReversed().join(', ')}.` }
-      : baseOptions
+  // A plain prompt (buildTranscriptionPrompt), not the `vocabulary` option: in the 2026-11 dev bench that
+  // dropped Whisper's sentence-final periods.
+  const streamOptions = (prompt: string | undefined): TranscribeCpp.TranscribeOptions =>
+    prompt && model.supports('context_prompt') ? { ...baseOptions, prompt } : baseOptions
   const modelRate = model.capabilities.nativeSampleRate || init.sampleRate
   const vadModel = await loadSileroVad(transcribe, init.vadModelPath, modelRate)
   const streams = new Map<string, StreamCoverage>()
-  const openStream = (streamId: string, vocabulary: readonly string[]): StreamCoverage => {
+  const openStream = (streamId: string, prompt: string | undefined): StreamCoverage => {
     // A dictation that starts beside a live one is pause-cut, so the two don't take the model from each other per feed.
     const live =
       model.capabilities.supportsStreaming &&
@@ -97,11 +95,11 @@ export async function createTranscribeCppRecognizer(
     // A VAD stream is per-dictation state, so each dictation gets its own session.
     const vad = vadModel?.createVadSession({ nThreads: 1 }) ?? null
     const stream: StreamCoverage = {
-      options: streamOptions(vocabulary),
+      options: streamOptions(prompt),
       live: live
         ? new LiveDecode(
             session,
-            streamOptions(vocabulary),
+            streamOptions(prompt),
             modelRate,
             vad && vadModel && { vad, frameSamples: vadModel.vadInfo.frameSamples }
           )
@@ -298,11 +296,11 @@ export async function createTranscribeCppRecognizer(
     : transcribeChunk(new Float32Array(Math.round(modelRate / 2)), baseOptions))
 
   return {
-    open(streamId, vocabulary) {
-      openStream(streamId, vocabulary)
+    open(streamId, prompt) {
+      openStream(streamId, prompt)
     },
     async feed(streamId, samples, sampleRate) {
-      const stream = streams.get(streamId) ?? openStream(streamId, [])
+      const stream = streams.get(streamId) ?? openStream(streamId, undefined)
       // The binding borrows PCM until the run settles; resampleToRate may return the caller's buffer.
       const resampled = new Float32Array(
         resampleToRate(samples, sampleRate || modelRate, modelRate)
