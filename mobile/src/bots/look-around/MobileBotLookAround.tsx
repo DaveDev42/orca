@@ -113,6 +113,7 @@ function FocusField(props: {
   return (
     <>
       <TextField
+        dictation
         value={props.focus}
         onChangeText={props.onChange}
         maxLength={LOOK_AROUND_FOCUS_MAX_LENGTH}
