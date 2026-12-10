@@ -1,4 +1,5 @@
 import { pairedPeerFingerprint } from '../encryption/paired-peer-fingerprint'
+import { createMobileDeviceDeclarationSync } from '../../pairing/mobile-device-declaration-sync'
 import { attachPushRegistration } from '../../notifications/push-registration'
 import { recordHostDescriptorFromStatus } from '../../host-descriptors/host-descriptor-recorder'
 import { startRuntimeStatusProbe } from './runtime-status-probe'
@@ -138,6 +139,8 @@ export async function openHostClientEntry(
         detachPushRegistration = null
       }
     }
+    // Label this phone on the host once per connection and when its name changes in Settings.
+    const deviceDeclaration = createMobileDeviceDeclarationSync(client)
     // Probe descriptors per connection, with cutover retry, so every host surface shares the same read without screen-owned requests.
     let stopDescriptorProbe: (() => void) | null = null
     const syncDescriptorProbe = (next: ConnectionState): void => {
@@ -162,6 +165,7 @@ export async function openHostClientEntry(
         current.clientId = hostClientIdOf(client, deviceToken)
       }
       syncPushRegistration(next)
+      deviceDeclaration.sync(next)
       syncDescriptorProbe(next)
       current.state = next
       state.notifyHostState(hostId, next)
@@ -182,6 +186,7 @@ export async function openHostClientEntry(
       refCount: state.pendingAcquisitions.get(hostId) ?? 0,
       unsubState: () => {
         unsubscribeState()
+        deviceDeclaration.dispose()
         detachPushRegistration?.()
         detachPushRegistration = null
         stopDescriptorProbe?.()
