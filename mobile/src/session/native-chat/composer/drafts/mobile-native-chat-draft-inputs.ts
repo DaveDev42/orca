@@ -11,11 +11,11 @@ import type {
   MobileNativeChatUnconfirmedPost
 } from './mobile-native-chat-saved-drafts'
 import { MobileNativeChatDraftDestination } from './mobile-native-chat-draft-destination'
-import type { MobileDictationDraftWriter } from '../../../../dictation/mobile-dictation-away-insert'
-import type {
-  MobileDictationAnchor,
-  MobileDictationPreview
-} from '../../../../dictation/mobile-dictation-text-insertion'
+import type { MobileDictationPreview } from '../../../../dictation/mobile-dictation-text-insertion'
+import {
+  blurMobileNativeChatTextDestination,
+  focusMobileNativeChatTextDestination
+} from './mobile-native-chat-text-destinations'
 import { createListenerSet } from '#shared/collections/listener-set'
 
 export { MobileNativeChatDraftDestination }
@@ -208,47 +208,18 @@ export function pruneMobileNativeChatTabInputs(
   return retired
 }
 
-// Read when dictation starts: where its text will land and how to put it there.
-export type MobileNativeChatTextDestination = {
-  scope: string | null
-  /** The question its draft answers, if any. */
-  question?: string | null
-  anchor: MobileDictationAnchor | null
-  writer?: MobileDictationDraftWriter
-  insert: (text: string) => boolean | void
-}
 // The words heard so far, drawn in grey where the destination will put them.
 export type MobileNativeChatDictationPreview = MobileDictationPreview & {
   scope: string | null
   question?: string | null
 }
-const textDestinations = new Map<string, () => MobileNativeChatTextDestination>()
-let focusedScope: string | null = null
-export function registerMobileNativeChatTextDestination(
-  scope: string,
-  capture: () => MobileNativeChatTextDestination
-): () => void {
-  textDestinations.set(scope, capture)
-  return () => {
-    if (textDestinations.get(scope) === capture) {
-      textDestinations.delete(scope)
-    }
-  }
-}
-export function focusMobileNativeChatTextDestination(scope: string): void {
-  focusedScope = scope
-}
-// A closed field gives up the dictation target, so the next one falls back to the chat on screen.
-export function blurMobileNativeChatTextDestination(scope: string): void {
-  if (focusedScope === scope) {
-    focusedScope = null
-  }
-}
-export function captureMobileNativeChatTextDestination():
-  | MobileNativeChatTextDestination
-  | undefined {
-  return focusedScope ? textDestinations.get(focusedScope)?.() : undefined
-}
+export {
+  blurMobileNativeChatTextDestination,
+  captureMobileNativeChatTextDestination,
+  focusMobileNativeChatTextDestination,
+  registerMobileNativeChatTextDestination,
+  type MobileNativeChatTextDestination
+} from './mobile-native-chat-text-destinations'
 
 const focusedComposerScopes = new Set<string>()
 const composerFocusListeners = createListenerSet()

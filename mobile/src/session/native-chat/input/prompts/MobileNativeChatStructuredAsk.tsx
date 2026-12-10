@@ -9,6 +9,7 @@ import {
   dropMobileNativeChatPromptDraft,
   useMobileStructuredAskDrafts
 } from './mobile-native-chat-prompt-drafts'
+import { useMobileNativeChatSessionAskDictation } from './mobile-native-chat-ask-mic'
 import type { MobileNativeChatAskFiles } from './use-mobile-native-chat-ask-attachments'
 
 /** Grouped structured prompts use the terminal ask card, as on desktop. */
@@ -36,6 +37,8 @@ export function MobileNativeChatStructuredAsk({
   draftKey?: string
 }): React.JSX.Element | null {
   const { drafts, ready } = useMobileStructuredAskDrafts(draftKey, questions)
+  // Fork: the card's Other answer takes the screen's dictation.
+  const dictation = useMobileNativeChatSessionAskDictation()
   if (!ready) {
     return null
   }
@@ -61,6 +64,7 @@ export function MobileNativeChatStructuredAsk({
       autoFocus={autoFocus}
       files={files}
       onStepChange={onStepChange}
+      dictation={dictation}
     />
   )
 }

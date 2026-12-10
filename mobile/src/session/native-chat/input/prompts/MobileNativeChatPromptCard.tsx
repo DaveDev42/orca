@@ -6,6 +6,7 @@ import type {
 import type { AskPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-ask-types'
 import { nativeChatAskDismissKey } from '../../../../../../src/shared/native-chat/input/questions/native-chat-ask-dismiss-key'
 import { MobileNativeChatAsk } from './MobileNativeChatAsk'
+import { useMobileNativeChatSessionAskDictation } from './mobile-native-chat-ask-mic'
 import { MobileNativeChatPermission } from './MobileNativeChatPermission'
 import { mobileChatPermissionKey, type MobileChatPermission } from './mobile-native-chat-permission'
 import {
@@ -91,6 +92,8 @@ export function MobileNativeChatPromptCard({
       ? mobileNativeChatPromptDraftKey(sendSurfaceId, sessionId, nativeChatAskDismissKey(ask))
       : undefined
   const askOccurrence = useMobileNativeChatAskCardOccurrence(askDraftKey, askWait ?? null)
+  // Fork: the card's Other answer takes the screen's dictation.
+  const askDictation = useMobileNativeChatSessionAskDictation()
   const card =
     ask && requiresTerminal ? (
       <MobileNativeChatTerminalAsk prompt={ask} onAnswerInTerminal={onAnswerInTerminal} />
@@ -103,6 +106,7 @@ export function MobileNativeChatPromptCard({
         drafts={mobileNativeChatAskDrafts(askDraftKey, askWait)}
         answerPending={askPending}
         answerSendSource={askSendSource}
+        dictation={askDictation}
         onAnswer={async (selections, hooks) => {
           const accepted = (await onAnswerAsk?.(ask, selections, hooks)) ?? false
           if (accepted) {
