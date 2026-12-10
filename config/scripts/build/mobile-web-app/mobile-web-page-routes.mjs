@@ -3,12 +3,16 @@
 // Builder owns declarations and manifest checks MobileWebBundleRouteSchema. Haptics census derives required token from every reachable seam.
 // Every route offers the device store; without it (an older shell) the page keeps its data in memory only.
 const DEVICE_STORE_GRANT = 'native.store.rows'
+// With native.speech.act: the page prewarms the phone's recognizer, sends it vocabulary hints and takes its text as
+// pushed frames; without it (an older shell) it polls and sends none.
+const SPEECH_SESSION_GRANT = 'speechSession'
 // Home and folder creation can open the launcher inside their current page.
 const LAUNCHER_DICTATION_GRANTS = [
   'native.audio.start',
   'native.audio.read',
   'native.audio.stop',
   'native.speech.act',
+  SPEECH_SESSION_GRANT,
   'native.a11y.announce'
 ]
 // Every route lists relayed servers; with this a page hides those the phone pairs with directly.
@@ -113,7 +117,12 @@ const DECLARED_PAGE_ROUTES = [
       'native.audio.read',
       'native.audio.stop'
     ],
-    optionalGrants: ['native.speech.act', 'native.a11y.announce', DEVICE_STORE_GRANT]
+    optionalGrants: [
+      'native.speech.act',
+      SPEECH_SESSION_GRANT,
+      'native.a11y.announce',
+      DEVICE_STORE_GRANT
+    ]
   },
   // Explorer grants cover preview too so push stays in document under opening session’s grants; uncovered target hands off and reopens under its own.
   // externalLink serves layout wall/in-document Markdown preview; clipboard.write serves preview Source Copy. Census checks relation.
@@ -189,6 +198,7 @@ const DECLARED_PAGE_ROUTES = [
       'native.media.skipped',
       'native.image.act',
       'native.speech.act',
+      SPEECH_SESSION_GRANT,
       'native.a11y.announce',
       DEVICE_STORE_GRANT
     ]
@@ -249,7 +259,7 @@ const DECLARED_PAGE_ROUTES = [
       // Fork: required, to keep the optional list inside the 16 a phone accepts. Every shell since 2026-11 has it.
       'externalNavigation'
     ],
-    // Optional media.name falls back to the file type; terminalKeyRail falls back to the page's row; the image viewer drops its actions without native.image.act; the docked Files has no Share without native.file.share; dictation uses the computer without native.speech.act; without native.a11y.announce only the page's live region speaks; without native.link.open a link counts as opened once the shell takes it; without keyCommands an iPad keyboard keeps the system's chords.
+    // Optional media.name falls back to the file type; terminalKeyRail falls back to the page's row; the image viewer drops its actions without native.image.act; the docked Files has no Share without native.file.share; dictation uses the computer without native.speech.act; without speechSession the phone's recognizer is polled and gets no hints; without native.a11y.announce only the page's live region speaks; without native.link.open a link counts as opened once the shell takes it; without keyCommands an iPad keyboard keeps the system's chords.
     optionalGrants: [
       'native.media.name',
       'native.media.skipped',
@@ -259,6 +269,7 @@ const DECLARED_PAGE_ROUTES = [
       'native.video.save',
       'native.image.act',
       'native.speech.act',
+      SPEECH_SESSION_GRANT,
       'native.a11y.announce',
       'native.link.open',
       'terminalKeyRail',
