@@ -256,7 +256,12 @@ export const VOICE_FIELD_CHECKS: { readonly [K in keyof VoiceSettings]-?: ValueC
   aiCleanup: isOpt(isBool),
   aiCleanupConsentAgent: isOpt(isStr),
   aiCleanupInstructions: isOpt(isStr),
-  dictationCorrectionWord: isOpt(isStr)
+  dictationCorrectionWord: isOpt(isStr),
+  mobileAutoStopSilenceMs: isOpt(isNonNegNum),
+  desktopAutoStop: isOpt(isBool),
+  desktopAutoStopSilenceMs: isOpt(isNonNegNum),
+  desktopAutoSend: isOpt(isBool),
+  desktopTerminalAutoEnter: isOpt(isBool)
 }
 const isVoiceFieldKey = (key: string): key is keyof VoiceSettings =>
   Object.hasOwn(VOICE_FIELD_CHECKS, key)

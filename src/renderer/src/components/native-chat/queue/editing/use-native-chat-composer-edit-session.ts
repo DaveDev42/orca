@@ -147,7 +147,13 @@ export function useNativeChatComposerEditSession({
     !submission.goalActive &&
     !intent?.alternate &&
     sendUnshownChatDraft(agent, structuredTransport)
-  const sendOrQueue = useSendAfterDictation(root, submission.send, draftScopeKey, sendUnshown)
+  const sendOrQueue = useSendAfterDictation(
+    root,
+    submission.send,
+    draftScopeKey,
+    sendUnshown,
+    !isEditing
+  )
   const send = useCallback(
     (intent?: NativeChatComposerSendIntent) => {
       if (!editSession) {

@@ -22,9 +22,15 @@ import {
 } from './mobile-dictation-setup'
 import { useMobileDictationHaptics } from './use-mobile-dictation-haptics'
 import { useMobileDictationSilenceStop } from './use-mobile-dictation-silence-stop'
+import { useMobileDictationAutoStop } from './use-mobile-dictation-auto-stop'
+import { requestMobileDictationAutoSend } from './mobile-dictation-auto-send'
+import { loadDictationAutoSend, loadDictationAutoStop } from '../storage/preferences'
 import { DEFAULT_STOP_AFTER_SILENCE_SECONDS } from '#shared/speech/dictation/dictation-silence-stop'
+import { DEFAULT_AUTO_STOP_SILENCE_MS } from '#shared/speech/dictation/dictation-auto-stop-window'
 import { insertMobileDictationAway } from './mobile-dictation-away-insert'
+import { useDictationCapture } from '../platform/audio-capture/dictation-capture'
 import { nativeChatDictationCopy } from './mobile-session-native-chat-dictation-copy'
+import { forkDictationCopy } from '../fork-i18n/use-fork-translation'
 import { dictationAwayCopy } from './mobile-dictation-away-copy'
 import {
   useMobileDictationAnnouncements,
@@ -109,6 +115,13 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     }
   }, [openOwner])
 
+  // The phone's own switches, read when a dictation starts; on until a stored 'off' says otherwise.
+  const [autoStopEnabled, setAutoStopEnabled] = useState(true)
+  const autoSendEnabledRef = useRef(false)
+  // Set when the speaker's silence ended the dictation, so only that kind of stop sends the words.
+  const endedByQuietRef = useRef(false)
+  const quietLog = useDictationCapture().log ?? (() => {})
+
   // Say it on the screen that shows the dictation, else in the host's toast (with Open for the dictation it is about).
   // The host speaks for a screen's toast, which not every screen reads out; its own toast is spoken when it shows.
   const say = (message: string, about?: MobileDictationOwner) => {
@@ -147,6 +160,8 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     worktreeId: owner?.worktreeId,
     onTranscript: (text) => {
       const current = ownerRef.current
+      const sendAfter = endedByQuietRef.current && autoSendEnabledRef.current
+      endedByQuietRef.current = false
       if (!current) {
         return
       }
@@ -154,6 +169,9 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
       recordTerminalInputHistory(text, 'dictation')
       const starting = screenFor(screensRef.current, current, true)
       if (starting?.shown() && starting.insert(text)) {
+        if (sendAfter && current.target?.field === 'chat') {
+          requestMobileDictationAutoSend(current.target.scope, text)
+        }
         return
       }
       void insertMobileDictationAway(current, text).then((inserted) => {
@@ -189,6 +207,19 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     owner ? owner.silenceSeconds : DEFAULT_STOP_AFTER_SILENCE_SECONDS,
     stop,
     (message) => say(message)
+  )
+
+  useMobileDictationAutoStop(
+    dictation,
+    owner?.dictationMode,
+    autoStopEnabled,
+    owner?.autoStopSilenceMs ?? DEFAULT_AUTO_STOP_SILENCE_MS,
+    () => {
+      endedByQuietRef.current = true
+      quietLog('native-dictation quiet auto-stop')
+      say(forkDictationCopy.stoppedAfterQuiet())
+      stop()
+    }
   )
 
   // Screens subscribe to the live dictation; the host's context only changes when its owner or pill does.
@@ -264,6 +295,13 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
       // On the press, the same frame as the mic: recording begins (a refusal buzzes again as an error).
       triggerEdgeBump()
       ownerRef.current = next
+      endedByQuietRef.current = false
+      void Promise.all([loadDictationAutoStop(), loadDictationAutoSend()]).then(
+        ([autoStop, autoSend]) => {
+          setAutoStopEnabled(autoStop)
+          autoSendEnabledRef.current = autoSend
+        }
+      )
       setOwner(next)
       try {
         await startDictation(next.client, next.setupIfHost)
