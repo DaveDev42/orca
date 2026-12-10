@@ -5,6 +5,7 @@ import {
   structuredQuestionCard
 } from '../../../../../../src/shared/native-chat/input/questions/structured-agent-question-card'
 import { MobileNativeChatAsk } from './MobileNativeChatAsk'
+import { useMobileNativeChatSessionAskDictation } from './mobile-native-chat-ask-mic'
 import type { MobileNativeChatAskFiles } from './use-mobile-native-chat-ask-attachments'
 
 /** Grouped structured prompts use the terminal ask card, as on desktop. */
@@ -28,6 +29,8 @@ export function MobileNativeChatStructuredAsk({
   files?: MobileNativeChatAskFiles | null
   onStepChange?: (index: number) => void
 }): React.JSX.Element {
+  // Fork: the card's Other answer takes the screen's dictation.
+  const dictation = useMobileNativeChatSessionAskDictation()
   return (
     <MobileNativeChatAsk
       {...structuredQuestionCard(questions)}
@@ -41,6 +44,7 @@ export function MobileNativeChatStructuredAsk({
       autoFocus={autoFocus}
       files={files}
       onStepChange={onStepChange}
+      dictation={dictation}
     />
   )
 }
