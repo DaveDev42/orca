@@ -46,3 +46,8 @@ export function dispatchHibernatedAgentWake(detail: WakeHibernatedAgentsWorktree
     }
   }
 }
+
+/** Whether the tab is mounted in this window (mounted terminal tabs register a wake owner). */
+export function hasHibernatedAgentWakeOwnerForTab(tabId: string): boolean {
+  return (ownersByTab.get(tabId)?.size ?? 0) > 0
+}
