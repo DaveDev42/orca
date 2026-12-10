@@ -373,6 +373,8 @@ export function MobileNativeChatAsk({
             inputRef={inputRef}
             onFocus={revealReply}
             trailing={mic.trailing}
+            // Fork: its mic is the card's own (useMobileNativeChatAskMic), aimed at the step shown.
+            dictation={false}
             style={styles.other}
             value={otherText[index] ?? ''}
             onChangeText={(v) => setOther(index, hidden.stripEdit(otherText[index] ?? '', v))}
