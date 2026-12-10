@@ -86,6 +86,9 @@ it('lands dictated words in the Other field, not the composer', () => {
     )
   })
   const field = () => tree.root.find((node: { type: unknown }) => node.type === 'MessageBox')
+  // The field wires its own mic, so the box draws none of its own.
+  expect(field().props.dictation).toBe(false)
+
   // The mic claims its target scope when it starts from an unfocused field.
   const scope: string = field().props.trailing.props.targetScope
   expect(isMobileNativeChatAskScope(scope)).toBe(true)

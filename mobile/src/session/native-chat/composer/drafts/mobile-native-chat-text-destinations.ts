@@ -30,6 +30,17 @@ export function registerMobileNativeChatTextDestination(
 export function focusMobileNativeChatTextDestination(scope: string): void {
   focusedScope = scope
 }
+/** A field's mic aims the dictation it starts at the field, then gives the target back to whatever
+ *  held it, so a field that stays mounted (a hidden sheet) never catches a later mic's words. */
+export function claimMobileNativeChatTextDestination(scope: string): () => void {
+  const previous = focusedScope
+  focusedScope = scope
+  return () => {
+    if (focusedScope === scope) {
+      focusedScope = previous
+    }
+  }
+}
 // A closed field gives up the dictation target, so the next one falls back to the chat on screen.
 export function blurMobileNativeChatTextDestination(scope: string): void {
   if (focusedScope === scope) {
