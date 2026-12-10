@@ -13,6 +13,7 @@ import { CUSTOM_AGENT_ID } from '../../source-control/ai/generation/commit-messa
 import type { VoiceSettings } from '../speech-types'
 import type { DictationTextSettings } from './dictation-text-pipeline'
 import type { TextGenerationFailureFields } from '../../text-generation/text-generation-failure-copy'
+import type { TranscriptionPromptSettings } from './transcription-prompt'
 
 export const DEFAULT_DICTATION_CORRECTION_WORD = 'scratch that'
 
@@ -81,7 +82,7 @@ export function activeDictationCorrectionWord(
 /** What the host's text passes need from its settings for one dictation. */
 export function dictationTextSettingsFor(
   settings: SourceControlAiSettingsInput & { voice?: VoiceSettings; uiLanguage?: UiLanguage }
-): Partial<DictationTextSettings> {
+): Partial<DictationTextSettings & TranscriptionPromptSettings> {
   const cue = activeDictationCorrectionWord(settings)
   return { ...settings.voice, uiLanguage: settings.uiLanguage, correctionWord: cue }
 }
