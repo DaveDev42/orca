@@ -17,6 +17,7 @@ import {
   wasRefreshTokenAmbiguouslyAttempted
 } from './profile-cloud-refresh-replay-guard'
 import { emitOrcaCloudSessionInvalidated } from './profile-cloud-session-invalidation'
+import { noteCloudAuthState } from './cloud-auth-state-log'
 import { knownHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
 import {
   commitCloudSessionRotation,
@@ -27,9 +28,17 @@ import {
 
 const CLOUD_SESSION_REFRESH_SKEW_MS = 60_000
 
+/** Fork: why no session was usable, for the account-state log (enum only). */
+export type UnusableCloudSession =
+  | 'missing'
+  | 'decrypt-failed'
+  | 'unreadable'
+  | 'other-account'
+  | 'refresh-rejected'
+
 export type FreshCloudSessionResult =
   | { status: 'found'; session: OrcaCloudSession }
-  | { status: 'reconnect-required' }
+  | { status: 'reconnect-required'; unusable?: UnusableCloudSession }
 
 export type CloudSessionOperationResult<T> =
   | { status: 'ok'; value: T }
@@ -84,6 +93,7 @@ function clearCloudSessionIfUnchanged(
     return
   }
   forgetAmbiguousRefreshAttempt(orcaCloudSessionKey(profileId, userDataPath))
+  noteCloudAuthState({ state: 'session-expired', reason: 'invalid_refresh_token', http: 401 })
   // Invalidate the renderer’s cached Connected state immediately.
   emitOrcaCloudSessionInvalidated()
 }
@@ -214,7 +224,10 @@ export async function readFreshOrcaCloudSession(
     session.status !== 'found' ||
     !sessionBelongsToProfile(session.session, active.profile.cloud)
   ) {
-    return { status: 'reconnect-required' }
+    return {
+      status: 'reconnect-required',
+      unusable: session.status === 'found' ? 'other-account' : session.status
+    }
   }
   if (!shouldRefreshCloudSession(session.session)) {
     return { status: 'found', session: session.session }
@@ -228,7 +241,7 @@ export async function readFreshOrcaCloudSession(
     if (isRefreshTokenRejected(error)) {
       warnIfPossibleRefreshReplay(active.profile.id, userDataPath, session.session)
       clearCloudSessionIfUnchanged(active.profile.id, userDataPath, session.session)
-      return { status: 'reconnect-required' }
+      return { status: 'reconnect-required', unusable: 'refresh-rejected' }
     }
     throw error
   }
