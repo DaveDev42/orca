@@ -18544,6 +18544,11 @@
           "removed": "Teléfono quitado",
           "notRemoved": "No se pudo quitar el teléfono"
         },
+        "RelaySignInWaitNotice": {
+          "title": "Los teléfonos no pueden conectar con este ordenador mediante Relay.",
+          "body": "La cuenta de Orca de este ordenador ha cerrado sesión. Vuelve a iniciar sesión para reconectarlos; la LAN sigue funcionando.",
+          "dismiss": "Descartar"
+        },
         "relayUnavailableReason": {
           "network": "Orca no pudo conectar con el servicio Relay. Comprueba tu conexión de red o el DNS, o usa LAN.",
           "timeout": "El servicio Relay no respondió a tiempo. Comprueba tu conexión de red o usa LAN.",

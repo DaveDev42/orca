@@ -19619,6 +19619,11 @@
           "removed": "Phone removed",
           "notRemoved": "Couldn’t remove the phone"
         },
+        "RelaySignInWaitNotice": {
+          "title": "Phones can’t reach this computer over Relay.",
+          "body": "The Orca account on this computer is signed out. Sign in again to reconnect them; LAN still works.",
+          "dismiss": "Dismiss"
+        },
         "relayUnavailableReason": {
           "network": "Orca couldn’t connect to Relay. Check your network connection or DNS, or use LAN.",
           "timeout": "The Relay service didn’t respond in time. Check your network connection, or use LAN.",

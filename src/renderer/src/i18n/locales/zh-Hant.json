@@ -19600,6 +19600,11 @@
           "removed": "手機已移除",
           "notRemoved": "無法移除手機"
         },
+        "RelaySignInWaitNotice": {
+          "title": "手機無法透過 Relay 連線到這台電腦。",
+          "body": "這台電腦上的 Orca 帳號已登出。重新登入即可恢復連線；區域網路仍可使用。",
+          "dismiss": "關閉"
+        },
         "relayUnavailableReason": {
           "network": "Orca 無法連線到 Relay 服務。請檢查網路連線或 DNS，或使用區域網路。",
           "timeout": "Relay 服務未及時回應。請檢查網路連線，或使用區域網路。",

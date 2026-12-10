@@ -25,6 +25,7 @@ import {
   wasRefreshTokenAmbiguouslyAttempted
 } from './profile-cloud-refresh-replay-guard'
 import { emitOrcaCloudSessionInvalidated } from './profile-cloud-session-invalidation'
+import { noteCloudAuthState } from './cloud-auth-state-log'
 import { knownHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
 import {
   commitCloudSessionRotation,
@@ -36,9 +37,17 @@ import {
 
 const CLOUD_SESSION_REFRESH_SKEW_MS = 60_000
 
+/** Fork: why no session was usable, for the account-state log (enum only). */
+export type UnusableCloudSession =
+  | 'missing'
+  | 'decrypt-failed'
+  | 'unreadable'
+  | 'other-account'
+  | 'refresh-rejected'
+
 export type FreshCloudSessionResult =
   | { status: 'found'; session: OrcaCloudSession }
-  | { status: 'reconnect-required' }
+  | { status: 'reconnect-required'; unusable?: UnusableCloudSession }
 
 export type CloudSessionOperationResult<T> =
   | { status: 'ok'; value: T }
@@ -131,6 +140,7 @@ function clearCloudSessionIfUnchanged(
     return
   }
   forgetAmbiguousRefreshAttempt(orcaCloudSessionKey(profileId, userDataPath))
+  noteCloudAuthState({ state: 'session-expired', reason: 'invalid_refresh_token', http: 401 })
   // Invalidate the renderer’s cached Connected state immediately.
   emitOrcaCloudSessionInvalidated()
 }
@@ -289,10 +299,14 @@ export async function readFreshOrcaCloudSession(
     await load
   }
   const key = orcaCloudSessionKey(active.profile.id, userDataPath)
-  const result = sessionAfterSave(key, readCloudSession(active.profile.id, userDataPath))
+  const stored = readCloudSession(active.profile.id, userDataPath)
+  const result = sessionAfterSave(key, stored)
   const session = result instanceof Promise ? await result : result
   if (!session || !sessionBelongsToProfile(session, active.profile.cloud)) {
-    return { status: 'reconnect-required' }
+    return {
+      status: 'reconnect-required',
+      unusable: session ? 'other-account' : stored.status === 'found' ? 'missing' : stored.status
+    }
   }
   if (!shouldRefreshCloudSession(session)) {
     return { status: 'found', session }
@@ -306,7 +320,7 @@ export async function readFreshOrcaCloudSession(
     if (isRefreshTokenRejected(error)) {
       warnIfPossibleRefreshReplay(active.profile.id, userDataPath, session)
       clearCloudSessionIfUnchanged(active.profile.id, userDataPath, session)
-      return { status: 'reconnect-required' }
+      return { status: 'reconnect-required', unusable: 'refresh-rejected' }
     }
     throw error
   }
@@ -327,7 +341,7 @@ export async function forceRefreshOrcaCloudSession(
     if (isRefreshTokenRejected(error)) {
       warnIfPossibleRefreshReplay(active.profile.id, userDataPath, session)
       clearCloudSessionIfUnchanged(active.profile.id, userDataPath, session)
-      return { status: 'reconnect-required' }
+      return { status: 'reconnect-required', unusable: 'refresh-rejected' }
     }
     throw error
   }

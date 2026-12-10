@@ -19328,6 +19328,11 @@
           "removed": "Téléphone retiré",
           "notRemoved": "Impossible de retirer le téléphone"
         },
+        "RelaySignInWaitNotice": {
+          "title": "Les téléphones ne peuvent pas joindre cet ordinateur via Relay.",
+          "body": "Le compte Orca de cet ordinateur est déconnecté. Reconnectez-vous pour les relier à nouveau ; le LAN fonctionne toujours.",
+          "dismiss": "Ignorer"
+        },
         "relayUnavailableReason": {
           "network": "Orca n’a pas pu se connecter au service Relay. Vérifiez votre connexion réseau ou le DNS, ou utilisez le LAN.",
           "timeout": "Le service Relay n’a pas répondu à temps. Vérifiez votre connexion réseau ou utilisez le LAN.",

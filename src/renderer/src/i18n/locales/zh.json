@@ -18258,6 +18258,11 @@
           "removed": "手机已移除",
           "notRemoved": "无法移除手机"
         },
+        "RelaySignInWaitNotice": {
+          "title": "手机无法通过 Relay 连接到这台电脑。",
+          "body": "这台电脑上的 Orca 账户已退出登录。重新登录即可恢复连接；局域网仍可使用。",
+          "dismiss": "关闭"
+        },
         "relayUnavailableReason": {
           "network": "Orca 无法连接 Relay 服务。请检查网络连接或 DNS，或使用局域网",
           "timeout": "Relay 服务未及时响应。请检查网络连接，或使用局域网",

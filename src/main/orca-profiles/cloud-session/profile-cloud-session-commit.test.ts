@@ -556,7 +556,8 @@ describe('commitExchangedCloudSession', () => {
     } as unknown as ActiveOrcaProfileState
 
     await expect(readFreshOrcaCloudSession(config, active, userDataPath)).resolves.toEqual({
-      status: 'reconnect-required'
+      status: 'reconnect-required',
+      unusable: 'other-account'
     })
   })
 
@@ -736,7 +737,10 @@ describe('commitExchangedCloudSession', () => {
         ensureActiveOrcaProfile(userDataPath),
         userDataPath
       )
-      expect(refreshResult).toEqual({ status: 'reconnect-required' })
+      expect(refreshResult).toEqual({
+        status: 'reconnect-required',
+        unusable: 'refresh-rejected'
+      })
     } finally {
       unsubscribe()
     }

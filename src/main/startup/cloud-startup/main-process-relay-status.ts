@@ -10,13 +10,15 @@ export function publishDesktopRelayStatusDetail({
   status,
   cellUrl,
   clockOffsetMs,
-  reason
+  reason,
+  waitsForSignIn
 }: MobileRelayStatusDetail): void {
   state.core.desktopRelayStatus = {
     status,
     ...(cellUrl === undefined ? {} : { cellUrl }),
     ...(clockOffsetMs === undefined ? {} : { clockOffsetMs }),
-    ...(reason === undefined ? {} : { reason })
+    ...(reason === undefined ? {} : { reason }),
+    ...(waitsForSignIn ? { waitsForSignIn: true as const } : {})
   }
   sendToAllFullWindows('mobile:relayStatusChanged', getDesktopRelayStatus())
 }
@@ -25,7 +27,14 @@ export function publishDesktopRelayStatus(
   status: MobileRelayStatusDetail['status'],
   cellUrl?: string,
   clockOffsetMs?: number,
-  reason?: string
+  reason?: string,
+  waitsForSignIn?: boolean
 ): void {
-  publishDesktopRelayStatusDetail({ status, cellUrl, clockOffsetMs, reason })
+  publishDesktopRelayStatusDetail({
+    status,
+    cellUrl,
+    clockOffsetMs,
+    reason,
+    ...(waitsForSignIn ? { waitsForSignIn: true as const } : {})
+  })
 }

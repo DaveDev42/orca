@@ -21503,6 +21503,11 @@
           "removed": "Celular removido",
           "notRemoved": "Não foi possível remover o celular"
         },
+        "RelaySignInWaitNotice": {
+          "title": "Os telefones não conseguem acessar este computador pelo Relay.",
+          "body": "A conta Orca deste computador está desconectada. Entre novamente para reconectá-los; a LAN continua funcionando.",
+          "dismiss": "Dispensar"
+        },
         "relayUnavailableReason": {
           "network": "O Orca não conseguiu se conectar ao serviço do Relay. Verifique sua conexão de rede ou o DNS, ou use a LAN.",
           "timeout": "O serviço do Relay não respondeu a tempo. Verifique sua conexão de rede ou use a LAN.",
