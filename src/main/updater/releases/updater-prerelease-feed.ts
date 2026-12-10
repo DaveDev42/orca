@@ -3,6 +3,7 @@ import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
 import { getPlatformManifestStatus, type PlatformManifestStatus } from './updater-release-readiness'
 import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
 import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
+import { getForkUpdatePolicy, isForkReleaseVersion } from '../fork-update-source'
 
 import type { UpdaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import {
@@ -111,8 +112,14 @@ export async function fetchNewerReleaseTagsWithReadiness(
   }
 
   const minimum = options.minimumVersion
+  // A fork build only ever moves to another fork release, never to an upstream one.
+  const forkReleasesOnly = getForkUpdatePolicy(currentVersion).forkReleasesOnly
   const candidates = (list: ReleaseFeedTag[]): ReleaseFeedTag[] => {
-    const channel = selectChannelCandidates(list, includePrerelease, options.releaseFilter)
+    const channel = selectChannelCandidates(
+      forkReleasesOnly ? list.filter(({ tag }) => isForkReleaseVersion(tag)) : list,
+      includePrerelease,
+      options.releaseFilter
+    )
     return minimum
       ? channel.filter(({ version }) => compareVersions(version, minimum) >= 0)
       : channel
