@@ -7,6 +7,8 @@ import type { RuntimePairingReach } from '../../../shared/remote-runtime/pairing
 import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import type { PreloadApi } from '../../api-types'
 
+import type { MobileDeviceIdentity } from '../../../shared/remote-runtime/pairing/mobile-device-identity-contract'
+
 export const mobileApi = {
   listNetworkInterfaces: (): Promise<{
     interfaces: {
@@ -58,7 +60,11 @@ export const mobileApi = {
     // Gate host-wide exposure on the chosen reach: a loopback address may front an SSH tunnel.
     reach?: RuntimePairingReach
   }): Promise<
-    | { available: false; reason?: 'network_exposure_failed'; guidance?: string }
+    | {
+        available: false
+        reason?: 'network_exposure_failed'
+        guidance?: string
+      }
     | {
         available: true
         pairingUrl: string
@@ -75,6 +81,7 @@ export const mobileApi = {
       name: string
       pairedAt: number
       lastSeenAt: number
+      identity?: MobileDeviceIdentity
       usesLegacyEncryption?: boolean
       olderPairingMethod?: true
       keyFingerprint?: string

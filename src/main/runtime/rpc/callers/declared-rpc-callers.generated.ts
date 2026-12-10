@@ -2289,6 +2289,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'pairedServerAsks.servers': { phone: 'execution-host', teammate: 'refused' },
   'pairedServerAsks.setServerAccess': { phone: 'refused', teammate: 'refused' },
   'pairing.createOffer': { phone: 'refused', teammate: 'refused' },
+  'pairing.declareMobileDevice': { phone: 'paired-desktop', teammate: 'refused' },
   'pairing.delegatedMobileDevice.createOffer': { phone: 'execution-host', teammate: 'refused' },
   'pairing.delegatedMobileDevice.sync': { phone: 'refused', teammate: 'refused' },
   'pairing.exchangeTicket': {
