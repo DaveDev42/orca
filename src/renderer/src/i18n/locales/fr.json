@@ -18803,6 +18803,11 @@
         "MobilePairingLocalPathSwitch": {
           "label": "Connexion locale",
           "relayOnly": "Relay uniquement : l’appairage n’ouvrira pas cet ordinateur à votre réseau Wi‑Fi ou Tailscale."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Les téléphones ne peuvent pas joindre cet ordinateur via Relay.",
+          "body": "Le compte Orca de cet ordinateur est déconnecté. Reconnectez-vous pour les relier à nouveau ; le LAN fonctionne toujours.",
+          "dismiss": "Ignorer"
         }
       },
       "gitlab": {

@@ -17899,6 +17899,11 @@
         "MobilePairingLocalPathSwitch": {
           "label": "ローカル経路",
           "relayOnly": "Relay のみ：ペアリングしても、このコンピューターを Wi‑Fi や Tailscale ネットワークに公開しません。"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "スマートフォンから Relay 経由でこのコンピューターに接続できません。",
+          "body": "このコンピューターの Orca アカウントがサインアウトしています。もう一度サインインすると再接続できます。LAN は引き続き使えます。",
+          "dismiss": "閉じる"
         }
       },
       "gitlab": {
