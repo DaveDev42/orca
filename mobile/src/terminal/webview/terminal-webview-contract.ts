@@ -135,6 +135,10 @@ export type TerminalWebViewHandle = {
   clear: () => void
   scrollToBottom: () => void
   stopScroll: () => void
+  /** Scrollback's first line, as Cmd+↑ shows it on a Mac. */
+  scrollToTop?: () => void
+  /** Hands the selection to the copy path the menu's Copy button takes; nothing without one. */
+  copySelection?: () => void
   fitDimensions: (frame: TerminalFrame) => TerminalFitDimensions | null
   /** The last cell box the document measured, at the text scale it names. */
   measuredCellBox: () => TerminalCellBox | null

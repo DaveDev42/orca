@@ -21,6 +21,7 @@ import { MobileNativeChatDictationLeading } from '../../composer/dictation/Mobil
 import { useMobileNativeChatComposerDictation } from '../../composer/dictation/use-mobile-native-chat-composer-dictation'
 import { useMobileComposerFocus } from '../../composer/drafts/mobile-native-chat-draft-inputs'
 import { MobileNativeChatComposerFieldCopy } from '../../composer/field/MobileNativeChatComposerFieldCopy'
+import { useAskOtherSubmitChord } from './use-ask-other-submit-chord'
 
 export type AskDictation = {
   mic: MobileNativeChatMicProps
@@ -107,6 +108,8 @@ export function AskOtherInput({
     placeCaret
   })
 
+  const onKeyPress = useAskOtherSubmitChord(inputRef, onSubmitEditing)
+
   const mic = dictation?.mic
   const micActive = mic?.micActive ?? false
   const dictationFailed = useContext(MobileDictationLiveContext)?.failureReason != null
@@ -142,6 +145,7 @@ export function AskOtherInput({
       multiline={freeTextInput ? freeTextInput.multiline === true : true}
       lines={answerLines}
       onSubmitEditing={onSubmitEditing}
+      onKeyPress={onKeyPress}
       autoFocus={autoFocus}
       hideText={Boolean(preview)}
       overlay={
