@@ -716,6 +716,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'desktopBrowserBridge.result': CALLERS_0,
   'desktopBrowserBridge.resultChunk': CALLERS_0,
   'desktopBrowserBridge.setUnroutedStatus': CALLERS_0,
+  'diagnostics.appendMobileAudioTrace': CALLERS_2,
   'diagnostics.memory': CALLERS_2,
   'emulator.addFile': CALLERS_10,
   'emulator.attach': CALLERS_10,
