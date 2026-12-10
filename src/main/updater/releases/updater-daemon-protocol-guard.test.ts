@@ -15,9 +15,11 @@ vi.mock('../../network/http-client', () => ({
   })
 }))
 
+import { UPDATE_RELEASE_REPO } from '../fork-update-source'
+
 const ORIGINAL_PLATFORM = process.platform
 const ORIGINAL_ARCH = process.arch
-const RELEASES = 'https://github.com/stablyai/orca/releases'
+const RELEASES = `https://github.com/${UPDATE_RELEASE_REPO}/releases`
 const HOURLY = '1.4.281-hourly.202611281800'
 
 const LEGS = [

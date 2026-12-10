@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isUpdaterAvailable } from '../fork-update-source'
 import {
   getVersionChannel,
   hasDedicatedReleaseRepo,
@@ -116,7 +117,7 @@ export class ChosenBuildChecks {
   /** Pin any published channel/tag, including deliberate downgrades that keep the daemon protocol. */
   async checkPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
     const { feed, available, check, status, results, nudges } = this.updater
-    if (!app.isPackaged) {
+    if (!isUpdaterAvailable()) {
       status.send({ state: 'not-available', userInitiated: true })
       return
     }

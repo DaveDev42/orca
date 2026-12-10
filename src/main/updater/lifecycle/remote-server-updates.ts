@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isUpdaterAvailable } from '../fork-update-source'
 import { translateMain } from '../../i18n/main-i18n'
 import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
@@ -41,7 +42,7 @@ export class RemoteServerUpdates {
   support(): RemoteServerUpdateSupport {
     const { settings, installs, isUpdaterReady } = this.updater
     const distribution = { kind: 'app' as const, arch: process.arch }
-    if (!app.isPackaged) {
+    if (!isUpdaterAvailable()) {
       return {
         installMode: settings.installMode,
         automatic: false,
