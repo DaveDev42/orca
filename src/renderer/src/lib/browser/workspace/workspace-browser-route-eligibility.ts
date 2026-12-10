@@ -14,6 +14,7 @@ import type { AppState } from '@/store/types'
 import { readAppRuntimeStatuses } from '@/store/slices/runtime-status/views/app-runtime-status-binding'
 import { runtimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-subscriptions'
 import type { HttpLinkSourceOwner } from '../navigation/http-link-routing'
+import type { HttpLinkActionDestinations } from '../navigation/http-link-destinations'
 
 export function isExpectedRuntimeBrowserRoute(
   state: AppState,
@@ -163,4 +164,32 @@ export function canOpenRemoteLinkInWorkspaceBrowser(
     owner.connectionId,
     allowSshDeviceBrowser
   )
+}
+
+/** The tab placements a runtime-owned link can choose between, the one an automatic open uses
+ *  first. Absent unless the runtime can both stream a page and host it on this device, so only a
+ *  link that really has the choice gets two Orca rows. */
+export function httpLinkOrcaPlacementsFor(
+  state: AppState,
+  workspaceId: string,
+  owner: HttpLinkSourceOwner
+): HttpLinkActionDestinations['orcaPlacements'] {
+  if (owner.kind !== 'runtime') {
+    return undefined
+  }
+  const environmentId = owner.runtimeEnvironmentId.trim()
+  const statuses = readAppRuntimeStatuses()
+  const canStream = statuses
+    .get(environmentId)
+    ?.status?.capabilities?.includes(BROWSER_SCREENCAST_RUNTIME_CAPABILITY)
+  if (
+    !canStream ||
+    !runtimeHostsPagesOnThisDesktop(state, environmentId, statuses, 'client') ||
+    !canOpenRemoteLinkInWorkspaceBrowser(state, workspaceId, owner)
+  ) {
+    return undefined
+  }
+  return runtimeHostsPagesOnThisDesktop(state, environmentId, statuses)
+    ? ['client', 'server']
+    : ['server', 'client']
 }
