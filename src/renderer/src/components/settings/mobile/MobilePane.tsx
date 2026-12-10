@@ -18,6 +18,7 @@ import { MobilePairingSetupSection } from './pairing/MobilePairingSetupSection'
 import { MobileRelayMintFailureNotice } from '../../mobile/mobile-relay-mint-failure-notice'
 import { WindowsFirewallNotice } from '../../mobile/WindowsFirewallNotice'
 import { WslHostsSignedOutMobileNotice } from '../../mobile/WslHostsSignedOutMobileNotice'
+import { RelaySignInWaitNotice } from '../../mobile/relay-sign-in-wait-notice'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -348,6 +349,7 @@ export function MobilePane(): React.JSX.Element {
       </div>
 
       <div id={MOBILE_SETTING_ANCHORS.pairing} data-settings-row="" className="space-y-6 py-4">
+        <RelaySignInWaitNotice />
         <MobilePairingSetupSection
           connectionMode={connectionMode}
           canGenerate={canGenerate}

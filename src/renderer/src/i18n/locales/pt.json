@@ -19055,6 +19055,11 @@
         },
         "relayClockSkewMessage": {
           "message": "O relógio do seu computador está com uma diferença de cerca de {{seconds}} segundos. Ative a hora automática e tente novamente."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Os telefones não conseguem acessar este computador pelo Relay.",
+          "body": "A conta Orca deste computador está desconectada. Entre novamente para reconectá-los; a LAN continua funcionando.",
+          "dismiss": "Dispensar"
         }
       },
       "PullRequestConfirmation": {

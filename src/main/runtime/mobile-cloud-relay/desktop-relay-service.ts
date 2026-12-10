@@ -8,7 +8,7 @@ import type {
   PairingProvisionRelayParams
 } from '../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
 import type { RelayHostCloseReason } from '../../../shared/remote-runtime/relay/relay-host-close-reason'
-import { readRelayAuthContext } from './authentication/relay-auth-context'
+import { logRelayStatus, readRelayAuthContext } from './authentication/relay-auth-context'
 import { relayIdentityKey } from './authentication/relay-auth-identity'
 import { RelayAuthCoordinator } from './authentication/relay-auth-coordinator'
 import { RelayUnavailableError } from './authentication/relay-readiness'
@@ -89,7 +89,7 @@ export class DesktopRelayService {
         void this.flushRevokeOutbox(broker)
         return broker
       },
-      onStatus: options.onStatus
+      onStatus: logRelayStatus(options, () => this.coordinator.readiness())
     })
   }
 

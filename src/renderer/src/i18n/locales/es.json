@@ -16890,6 +16890,11 @@
         },
         "relayClockSkewMessage": {
           "message": "El reloj de tu computadora está desfasado unos {{seconds}} segundos. Activa la hora automática y vuelve a intentarlo."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Los teléfonos no pueden conectar con este ordenador mediante Relay.",
+          "body": "La cuenta de Orca de este ordenador ha cerrado sesión. Vuelve a iniciar sesión para reconectarlos; la LAN sigue funcionando.",
+          "dismiss": "Descartar"
         }
       },
       "gitlab": {
