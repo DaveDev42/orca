@@ -24,6 +24,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'pairing.getEndpoints',
   'pairing.getDirectEndpoints',
   'pairing.provisionRelay',
+  'pairing.declareMobileDevice',
   'pairing.registerDeviceKey',
   'pairing.exchangeTicket',
   'pairing.renewPhonePass',
