@@ -34,8 +34,8 @@ export type SttSession = {
   /** null for cloud models, which load no recognizer. */
   config: SttRecognizerConfig | null
   modelId: string
-  /** Spellings this dictation's stream tells the engine to expect. */
-  vocabulary: string[]
+  /** What this dictation's stream tells a prompt-capable local engine to expect. */
+  prompt: string | undefined
   engine: SttEngine | null
   cloud: OpenAiTranscriptionSession | null
   phase: 'starting' | 'active' | 'stopping'
