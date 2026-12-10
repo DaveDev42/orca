@@ -89,7 +89,7 @@ export class UpdaterSetup {
     if (this.isInitialized) {
       monitors.arm()
     }
-    if (!settings.isAutomaticDownloadAndInstallEnabled()) {
+    if (!settings.isAutomaticDownloadEnabled()) {
       return
     }
     if (status.current.state === 'downloaded' && !status.current.installing) {
