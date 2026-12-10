@@ -157,26 +157,35 @@ enum OnDeviceSpeechAssets {
     }
 }
 
-// One dictation: 16-bit PCM in, committed and tentative text out.
-@available(iOS 26.0, macOS 26.0, *)
-final class OnDeviceSpeechSession: @unchecked Sendable {
-    // Resolves to the transcriber's locale once its assets are known to be installed.
-    let ready: Task<Locale, Error>
-    private let inputFormat: AVAudioFormat
-    private let input: AsyncStream<AVAudioPCMBuffer>.Continuation
-    private let run: Task<String, Error>
+// Apple's documented ceiling for contextual strings ("no more than 100" across all tags). The page caps first; this is
+// the recognizer's own guard.
+let ON_DEVICE_SPEECH_HINT_CAP = 100
 
-    init(
-        locale identifier: String,
-        inputFormat: AVAudioFormat,
-        onText: @escaping @Sendable (_ committed: String, _ tentative: String) -> Void,
-        onFailure: @escaping @Sendable (Error) -> Void
-    ) {
-        self.inputFormat = inputFormat
-        // Unbounded so audio fed while the model loads waits here instead of being dropped.
-        let (stream, input) = AsyncStream.makeStream(of: AVAudioPCMBuffer.self)
-        self.input = input
-        let ready = Task { () throws -> Locale in
+// The recognizer for one locale and vocabulary, built and loaded before any audio: the locale check, the transcriber, the
+// analyzer with its contextual strings, and the model (prepareToAnalyze). It touches no audio session, engine or input
+// node, so building it ahead of a press can't move a car into call mode or stop music. Used by at most one session.
+@available(iOS 26.0, macOS 26.0, *)
+final class OnDeviceSpeechPreparation: @unchecked Sendable {
+    struct Analysis: @unchecked Sendable {
+        let transcriber: OnDeviceTranscriber
+        let analyzer: SpeechAnalyzer
+        let analyzerFormat: AVAudioFormat
+        // Contextual strings the analyzer accepted; 0 when none were asked for or setContext refused them.
+        let hints: Int
+    }
+
+    // Resolves to the transcriber's locale once its assets are known to be installed.
+    let locale: Task<Locale, Error>
+    let analysis: Task<Analysis, Error>
+    let hintCount: Int
+    private let lock = NSLock()
+    private var consumed = false
+    private var finished = false
+
+    init(locale identifier: String, inputFormat: AVAudioFormat, hints: [String]) {
+        let applied = Array(hints.prefix(ON_DEVICE_SPEECH_HINT_CAP))
+        hintCount = applied.count
+        let locale = Task { () throws -> Locale in
             guard let locale = await OnDeviceTranscriber.supportedLocale(for: identifier) else {
                 throw OnDeviceSpeechError.unsupported
             }
@@ -189,10 +198,95 @@ final class OnDeviceSpeechSession: @unchecked Sendable {
                 throw OnDeviceSpeechError.unsupported
             }
         }
-        self.ready = ready
+        self.locale = locale
+        analysis = Task {
+            try await Self.prepare(locale: locale.value, inputFormat: inputFormat, hints: applied)
+        }
+        let prepared = analysis
+        Task { [weak self] in
+            _ = try? await prepared.value
+            self?.markSettled()
+        }
+    }
+
+    private func markSettled() {
+        lock.withLock { finished = true }
+    }
+
+    // True once the model is loaded (or preparing failed): a start adopting it waits on nothing.
+    var isSettled: Bool { lock.withLock { finished } }
+
+    // A session takes the analysis; after that cancel leaves the analyzer to the session.
+    func consume() { lock.withLock { consumed = true } }
+
+    func cancel() {
+        let release = lock.withLock { () -> Bool in
+            defer { consumed = true }
+            return !consumed
+        }
+        locale.cancel()
+        analysis.cancel()
+        guard release else { return }
+        let analysis = analysis
+        Task {
+            if let prepared = try? await analysis.value {
+                await prepared.analyzer.cancelAndFinishNow()
+            }
+        }
+    }
+
+    private static func prepare(locale: Locale, inputFormat: AVAudioFormat, hints: [String]) async throws -> Analysis {
+        try Task.checkCancellation()
+        let transcriber = OnDeviceTranscriber(locale: locale)
+        guard
+            let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
+                compatibleWith: [transcriber.module], considering: inputFormat)
+        else {
+            throw OnDeviceSpeechError.audioFormat
+        }
+        let analyzer = SpeechAnalyzer(modules: [transcriber.module])
+        var accepted = 0
+        if !hints.isEmpty {
+            // Documented for DictationTranscriber; SpeechTranscriber takes the context without saying what it does with it.
+            let context = AnalysisContext()
+            context.contextualStrings[.general] = hints
+            do {
+                try await analyzer.setContext(context)
+                accepted = hints.count
+            } catch {
+                orcaAudioLogLine("speech context refused hints=\(hints.count): \(type(of: error))")
+            }
+        }
+        try await analyzer.prepareToAnalyze(in: analyzerFormat)
+        try Task.checkCancellation()
+        return Analysis(transcriber: transcriber, analyzer: analyzer, analyzerFormat: analyzerFormat, hints: accepted)
+    }
+}
+
+// One dictation: 16-bit PCM in, committed and tentative text out.
+@available(iOS 26.0, macOS 26.0, *)
+final class OnDeviceSpeechSession: @unchecked Sendable {
+    // Resolves to the transcriber's locale once its assets are known to be installed.
+    let ready: Task<Locale, Error>
+    private let inputFormat: AVAudioFormat
+    private let input: AsyncStream<AVAudioPCMBuffer>.Continuation
+    private let run: Task<String, Error>
+    private let preparation: OnDeviceSpeechPreparation
+
+    init(
+        preparation: OnDeviceSpeechPreparation,
+        inputFormat: AVAudioFormat,
+        onText: @escaping @Sendable (_ committed: String, _ tentative: String) -> Void,
+        onFailure: @escaping @Sendable (Error) -> Void
+    ) {
+        self.inputFormat = inputFormat
+        self.preparation = preparation
+        // Unbounded so audio fed while the model loads waits here instead of being dropped.
+        let (stream, input) = AsyncStream.makeStream(of: AVAudioPCMBuffer.self)
+        self.input = input
+        ready = preparation.locale
         run = Task {
-            try await Self.transcribe(
-                stream, locale: ready.value, inputFormat: inputFormat, onText: onText, onFailure: onFailure)
+            try await Self.transcribe(stream, preparation: preparation, inputFormat: inputFormat, onText: onText, onFailure: onFailure)
         }
     }
 
@@ -217,29 +311,37 @@ final class OnDeviceSpeechSession: @unchecked Sendable {
     func cancel() {
         input.finish()
         run.cancel()
+        preparation.cancel()
     }
 
     private static func transcribe(
         _ stream: AsyncStream<AVAudioPCMBuffer>,
-        locale: Locale,
+        preparation: OnDeviceSpeechPreparation,
         inputFormat: AVAudioFormat,
         onText: @escaping @Sendable (String, String) -> Void,
         onFailure: @escaping @Sendable (Error) -> Void
     ) async throws -> String {
-        try Task.checkCancellation()
-        let transcriber = OnDeviceTranscriber(locale: locale)
-        guard
-            let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
-                compatibleWith: [transcriber.module], considering: inputFormat)
-        else {
-            onFailure(OnDeviceSpeechError.audioFormat)
-            throw OnDeviceSpeechError.audioFormat
+        let prepared: OnDeviceSpeechPreparation.Analysis
+        do {
+            prepared = try await preparation.analysis.value
+            preparation.consume()
+        } catch {
+            // A locale that isn't ready is the start's own refusal (the controller answers it); only a failure after
+            // that is a live session's error.
+            let localeReady = (try? await preparation.locale.value) != nil
+            if !Task.isCancelled && localeReady {
+                onFailure(error)
+            }
+            throw error
         }
+        let analyzerFormat = prepared.analyzerFormat
+        let analyzer = prepared.analyzer
         // Convert only when the analyzer wants something other than the fed format.
         var converter: AVAudioConverter?
         if analyzerFormat != inputFormat {
             guard let resampler = AVAudioConverter(from: inputFormat, to: analyzerFormat) else {
                 onFailure(OnDeviceSpeechError.audioFormat)
+                await analyzer.cancelAndFinishNow()
                 throw OnDeviceSpeechError.audioFormat
             }
             // Keep every input frame; the default priming drops the start of each converted buffer.
@@ -247,10 +349,10 @@ final class OnDeviceSpeechSession: @unchecked Sendable {
             converter = resampler
         }
 
-        let collector = transcriber.collect(onText: onText, onFailure: onFailure)
+        let collector = prepared.transcriber.collect(onText: onText, onFailure: onFailure)
         let (analyzerStream, analyzerInput) = AsyncStream.makeStream(of: AnalyzerInput.self)
-        let analyzer = SpeechAnalyzer(modules: [transcriber.module])
         do {
+            try Task.checkCancellation()
             try await analyzer.start(inputSequence: analyzerStream)
             for await buffer in stream {
                 // A cancelled stream still yields its backlog; don't convert audio nobody will read.

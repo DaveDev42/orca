@@ -17,6 +17,7 @@ import { prepareQueuedMessageEditText } from '../../../../../../shared/native-ch
 import { translate } from '@/i18n/i18n'
 import { registerDictationComposerTarget } from '../../../dictation/dictation-insertion-target'
 import { useSendAfterDictation } from '../../../dictation/use-dictation-queued-send'
+import { prewarmDictationOnFocus } from '../../../dictation/dictation-speech-prewarm'
 import { insertNativeChatComposerDraftText } from '../../drafts/native-chat-composer-draft-insertion'
 import { registerNativeChatComposerDestination } from '../../composer/focus/native-chat-composer-destination'
 import type { NativeChatComposerSendIntent } from '../../composer/submit/native-chat-composer-send-intent'
@@ -25,6 +26,10 @@ import type {
   NativeChatComposerHandle
 } from '../../composer/native-chat-composer-types'
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
+
+const onComposerFocus = (): void => {
+  prewarmDictationOnFocus()
+}
 
 export function useNativeChatComposerEditSession({
   editSession,
@@ -96,7 +101,9 @@ export function useNativeChatComposerEditSession({
       return
     }
     const destination = captureNativeChatEditDraftDestination(draftScopeKey)
-    return registerDictationComposerTarget(element, (text) => {
+    // Focus suggests a dictation may follow: have the speech model loaded by then.
+    element.addEventListener('focusin', onComposerFocus)
+    const unregister = registerDictationComposerTarget(element, (text) => {
       if (destination?.active === false) {
         return false
       }
@@ -109,6 +116,10 @@ export function useNativeChatComposerEditSession({
       })
       return true
     })
+    return () => {
+      element.removeEventListener('focusin', onComposerFocus)
+      unregister()
+    }
   }, [draftScopeKey, root])
 
   const refuseEditCommand = useCallback(
