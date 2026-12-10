@@ -114,7 +114,8 @@ export class OpenAiTranscriptionSession {
   constructor(
     private readonly readTarget: () => CloudTranscriptionTarget | Promise<CloudTranscriptionTarget>,
     private readonly language?: string,
-    private readonly vocabulary: readonly string[] = []
+    private readonly vocabulary: readonly string[] = [],
+    private readonly prompt?: string
   ) {}
 
   cancel(): void {
@@ -165,6 +166,10 @@ export class OpenAiTranscriptionSession {
             appended += 1
           }
         }
+      }
+      // Fork (speech-prompts): only when there is one, since some OpenAI-compatible servers reject fields they don't know.
+      if (this.prompt) {
+        form.append('prompt', this.prompt)
       }
       // A named WAV blob satisfies multipart uploads without temporary files.
       form.append('file', wavBlob, 'dictation.wav')

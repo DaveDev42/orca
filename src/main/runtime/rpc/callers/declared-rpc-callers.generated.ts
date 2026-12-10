@@ -2584,6 +2584,8 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'speech.openAiKey.clear': { phone: 'refused', teammate: 'refused' },
   'speech.openAiKey.set': { phone: 'refused', teammate: 'refused' },
   'speech.openAiKey.status': { phone: 'refused', teammate: 'refused' },
+  'speech.voiceSettings.get': { phone: 'refused', teammate: 'refused' },
+  'speech.voiceSettings.update': { phone: 'refused', teammate: 'refused' },
   'ssh.addTarget': { phone: 'refused', teammate: 'refused' },
   'ssh.browseDir': { phone: 'refused', teammate: 'refused' },
   'ssh.connect': { phone: 'execution-host', teammate: 'refused' },
