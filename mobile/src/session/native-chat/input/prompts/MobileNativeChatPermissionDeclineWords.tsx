@@ -15,6 +15,8 @@ import { APPROVAL_DECLINE_WORDS_MAX_LENGTH } from '../../../../../../src/shared/
 import { isPlanApprovalSubject } from '../../../../../../src/shared/agent-session/requests/prompts/agent-session-approval-subject'
 import type { MobileChatPermission } from './mobile-native-chat-permission'
 import { structuredApprovalOptionId } from './mobile-structured-agent-prompts'
+import { useMobileTextFieldMic } from '../../../../dictation/field/use-mobile-field-mic'
+import { MobileNativeChatComposerMic } from '../../composer/dictation/MobileNativeChatComposerMic'
 
 const LINE_MAX_LINES = 4
 const FIELD_MIN_HEIGHT = 46
@@ -38,6 +40,14 @@ export function useMobileNativeChatPermissionDeclineWords(
   const inputRef = useRef<TextInputInstance>(null)
   const [words, setWords] = useState('')
   const contentHeight = useTextInputContentHeight(inputRef, words)
+  // The words that go with a decline are said as often as typed.
+  const mic = useMobileTextFieldMic({
+    enabled: permission.declineWords !== undefined,
+    control: MobileNativeChatComposerMic,
+    value: words,
+    onChangeText: setWords,
+    disabled: pending !== null
+  })
   const decline = permission.declineWords
   const declineOption = permission.options.find(
     (option) => structuredApprovalOptionId(option.send) === decline?.optionId
@@ -112,6 +122,7 @@ export function useMobileNativeChatPermissionDeclineWords(
             ]}
           />
         </View>
+        {mic ? <View style={styles.sendWrap}>{mic}</View> : null}
         {typed ? (
           <View style={styles.sendWrap}>
             <ComposerSendButton
