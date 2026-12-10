@@ -1,4 +1,5 @@
 import { translate } from '../i18n/mobile-i18n'
+import { beginDictationTrace, traceDictationTiming } from '../dictation/dictation-timing-trace'
 import type { RefObject } from 'react'
 import { dictationSessionErrorMessage } from '../dictation/mobile-dictation-setup'
 import type { DictationCapture } from '../platform/audio-capture/dictation-capture-contract'
@@ -213,6 +214,7 @@ export async function finishMobileDictationOnDevice(
     await fallBackMobileDictationToHost(run, dictationId, true)
     return
   }
+  traceDictationTiming('text-received', { u: dictationId, len: finished.text.trim().length })
   settleMobileDictation(run, finished.text.trim(), emptyTranscriptMessage)
 }
 
@@ -269,6 +271,7 @@ export async function startMobileDictation(
   }
   const dictationId = createMobileDictationId()
   run.activeId.current = dictationId
+  beginDictationTrace(dictationId, engine.kind === 'device' ? 'phone' : 'computer')
   if (engine.kind === 'device') {
     commitMobileDictationOnDevice(run, dictationId, engine.fallback)
   } else if (client) {

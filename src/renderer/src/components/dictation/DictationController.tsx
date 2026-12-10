@@ -30,7 +30,7 @@ import {
 import { useHoldDictationGesture } from './use-hold-dictation-gesture'
 import { publishDictationMeter } from './dictation-meter-store'
 import { useDictationSilenceStop } from './use-dictation-silence-stop'
-import { useDictationDesktopParity } from './use-dictation-desktop-parity'
+import { useDictationDesktopParity, useDictationTimingTrace } from './use-dictation-desktop-parity'
 import { stopAfterSilenceSeconds } from '../../../../shared/speech/dictation/dictation-silence-stop'
 import { useDictationSpeechEvents } from './use-dictation-speech-events'
 import { useDictationSpeechModelSetup } from './use-dictation-speech-model-setup'
@@ -390,6 +390,8 @@ export function DictationController() {
     startDictation,
     stopDictation
   })
+
+  useDictationTimingTrace(dictationState, captureLive, sessionRef, voice, onSpeechEnd)
 
   useDictationSilenceStop(
     dictationState === 'listening',
