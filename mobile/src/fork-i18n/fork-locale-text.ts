@@ -68,6 +68,20 @@ export const FORK_LOCALE_TEXT: Partial<
     'settings.deviceName.title': '이 기기 이름',
     'settings.deviceName.footer': '이 폰과 연결된 컴퓨터에 표시돼요. 비워 두면 시스템 이름을 써요.',
     'settings.deviceName.limit': '최대 {{n}}자',
+    'settings.onDeviceSpeech.heading': '폰 받아쓰기 (시험)',
+    'settings.onDeviceSpeech.prewarmTitle': '인식기 미리 준비',
+    'settings.onDeviceSpeech.prewarmSubtitle':
+      '마이크가 보이거나 입력창을 누르면 폰 인식기를 미리 불러와서 바로 시작해요. 마이크와 오디오는 누를 때까지 꺼져 있어요.',
+    'settings.onDeviceSpeech.pushTitle': '들리는 대로 바로 보내기',
+    'settings.onDeviceSpeech.pushSubtitle':
+      '인식한 글자를 다음 확인까지 기다리지 않고 바로 화면에 보내요.',
+    'settings.onDeviceSpeech.fastFinishTitle': '빠른 끝맺음',
+    'settings.onDeviceSpeech.fastFinishSubtitle':
+      '멈춘 뒤 마지막 결과를 최대 1.5초만 기다리고, 그때까지 들린 글자로 마무리해요.',
+    'settings.onDeviceSpeech.hintsTitle': '인식기에 용어 힌트',
+    'settings.onDeviceSpeech.hintsSubtitle':
+      '컴퓨터 용어 사전에서 최대 100개를 폰 인식기에 알려 줘요. Apple 문서에는 받아쓰기 모델에서의 효과만 나와 있어요.',
+    'settings.onDeviceSpeech.appliesNext': '바꾼 값은 다음 받아쓰기부터 적용돼요.',
     'settings.voiceAudioTuning.heading': '받아쓰기 오디오 (시험)',
     'settings.voiceAudioTuning.micModeTitle': '마이크 모드',
     'settings.voiceAudioTuning.micModeSubtitle': '선택: {{preferred}} · 지금: {{active}}',

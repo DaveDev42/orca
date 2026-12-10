@@ -6,13 +6,30 @@ import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 internal const val SPEECH_TEXT_EVENT = "onSpeechText"
 internal const val SPEECH_ERROR_EVENT = "onSpeechError"
 internal const val SPEECH_DOWNLOAD_PROGRESS_EVENT = "onSpeechDownloadProgress"
+// The page caps first; the recognizer's own guard. Android documents no limit for EXTRA_BIASING_STRINGS, so this
+// matches iOS's documented ceiling.
+internal const val SPEECH_HINT_CAP = 100
+// How long a prewarmed recognizer waits for a press before it is let go.
+internal const val SPEECH_PREWARM_IDLE_MS = 60_000L
+
+// A recognizer resolved (and its service bound) ahead of a press, for one locale and vocabulary. Holds no audio.
+private class WarmSpeech(
+  val key: String,
+  val resolved: Deferred<Pair<OnDeviceSpeechEngine, SpeechTarget>?>,
+  val born: Long
+)
 
 // One on-device dictation at a time, fed with the microphone PCM the page already receives.
 internal class OnDeviceSpeech(
@@ -31,6 +48,63 @@ internal class OnDeviceSpeech(
   private var generation = 0
   // Never reset, so a reader keeping the highest revision drops a late event from an earlier session.
   private var revision = 0
+  private var warm: WarmSpeech? = null
+  private var idleRelease: Job? = null
+
+  private fun warmKey(locale: String, hints: List<String>) =
+    // In memory only, never logged: the hints are the user's vocabulary.
+    locale + "|" + hints.take(SPEECH_HINT_CAP).joinToString("\u001f")
+
+  // Resolves the engine and target and binds its service, so the next matching start skips the availability round trip.
+  suspend fun prewarm(locale: String, hints: List<String>): Map<String, Any?> {
+    val began = System.nanoTime()
+    val key = warmKey(locale, hints)
+    val (current, reused) = synchronized(lock) {
+      val existing = warm
+      if (existing != null && existing.key == key) {
+        existing to true
+      } else {
+        existing?.resolved?.cancel()
+        val next = WarmSpeech(key, scope.async { resolve(locale)?.also { (engine, target) -> engine.prewarm(target) } }, System.currentTimeMillis())
+        warm = next
+        next to false
+      }
+    }
+    scheduleIdleRelease(current)
+    val state = try {
+      val resolved = current.resolved.await()
+      when (resolved?.second?.status) {
+        SpeechStatus.READY -> "ready"
+        SpeechStatus.NEEDS_DOWNLOAD -> "needs-download"
+        else -> "unsupported"
+      }
+    } catch (error: CancellationException) {
+      "failed"
+    } catch (error: Exception) {
+      Log.w(SPEECH_LOG_TAG, "Speech prewarm failed", error)
+      "failed"
+    }
+    if (state != "ready") synchronized(lock) { if (warm === current) warm = null }
+    val engine = if (state == "failed") null else runCatching { current.resolved.await()?.first }.getOrNull()
+    val accepted = if (engine?.supportsHints == true) hints.take(SPEECH_HINT_CAP).size else 0
+    val ms = (System.nanoTime() - began) / 1_000_000
+    Log.i(SPEECH_LOG_TAG, "speech prewarm state=$state ms=$ms reused=$reused hints=$accepted/${hints.size} cap=$SPEECH_HINT_CAP engine=${engine?.name ?: "none"}")
+    return mapOf("state" to state, "ms" to ms, "hints" to accepted)
+  }
+
+  fun release(reason: String = "released") {
+    val released = synchronized(lock) { warm.also { warm = null } } ?: return
+    released.resolved.cancel()
+    Log.i(SPEECH_LOG_TAG, "speech prewarm released reason=$reason age=${(System.currentTimeMillis() - released.born) / 1000}s")
+  }
+
+  private fun scheduleIdleRelease(owner: WarmSpeech) {
+    idleRelease?.cancel()
+    idleRelease = scope.launch {
+      delay(SPEECH_PREWARM_IDLE_MS)
+      if (synchronized(lock) { warm === owner }) release("idle")
+    }
+  }
 
   // Rejects with code "busy" when the speech service didn't answer in time; asking again is safe.
   suspend fun availability(locale: String): Map<String, Any?> {
@@ -61,22 +135,38 @@ internal class OnDeviceSpeech(
     }
   }
 
-  suspend fun start(locale: String, sampleRate: Int): Map<String, Any?> {
+  suspend fun start(
+    locale: String,
+    sampleRate: Int,
+    hints: List<String> = emptyList(),
+    usePrewarm: Boolean = true
+  ): Map<String, Any?> {
     val (previous, startGeneration) = synchronized(lock) { endSession() to generation }
     // Its teardown releases the recognizer this session may reuse; let it land first.
     previous?.result?.join()
     if (sampleRate != MIC_SAMPLE_RATE) return notStarted(SpeechStatus.UNSUPPORTED.wire)
+    // The prewarmed resolution serves one start; the next press warms again.
+    val key = warmKey(locale, hints)
+    val taken = synchronized(lock) { warm.also { warm = null } }
+    var use = if (usePrewarm) "miss" else "off"
     val resolved = try {
-      resolve(locale)
+      if (usePrewarm && taken != null && taken.key == key) {
+        use = if (taken.resolved.isCompleted) "hit" else "warming"
+        taken.resolved.await() ?: resolve(locale)
+      } else {
+        taken?.resolved?.cancel()
+        resolve(locale)
+      }
     } catch (error: SpeechFailure) {
       return notStarted(error.failureCode)
     }
     val (speech, target) = resolved ?: return notStarted(SpeechStatus.UNSUPPORTED.wire)
     if (target.status != SpeechStatus.READY) return notStarted(SpeechStatus.NEEDS_DOWNLOAD.wire)
+    val applied = if (speech.supportsHints) hints.take(SPEECH_HINT_CAP) else emptyList()
     synchronized(lock) {
       if (generation != startGeneration) return notStarted("failed")
       lateinit var next: SpeechSession
-      next = SpeechSession(scope, speech, target) { committed, tentative ->
+      next = SpeechSession(scope, speech, target, applied) { committed, tentative ->
         emitIfCurrent(next) {
           revision += 1
           SPEECH_TEXT_EVENT to mapOf("revision" to revision, "committed" to committed, "tentative" to tentative)
@@ -90,7 +180,15 @@ internal class OnDeviceSpeech(
         emitIfCurrent(next) { SPEECH_ERROR_EVENT to mapOf("code" to failureCode(speech, error)) }
       }
     }
-    return mapOf("started" to true, "locale" to target.locale.toLanguageTag())
+    Log.i(SPEECH_LOG_TAG, "speech start prewarm=$use hints=${applied.size}/${hints.size} engine=${speech.name}")
+    return mapOf(
+      "started" to true,
+      "locale" to target.locale.toLanguageTag(),
+      "prewarm" to use,
+      "hints" to applied.size,
+      "hintsSupported" to speech.supportsHints,
+      "engine" to speech.name
+    )
   }
 
   fun feed(pcm: ByteArray) {
@@ -118,6 +216,7 @@ internal class OnDeviceSpeech(
 
   fun destroy() {
     cancel()
+    release("destroyed")
     scope.cancel()
     engines.forEach { it.close() }
   }
