@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useDictationCapture } from '../../platform/audio-capture/dictation-capture'
 import { useOnDeviceSpeech } from '../../platform/speech/on-device-speech'
 import { dictationSessionErrorMessage } from '../mobile-dictation-setup'
+import { useMobileDictationPrewarm } from './use-mobile-dictation-prewarm'
 import { useMobileDictationMeter } from './mobile-dictation-meter'
 import { useMobileDictationEngineShown } from './mobile-dictation-engine-shown'
 import { useMobileDictationInterruptions } from './use-mobile-dictation-interruptions'
@@ -38,6 +39,7 @@ export function useMobileDictation(options: UseMobileDictationOptions): UseMobil
   // Both capture seams hold the screen while the microphone is open; native uses the device directly and page uses shell audio verbs.
   const capture = useDictationCapture()
   const speech = useOnDeviceSpeech(removeFillerWords, dictationTerms)
+  useMobileDictationPrewarm(speech, enabled)
   const [status, setStatus] = useState<DictationStatus>('idle')
   // Phase changes into the device log, so a stuck audio session can be matched to the dictation that owned it.
   useEffect(() => {
