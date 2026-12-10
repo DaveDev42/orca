@@ -12,3 +12,11 @@ export function resolveModifierRouting(
   }
   return { wantsOrca: !openLinksInApp, wantsSystemBrowser: openLinksInApp }
 }
+
+/** Fork: an explicit link target ("This device", "Remote streaming") rides on the tab opener's placement fields. */
+export function withPlacementPreference<T extends object | null, P>(
+  fields: T,
+  placementPreference: P | undefined
+): T | (T & { placementPreference: P }) {
+  return placementPreference ? { ...fields, placementPreference } : fields
+}

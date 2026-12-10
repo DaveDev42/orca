@@ -11,7 +11,10 @@ import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { resolveWorktreeOperationRoute } from '@/lib/workspace/ownership/worktree-operation-route'
 import { createBrowserLinkHostMatcher } from '@/lib/browser/navigation/browser-link-owner'
 import { getWorkspaceClientCreationActionPolicy } from '@/lib/workspace/creation/surface-policy/client-creation-action-policy'
-import { canOpenRemoteLinkInWorkspaceBrowser } from '@/lib/browser/workspace/workspace-browser-route-eligibility'
+import {
+  canOpenRemoteLinkInWorkspaceBrowser,
+  httpLinkOrcaPlacementsFor
+} from '@/lib/browser/workspace/workspace-browser-route-eligibility'
 import {
   buildHttpLinkActions,
   httpLinkActionDestinationsFor,
@@ -19,7 +22,8 @@ import {
 } from '@/lib/browser/navigation/http-link-destinations'
 import type {
   HttpLinkDestination,
-  HttpLinkActionDestinations
+  HttpLinkActionDestinations,
+  HttpLinkPlacement
 } from '@/lib/browser/navigation/http-link-destinations'
 import type { DashboardCard } from '../../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
@@ -33,7 +37,11 @@ type DashboardHttpActions = ReturnType<typeof buildHttpLinkActions> & {
   owner: HttpLinkSourceOwner
   canOpen: boolean
   destinations: HttpLinkActionDestinations
-  open: (destination: HttpLinkDestination | undefined, inSourceGroup?: boolean) => void
+  open: (
+    destination: HttpLinkDestination | undefined,
+    inSourceGroup?: boolean,
+    placement?: HttpLinkPlacement
+  ) => void
 }
 
 export function dashboardPreviewHttpActions(
@@ -86,9 +94,20 @@ export function dashboardPreviewHttpActions(
     (owner.kind === 'local' || canOpenRemoteLinkInWorkspaceBrowser(state, source.worktreeId, owner))
   )
   const destinations = canOpen
-    ? httpLinkActionDestinationsFor(state.settings, owner, true, url, source.worktreeId)
+    ? httpLinkActionDestinationsFor(
+        state.settings,
+        owner,
+        true,
+        url,
+        source.worktreeId,
+        httpLinkOrcaPlacementsFor(state, source.worktreeId, owner)
+      )
     : { primary: 'system' as const }
-  const open = (destination: HttpLinkDestination | undefined, inSourceGroup = false): void => {
+  const open = (
+    destination: HttpLinkDestination | undefined,
+    inSourceGroup = false,
+    placement?: HttpLinkPlacement
+  ): void => {
     const current = dashboardPreviewHttpActions(source, url, onForegroundOpen)
     if (!current || (destination === 'orca' && !current.canOpen)) {
       toast.error(intentPresentation({ kind: 'url' }, url).error)
@@ -99,6 +118,7 @@ export function dashboardPreviewHttpActions(
       sourceTabId: source.tabId,
       sourceOwner: owner,
       forceDestination: destination ?? current.destinations.primary,
+      ...(placement ? { forcePlacement: placement } : {}),
       ...(inSourceGroup ? { openInSourceGroup: true } : {}),
       onBrowserOpenComplete: ({ pageId, background }) => {
         if (!pageId || background || !onForegroundOpen) {
@@ -132,7 +152,7 @@ export function dashboardPreviewHttpActions(
     open,
     ...buildHttpLinkActions(
       destinations,
-      open,
+      (destination, placement) => open(destination, false, placement),
       canOpen
         ? {
             worktreeId: source.worktreeId,
