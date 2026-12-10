@@ -35,6 +35,17 @@ internal class PlatformSpeechEngine(private val context: Context) : OnDeviceSpee
   // never because an answer is slow. Main thread only.
   private var shared: SpeechRecognizer? = null
 
+  override val name = "platform"
+
+  // RecognizerIntent.EXTRA_BIASING_STRINGS, API 33 (this engine's floor). How much an on-device service honors it is
+  // up to that service.
+  override val supportsHints = true
+
+  // Creating the recognizer binds the speech service, which is what a cold press otherwise waits on.
+  override suspend fun prewarm(target: SpeechTarget) {
+    withContext(Dispatchers.Main) { recognizer() }
+  }
+
   override suspend fun resolve(candidates: List<Locale>): SpeechTarget? {
     if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return null
     var fallback: SpeechTarget? = null
@@ -88,6 +99,7 @@ internal class PlatformSpeechEngine(private val context: Context) : OnDeviceSpee
   override suspend fun recognize(
     target: SpeechTarget,
     audio: PcmQueue,
+    hints: List<String>,
     onText: (String, String) -> Unit
   ): String = PacedPcmPipe().use { pipe ->
     val events = Channel<RecognitionEvent>(Channel.UNLIMITED)
@@ -97,7 +109,7 @@ internal class PlatformSpeechEngine(private val context: Context) : OnDeviceSpee
       withContext(NonCancellable + Dispatchers.Main) {
         listening = recognizer().apply {
           setRecognitionListener(EventListener(events))
-          startListening(recognizeIntent(target.locale).withAudioSource(pipe))
+          startListening(recognizeIntent(target.locale).withAudioSource(pipe).withHints(hints))
         }
       }
       coroutineScope {
@@ -209,6 +221,9 @@ internal class PlatformSpeechEngine(private val context: Context) : OnDeviceSpee
     .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, MIC_SAMPLE_RATE)
     // Keep listening across pauses until the audio source ends, reporting each segment as it closes.
     .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+
+  private fun Intent.withHints(hints: List<String>) =
+    if (hints.isEmpty()) this else putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(hints))
 
   private companion object {
     // A cold bind of the speech service can take seconds on a loaded phone.
