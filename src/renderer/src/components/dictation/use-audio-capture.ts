@@ -60,7 +60,8 @@ export function useAudioCapture(publishMeter?: DictationMeterPublisher) {
   const capturedChunkCountRef = useRef(0)
   const sessionIdRef = useRef('desktop')
   const trackLostCleanupRef = useRef<(() => void) | null>(null)
-  const { resetMeter, measureLevel, getLastSpeechAt } = useAudioCaptureMeter(publishMeter)
+  const { resetMeter, measureLevel, getLastSpeechAt, onSpeechEnd } =
+    useAudioCaptureMeter(publishMeter)
 
   const cleanupCaptureResources = useCallback(() => {
     trackLostCleanupRef.current?.()
@@ -319,6 +320,7 @@ export function useAudioCapture(publishMeter?: DictationMeterPublisher) {
     discardBufferedAudio,
     getCapturedChunkCount,
     getLastSpeechAt,
+    onSpeechEnd,
     isCapturingRef
   }
 }
