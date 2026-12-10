@@ -9,10 +9,8 @@ import {
 } from '@/store/terminals/retirement/terminal-tab-retirement'
 import { reserveTerminalRetirementTeardowns } from '@/store/terminals/retirement/terminal-retirement-teardown-reservation'
 import { notifyDaemonSessionInventoryInvalidated } from '../status-bar/resources/inventory/daemon-session-inventory-invalidation'
-import {
-  ownWorkspaceEntries,
-  ownWorkspaceValues
-} from '@/lib/workspace/ownership/own-workspace-entries'
+import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
+import { localKillAllTabs } from './kill-all-local-tabs'
 
 const CLOSE_BATCH_SIZE = 2
 
@@ -69,12 +67,13 @@ export function snapshotKillAllTerminalSurfaceIds(
   state: KillAllTerminalSurfaceState = useAppStore.getState()
 ): string[] {
   const targetIds = new Set<string>()
-  for (const tabs of ownWorkspaceValues(state.tabsByWorktree)) {
+  const local = localKillAllTabs(state)
+  for (const tabs of local.tabs) {
     for (const tab of tabs) {
       targetIds.add(tab.id)
     }
   }
-  for (const tabs of ownWorkspaceValues(state.unifiedTabsByWorktree)) {
+  for (const tabs of local.unifiedTabs) {
     for (const tab of tabs) {
       if (tab.contentType === 'terminal') {
         targetIds.add(tab.entityId)
