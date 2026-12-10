@@ -37,7 +37,10 @@ vi.mock('../navigation/workspace-execution-host', () => ({
   useWorkspaceExecutionHost: () => undefined
 }))
 vi.mock('../platform/keyboard/keyboard-occlusion', () => ({
-  useKeyboardOcclusion: () => 0
+  useKeyboardOcclusion: () => 0,
+  // The fork's hardware-keyboard signal reads the soft keyboard's height.
+  currentSoftKeyboardHeight: () => 0,
+  subscribeSoftKeyboard: () => () => {}
 }))
 vi.mock('../platform/keyboard/keyboard-persisting-taps', () => ({
   useKeyboardPersistingTaps: () => ({ current: null })
