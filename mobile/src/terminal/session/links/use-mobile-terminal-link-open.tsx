@@ -1,6 +1,7 @@
 import type { MobileSessionGroups } from '../../../session/mobile-session-groups'
 import { useCallback, useState } from 'react'
 import { MobileLinkActionSheet } from '../../../browser/link-open/MobileLinkActionSheet'
+import { isWebLinkUrl } from '../../../browser/link-open/host-only-url'
 import { openMobileWebLink } from '../../../browser/link-open/mobile-web-link-open'
 
 export type MobileTerminalLinkOpenController = Pick<
@@ -21,8 +22,12 @@ export function useMobileTerminalLinkOpen(
     setAsked(null)
   }
   const handleTerminalOpenUrl = useCallback(
-    (handle: string, url: string) => {
+    (handle: string, url: string, options?: { chooser: true }) => {
       if (handle !== activeHandleRef.current) {
+        return
+      }
+      if (options?.chooser && isWebLinkUrl(url)) {
+        setAsked({ url, tabId })
         return
       }
       openMobileWebLink(url, linkOpenMode, openInOrca, (link) => setAsked({ url: link, tabId }))
