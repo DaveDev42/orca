@@ -216,6 +216,7 @@ export function renderMobileTasksProjectIssueMetadata(model: ProjectRowSheetMode
           {t('tasks.projectMetadataEditors.title', 'Title')}
         </Text>
         <TextField
+          dictation
           value={projectTitleDraft}
           onChangeText={setProjectTitleDraft}
           placeholder={t('tasks.projectMetadataEditors.title', 'Title')}

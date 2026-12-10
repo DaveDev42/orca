@@ -44,6 +44,7 @@ export function NewWorktreeOptionFields({
         <View>
           <Text style={styles.fieldLabel}>{t('components.newWorktreeFormSheet.note', 'Note')}</Text>
           <TextField
+            dictation
             value={props.note}
             onChangeText={props.onNoteChange}
             placeholder={t('components.newWorktreeFormSheet.notePlaceholder', 'Write a note')}
