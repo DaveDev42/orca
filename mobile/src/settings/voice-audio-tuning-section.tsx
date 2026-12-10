@@ -11,6 +11,9 @@ import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { useForkTranslation } from '../fork-i18n/use-fork-translation'
 import type { Translate } from '../i18n/mobile-i18n'
 import { SettingsSection } from './settings-screen-frame'
+// The Voice screen takes the fork's sections from here, so its own imports stay within its line budget.
+export { VoiceAutoStopSection } from './voice-auto-stop-section'
+import { OnDeviceSpeechSection } from './on-device-speech-section'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   AUDIO_TUNING_ROWS,
@@ -113,5 +116,15 @@ export function VoiceAudioTuningSection() {
         wrapTitle
       />
     </SettingsSection>
+  )
+}
+
+/** The phone's own trial switches: on-device dictation, then dictation audio. */
+export function VoicePhoneTrialSections() {
+  return (
+    <>
+      <OnDeviceSpeechSection />
+      <VoiceAudioTuningSection />
+    </>
   )
 }
