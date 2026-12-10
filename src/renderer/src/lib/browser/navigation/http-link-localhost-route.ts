@@ -1,3 +1,4 @@
+import { showBrowserOpenFailure } from '../workspace/workspace-browser-open-failure-toast'
 import type { HttpLinkSourceOwner, HttpLinkStoreState } from './http-link-routing'
 import {
   serverForwardsWorkspacePorts,
@@ -36,7 +37,11 @@ export function isRemoteLoopbackHttpLink(
   return (
     ((sourceOwner?.kind === 'ssh' && !sshForwardsPorts(sourceOwner.connectionId)) ||
       (sourceOwner?.kind === 'runtime' &&
-        !serverForwardsWorkspacePorts(sourceOwner.runtimeEnvironmentId, worktreeId))) &&
+        !serverForwardsWorkspacePorts(
+          sourceOwner.runtimeEnvironmentId,
+          worktreeId,
+          sourceOwner.executionHostId
+        ))) &&
     url !== undefined &&
     isLoopbackHttpUrl(url)
   )
@@ -62,9 +67,17 @@ export function openOwnedSystemHttpLink(
     .then(({ openServerLoopbackInSystemBrowser, openSshLoopbackInSystemBrowser }) =>
       sourceOwner.kind === 'ssh'
         ? openSshLoopbackInSystemBrowser(url, sourceOwner.connectionId)
-        : openServerLoopbackInSystemBrowser(url, sourceOwner.runtimeEnvironmentId, worktreeId)
+        : openServerLoopbackInSystemBrowser(
+            url,
+            sourceOwner.runtimeEnvironmentId,
+            worktreeId,
+            sourceOwner.executionHostId
+          )
     )
-    .catch((error: unknown) => console.error('Failed to open the server port:', error))
+    .catch((error: unknown) => {
+      console.error('Failed to open the server port:', error)
+      showBrowserOpenFailure(null)
+    })
 }
 
 export function localhostLabelRouteForHttpLink(

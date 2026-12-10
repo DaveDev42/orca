@@ -4,9 +4,11 @@ import { useAppStore } from '@/store/index'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import { showBrowserOpenFailure } from '@/lib/browser/workspace/workspace-browser-open-failure-toast'
 import {
   toRuntimeExecutionHostId,
-  toSshExecutionHostId
+  toSshExecutionHostId,
+  type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { PortForwardEntry } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import { NETWORK_PORT_FORWARD_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/workspace-ports-runtime-capabilities'
@@ -55,17 +57,20 @@ export async function openServerLoopbackInSystemBrowser(
   rawUrl: string,
   environmentId: string,
   /** The workspace the link or page belongs to; null for the server's own listeners. */
-  worktreeId: string | null | undefined
+  worktreeId: string | null | undefined,
+  /** The host the link's agent was attributed to; see workspaceRunsOnServer. */
+  hostId?: ExecutionHostId | null
 ): Promise<void> {
   const target = remoteUrlTarget(rawUrl)
   if (target === null) {
+    showBrowserOpenFailure(null)
     return
   }
   const { remoteHost, port } = target
   const state = useAppStore.getState()
   const host = selectExecutionHostDisplayLabel(state, toRuntimeExecutionHostId(environmentId))
   // A workspace on an SSH host or WSL distro the server reaches has another localhost than the server's.
-  if (worktreeId !== null && !workspaceRunsOnServer(environmentId, worktreeId)) {
+  if (worktreeId !== null && !workspaceRunsOnServer(environmentId, worktreeId, hostId)) {
     toast.error(
       translate(
         'auto.lib.workspace.ports.serverPortForward.otherMachine',
@@ -140,6 +145,7 @@ export async function openSshLoopbackInSystemBrowser(
 ): Promise<void> {
   const target = remoteUrlTarget(rawUrl)
   if (target === null) {
+    showBrowserOpenFailure(null)
     return
   }
   const host = selectExecutionHostDisplayLabel(
