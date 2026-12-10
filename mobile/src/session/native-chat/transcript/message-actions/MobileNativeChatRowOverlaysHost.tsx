@@ -8,7 +8,10 @@ import { MobileNativeChatMessageActionsSheet } from './MobileNativeChatMessageAc
 import { MobileLinkActionSheet } from '../../../../browser/link-open/MobileLinkActionSheet'
 import { openMobileWebLink } from '../../../../browser/link-open/mobile-web-link-open'
 import type { MobileLinkOpenMode } from '../../../../storage/preferences'
-import { MarkdownLinkHandlerContext } from '../../../../components/markdown/links/markdown-link-handler'
+import {
+  MarkdownLinkHandlerContext,
+  MarkdownLinkLongPressContext
+} from '../../../../components/markdown/links/markdown-link-handler'
 import {
   MobileNativeChatRowOverlaysContext,
   type MobileNativeChatRowActionsOptions,
@@ -100,6 +103,14 @@ export function MobileNativeChatRowOverlaysHost({
     },
     [setShown]
   )
+  // Long-press always offers the chooser, whatever a tap does.
+  const chooseLink = useCallback(
+    (url: string) => {
+      triggerMediumImpact()
+      setShown({ link: url })
+    },
+    [setShown]
+  )
   // Memoize overlay callbacks so streamed words cannot rebuild them.
   const opened = useMemo(() => {
     const close = () => setShown(null)
@@ -119,10 +130,12 @@ export function MobileNativeChatRowOverlaysHost({
   return (
     <MobileNativeChatRowOverlaysContext.Provider value={overlays}>
       <MarkdownLinkHandlerContext.Provider value={openLink}>
-        <MobileNativeChatRewindContext.Provider value={rewind}>
-          {children}
-          {opened}
-        </MobileNativeChatRewindContext.Provider>
+        <MarkdownLinkLongPressContext.Provider value={chooseLink}>
+          <MobileNativeChatRewindContext.Provider value={rewind}>
+            {children}
+            {opened}
+          </MobileNativeChatRewindContext.Provider>
+        </MarkdownLinkLongPressContext.Provider>
       </MarkdownLinkHandlerContext.Provider>
       {dialog ? <MobileNativeChatRewindDialog dialog={dialog} onClose={closeRewind} /> : null}
     </MobileNativeChatRowOverlaysContext.Provider>
