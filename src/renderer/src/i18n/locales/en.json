@@ -25163,7 +25163,13 @@
           "add": "Add",
           "repoNameHint": "Use the repo name as a hint",
           "repoNameHintDescription": "Helps recognize the repo's name.",
-          "repoSaveFailed": "Couldn't save the repo's terms. The host running this repo may need an Orca update."
+          "repoSaveFailed": "Couldn't save the repo's terms. The host running this repo may need an Orca update.",
+          "cloudPrompt": "Send vocabulary to cloud transcription",
+          "cloudPromptDescription": "Adds your terms as a prompt to OpenAI and OpenAI-compatible requests.",
+          "imported": "Imported {{added}}. Already there {{duplicates}}, not terms {{skipped}}, over the limit {{overCap}}.",
+          "copied": "Copied the list as TSV.",
+          "import": "Import list…",
+          "copyList": "Copy as TSV"
         },
         "micTest": {
           "test": "Test",
@@ -25257,11 +25263,19 @@
           "correctionWordDescription": "Say it to take back what you just said: “at four, {{word}}, at five”.",
           "correctionWordOff": "None"
         },
-        "localOnlyNotice": "Talk instead of typing in any pane. These settings apply to this computer only; {{host}} keeps its own."
+        "localOnlyNotice": "Talk instead of typing in any pane. These settings apply to this computer only; {{host}} keeps its own.",
+        "stylePrompt": {
+          "label": "Style prompt",
+          "empty": "None. Sample sentences here steer punctuation and spelling in Whisper and OpenAI-compatible models.",
+          "edit": "Edit",
+          "hint": "Write a sentence or two the way you want dictation to come out. Leave empty for none.",
+          "cancel": "Cancel",
+          "save": "Save"
         },
         "phoneQuietStop": {
           "label": "Phone stops after a pause of",
           "short": "Shorter ends phone dictation sooner after you stop talking."
+        }
       },
       "advanced": {
         "localOnlyNotice": "Low-level compatibility settings for troubleshooting. These settings are saved on this computer, not on {{host}}."

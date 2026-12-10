@@ -1294,7 +1294,9 @@
     "worktree.resolveCallerParent",
     "diagnostics.appendMobileAudioTrace",
     "diagnostics.appendMobileKeyboardTrace",
-    "pairing.declareMobileDevice"
+    "pairing.declareMobileDevice",
+    "speech.voiceSettings.get",
+    "speech.voiceSettings.update"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],

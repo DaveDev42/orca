@@ -109,6 +109,33 @@ describe('OpenAiTranscriptionSession', () => {
     }
     expect(form.get('language')).toBe('es')
     expect(form.has('languages[]')).toBe(false)
+    expect(form.has('prompt')).toBe(false)
     expect(sent?.headers).toEqual({})
+  })
+
+  it('sends the prompt it was given, as its own multipart field', async () => {
+    let sent: RequestInit | undefined
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      sent = init
+      return new Response(JSON.stringify({ text: 'ok' }))
+    })
+    const session = new OpenAiTranscriptionSession(
+      () => ({
+        url: 'http://127.0.0.1:8000/v1/audio/transcriptions',
+        model: 'whisper-large-v3-turbo',
+        apiKey: '',
+        label: '127.0.0.1:8000'
+      }),
+      'ko',
+      'Orca, Zustand.'
+    )
+    session.feedAudio(new Float32Array(160), 16000)
+
+    expect(await session.finish()).toBe('ok')
+    const form = sent?.body
+    if (!(form instanceof FormData)) {
+      throw new Error('Expected multipart body')
+    }
+    expect(form.getAll('prompt')).toEqual(['Orca, Zustand.'])
   })
 })

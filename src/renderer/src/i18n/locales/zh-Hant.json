@@ -23664,7 +23664,13 @@
           "add": "新增",
           "repoNameHint": "將儲存庫名稱用作提示",
           "repoNameHintDescription": "幫助辨識儲存庫名稱。",
-          "repoSaveFailed": "無法儲存儲存庫的術語。執行此儲存庫的主機可能需要更新 Orca。"
+          "repoSaveFailed": "無法儲存儲存庫的術語。執行此儲存庫的主機可能需要更新 Orca。",
+          "cloudPrompt": "將詞彙傳送到雲端轉錄",
+          "cloudPromptDescription": "將你的術語作為提示加入 OpenAI 與相容 OpenAI 的請求。",
+          "imported": "已匯入 {{added}} 項。已存在 {{duplicates}}，非術語 {{skipped}}，超出上限 {{overCap}}。",
+          "copied": "已將清單複製為 TSV。",
+          "import": "匯入清單…",
+          "copyList": "複製為 TSV"
         },
         "micTest": {
           "test": "測試",
@@ -23758,6 +23764,14 @@
           "description": "模型載入期間，聽寫會立即開始。",
           "always": "一律",
           "never": "永不"
+        },
+        "stylePrompt": {
+          "label": "風格提示",
+          "empty": "無。在此填寫範例句子，可引導 Whisper 與相容 OpenAI 的模型的標點和拼寫。",
+          "edit": "編輯",
+          "hint": "依你希望聽寫呈現的樣子寫一兩句話。留空則不使用。",
+          "cancel": "取消",
+          "save": "儲存"
         },
         "phoneQuietStop": {
           "label": "手機在停頓多久後停止",
