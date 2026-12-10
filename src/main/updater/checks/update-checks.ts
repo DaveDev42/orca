@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isUpdaterAvailable } from '../fork-update-source'
 import { withUpdaterSpan } from '../../observability/instrumentation'
 import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -89,7 +90,7 @@ export class UpdateChecks {
     if (!feed.isRoutine && !teamRules.hold(status.pendingInstallVersion(), false)) {
       return false
     }
-    if (!app.isPackaged) {
+    if (!isUpdaterAvailable()) {
       status.send({ state: 'not-available' })
       return false
     }
@@ -164,7 +165,7 @@ export class UpdateChecks {
     ) {
       return
     }
-    if (!app.isPackaged) {
+    if (!isUpdaterAvailable()) {
       status.send({ state: 'not-available', userInitiated: true })
       return
     }
