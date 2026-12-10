@@ -18,6 +18,8 @@ export type DictationCapture = {
   // End only after delivering the stop reply’s final ring audio; native events already delivered theirs. Never reject from exit cleanup.
   readonly end: () => Promise<void>
   readonly release: () => void
+  // Best-effort device log line (native only), so the log names the dictation phase that touched the audio session.
+  readonly log?: (message: string) => void
   readonly onChunk: (
     handler: (chunk: DictationCaptureChunk) => void
   ) => DictationCaptureSubscription
