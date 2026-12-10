@@ -421,6 +421,7 @@ export function BotAutomationEditor(props: {
           {changedElsewhere('name')}
           <SectionHeader title={t('automations.botTarget.prompt', 'What should it do?')} />
           <FieldTextInput
+            dictation
             style={[automationStyles.input, automationStyles.multiline]}
             value={form.prompt}
             onChangeText={(prompt) => change({ prompt })}

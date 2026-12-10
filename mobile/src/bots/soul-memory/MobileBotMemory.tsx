@@ -233,6 +233,7 @@ function Facts(
   return (
     <>
       <TextField
+        dictation
         leading={<Plus size={18} color={colors.textMuted} strokeWidth={2} />}
         trailing={
           botMemoryFactHasWords(quickAdd) ? (

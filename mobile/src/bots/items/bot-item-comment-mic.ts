@@ -1,5 +1,5 @@
-import { createContext } from 'react'
-import type { MobileNativeChatMicProps } from '../../session/native-chat/composer/dictation/MobileNativeChatComposerMic'
+import { MobileScreenMicContext } from '../../dictation/field/mobile-screen-mic-context'
 
-// The session screen's one dictation, for an item's comment box several sheets deep; none, no mic.
-export const BotItemCommentMicContext = createContext<MobileNativeChatMicProps | null>(null)
+// The screen's one dictation, for an item's comment box and question card several sheets deep: a
+// session's, a group room's, or the host document's for any other page; none, no mic.
+export const BotItemCommentMicContext = MobileScreenMicContext

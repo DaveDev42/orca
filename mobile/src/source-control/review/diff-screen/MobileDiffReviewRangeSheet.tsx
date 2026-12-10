@@ -143,6 +143,7 @@ export function MobileDiffReviewRangeSheet({
       <View style={prSheetStyles.body}>
         <PrThreadCode lines={quotedLines(picked, lines.line - picked.line)} />
         <TextField
+          dictation
           value={controller.composerBody}
           onChangeText={controller.setComposerBody}
           autoFocus

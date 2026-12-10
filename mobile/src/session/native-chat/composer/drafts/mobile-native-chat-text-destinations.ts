@@ -15,6 +15,11 @@ export const MOBILE_NATIVE_CHAT_ASK_SCOPE_PREFIX = 'native-chat-ask:'
 /** Dictation aimed at a question card's typed answer, so the card stays up instead of folding for the composer. */
 export const isMobileNativeChatAskScope = (scope: string): boolean =>
   scope.startsWith(MOBILE_NATIVE_CHAT_ASK_SCOPE_PREFIX)
+/** Scope prefix of a plain text field's dictation target. */
+export const MOBILE_FIELD_DICTATION_SCOPE_PREFIX = 'field-dictation:'
+/** A field that holds its own text: once it is gone, a draft under its scope is read by nobody. */
+export const isMobileFieldOnlyDictationScope = (scope: string): boolean =>
+  scope.startsWith(MOBILE_FIELD_DICTATION_SCOPE_PREFIX) || isMobileNativeChatAskScope(scope)
 const textDestinations = new Map<string, () => MobileNativeChatTextDestination>()
 let focusedScope: string | null = null
 // Where the running (or last) dictation was captured to land, for surfaces that hold still while it runs.
@@ -33,6 +38,17 @@ export function registerMobileNativeChatTextDestination(
 }
 export function focusMobileNativeChatTextDestination(scope: string): void {
   focusedScope = scope
+}
+/** A field's mic aims the dictation it starts at the field, then gives the target back to whatever
+ *  held it, so a field that stays mounted (a hidden sheet) never catches a later mic's words. */
+export function claimMobileNativeChatTextDestination(scope: string): () => void {
+  const previous = focusedScope
+  focusedScope = scope
+  return () => {
+    if (focusedScope === scope) {
+      focusedScope = previous
+    }
+  }
 }
 // A closed field gives up the dictation target, so the next one falls back to the chat on screen.
 export function blurMobileNativeChatTextDestination(scope: string): void {

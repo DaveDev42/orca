@@ -76,6 +76,8 @@ export function renderMobileTasksWorkspaceSparseDrawer(model: WorkspaceCreationS
               style={groupFieldStyles.line}
             />
             <MessageBox
+              // Fork: folder paths, one per line, are typed.
+              dictation={false}
               key="directories"
               value={sparseDraft.directoriesText}
               onChangeText={(directoriesText) =>

@@ -23,6 +23,7 @@ import {
   MESSAGE_MIN_HEIGHT
 } from './composer-input-styles'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { useMobileTextFieldMic } from '../../dictation/field/use-mobile-field-mic'
 
 type MessageBoxProps = Omit<
   TextInputProps,
@@ -52,6 +53,9 @@ type MessageBoxProps = Omit<
   /** Drawn over the input frame without remounting the TextInput. */
   overlay?: (fieldHeight: number) => ReactNode
   style?: StyleProp<ViewStyle>
+  /** Fork: the screen's dictation mic in the action row; on unless the box wires its own or holds
+   *  no prose (allowlisted with a reason in config/mobile-dictation-field-allowlist.json). */
+  dictation?: boolean
 }
 
 // The box of a field, for a list that keeps it over the keyboard.
@@ -78,6 +82,7 @@ export function MessageBox({
   editable = true,
   multiline = true,
   placeholder,
+  dictation = true,
   ...inputProps
 }: MessageBoxProps): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
@@ -87,6 +92,12 @@ export function MessageBox({
   useCaretAfterOpeningText(ref, inputProps.autoFocus)
   const [fieldHeight, setFieldHeight] = useState(0)
   const contentHeight = useTextInputContentHeight(ref, value)
+  const mic = useMobileTextFieldMic({
+    enabled: dictation,
+    value,
+    onChangeText,
+    disabled: !editable
+  })
   const hasActions = leading !== undefined || trailing !== undefined || onSend !== undefined
   const lineHeight = large ? LARGE_LINE_HEIGHT : COMPOSER_LINE_HEIGHT
   const minHeight = lines
@@ -136,16 +147,17 @@ export function MessageBox({
         />
         {overlay?.(fieldHeight)}
       </View>
-      {hasActions ? (
+      {hasActions || mic ? (
         <View style={[styles.actionRow, inline && styles.inlineActions]}>
           {leading ? (
             <View style={inline ? styles.inlineLeadingActions : styles.leadingActions}>
               {leading}
             </View>
           ) : null}
-          {trailing || onSend ? (
+          {trailing || mic || onSend ? (
             <ReadFirst inBox style={[styles.trailingActions, !inline && styles.trailingActionsEnd]}>
               {trailing}
+              {mic}
               {onSend ? (
                 <ComposerSendButton
                   onPress={onSend}

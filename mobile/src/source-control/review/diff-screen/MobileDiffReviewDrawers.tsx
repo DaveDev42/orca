@@ -268,6 +268,7 @@ function NoteComposerContent({
       />
       <View style={prSheetStyles.body}>
         <TextField
+          dictation
           value={controller.composerBody}
           onChangeText={controller.setComposerBody}
           autoFocus

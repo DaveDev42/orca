@@ -306,6 +306,7 @@ function PrEditTextSheet({
       />
       <View style={sheetStyles.body}>
         <FieldTextInput
+          dictation
           value={draft}
           onChangeText={(value) => {
             textAction.touch()

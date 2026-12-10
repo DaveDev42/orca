@@ -190,6 +190,7 @@ export function MobileBotWishCard({
         />
       ) : null}
       <TextInputModal
+        dictation
         visible={writing}
         defaultValue={unsent}
         submitBlocked={disabled}

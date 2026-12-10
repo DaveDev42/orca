@@ -8,6 +8,7 @@ import { hideDrawer, useDrawerPosition } from '../components/bottom-drawer/use-b
 import { MobileStateView } from '../components/feedback/MobileStateView'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 import { HostProtocolGate } from '../components/host-connection/HostProtocolGate'
+import { MobileFieldDictationScope } from '../dictation/field/MobileFieldDictationScope'
 import { MobileDictationHostProvider } from '../dictation/mobile-dictation-host'
 import { MobileDictationPillLayer } from '../dictation/MobileDictationPill'
 import { homeComputerTitle } from '../home/workspaces/use-home-workspace-sections'
@@ -233,30 +234,33 @@ export function NewWorkspaceOverlay({
               }
             >
               <RememberHost hostId={hostId} />
-              <NewWorkspaceLauncher
-                key={hostId}
-                hostId={hostId}
-                closesOnSend
-                onClose={close}
-                onOpenSession={
-                  overHost
-                    ? (href) => {
-                        // Expo queues Back. Wait for the list to be focused before targeting its document.
-                        const currentRoute = (): { key: string } | undefined =>
-                          container.getCurrentRoute()
-                        const overlayKey = currentRoute()?.key
-                        const unsubscribe = container.addListener('state', () => {
-                          const current = currentRoute()
-                          if (current && current.key !== overlayKey) {
-                            unsubscribe()
-                            openSession(href)
-                          }
-                        })
-                        router.back()
-                      }
-                    : undefined
-                }
-              />
+              {/* Fork: fields other than the box (the Note) dictate with this, to the computer picked. */}
+              <MobileFieldDictationScope hostId={hostId}>
+                <NewWorkspaceLauncher
+                  key={hostId}
+                  hostId={hostId}
+                  closesOnSend
+                  onClose={close}
+                  onOpenSession={
+                    overHost
+                      ? (href) => {
+                          // Expo queues Back. Wait for the list to be focused before targeting its document.
+                          const currentRoute = (): { key: string } | undefined =>
+                            container.getCurrentRoute()
+                          const overlayKey = currentRoute()?.key
+                          const unsubscribe = container.addListener('state', () => {
+                            const current = currentRoute()
+                            if (current && current.key !== overlayKey) {
+                              unsubscribe()
+                              openSession(href)
+                            }
+                          })
+                          router.back()
+                        }
+                      : undefined
+                  }
+                />
+              </MobileFieldDictationScope>
             </HostProtocolGate>
           )}
         </BottomDrawerModalHost>
