@@ -18,7 +18,10 @@ import { MobileMarkdownRemoteImage } from './blocks/MobileMarkdownRemoteImage'
 import { MobileMarkdownRemoteImageGate } from './blocks/MobileMarkdownRemoteImageGate'
 import { classifyRemoteChatImageUrl } from '../../../../src/shared/native-chat/media/remote-chat-image-url'
 import { MarkdownTextContext, type MarkdownTextSetup } from './mobile-markdown-text-setup'
-import { MarkdownLinkHandlerContext } from './links/markdown-link-handler'
+import {
+  MarkdownLinkHandlerContext,
+  MarkdownLinkLongPressContext
+} from './links/markdown-link-handler'
 import { useMobileMarkdownTree } from './parsing/use-mobile-markdown-tree'
 import { useMobileMarkdownHeadingAnchors } from './links/use-mobile-markdown-heading-anchors'
 import { useMobileMarkdownWordFade } from './parsing/mobile-markdown-word-fade'
@@ -128,6 +131,7 @@ function MobileMarkdownContent({
   // Interactive children own their touches and must forward the row action.
   const setup = useContext(MarkdownTextContext)
   const onOpenLink = useContext(MarkdownLinkHandlerContext)
+  const onLongPressLink = useContext(MarkdownLinkLongPressContext)
   const links = useContext(MobileMarkdownLinksContext)
   const slackPeople = useContext(MobileMarkdownSlackPeopleContext)
   const fileLinkExists = useNativeChatFileLinkExistsFrom(
@@ -173,6 +177,7 @@ function MobileMarkdownContent({
     onOpenFile,
     onOpenItem: links?.openItem ?? undefined,
     onOpenLink,
+    onLongPressLink,
     filePathsLinkedInTree: authoredFileLinksOnly || fileLinkExists !== undefined,
     detectedFileExists,
     tone,
