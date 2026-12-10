@@ -33,8 +33,18 @@ internal interface OnDeviceSpeechEngine {
   // Resolves true once the target's assets are installed.
   suspend fun download(target: SpeechTarget, onProgress: (Double) -> Unit): Boolean
 
+  // Short name for traces ("mlkit", "platform").
+  val name: String
+
+  // Whether recognize can bias toward vocabulary hints.
+  val supportsHints: Boolean get() = false
+
+  // Readies what a session would otherwise set up on the press (a bound service). Never touches audio.
+  suspend fun prewarm(target: SpeechTarget) = Unit
+
   // Recognizes PCM from audio until it closes. onText gets the whole committed text and the tentative tail.
-  suspend fun recognize(target: SpeechTarget, audio: PcmQueue, onText: (String, String) -> Unit): String
+  // hints are already capped and empty unless supportsHints.
+  suspend fun recognize(target: SpeechTarget, audio: PcmQueue, hints: List<String>, onText: (String, String) -> Unit): String
 
   // Maps the engine's own exceptions to a contract code; SpeechFailure carries its code already.
   fun failureCode(error: Throwable): String = "failed"
@@ -66,13 +76,14 @@ internal class SpeechSession(
   scope: CoroutineScope,
   val engine: OnDeviceSpeechEngine,
   target: SpeechTarget,
+  hints: List<String>,
   onText: (String, String) -> Unit
 ) {
   private val audio = PcmQueue()
   private var lastText: Pair<String, String>? = null
 
   val result: Deferred<String> = scope.async {
-    engine.recognize(target, audio) { committed, tentative ->
+    engine.recognize(target, audio, hints) { committed, tentative ->
       // Recognizers repeat unchanged hypotheses; only a visible change is reported.
       val text = committed to tentative
       if (text != lastText) {
