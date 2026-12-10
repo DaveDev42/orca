@@ -101,3 +101,15 @@ export function getMobileAudioTraceLog(): MobileAudioTraceLog {
   })
   return sharedLog
 }
+
+// Dictation stage timings from the phone page and this desktop: same line shape, cap and rotation, its own file.
+export const MOBILE_DICTATION_TRACE_FILENAME = 'mobile-dictation-trace.ndjson'
+
+let sharedDictationLog: MobileAudioTraceLog | null = null
+
+export function getMobileDictationTraceLog(): MobileAudioTraceLog {
+  sharedDictationLog ??= createMobileAudioTraceLog({
+    filePath: join(getAppEnvironment().getPath('userData'), MOBILE_DICTATION_TRACE_FILENAME)
+  })
+  return sharedDictationLog
+}
