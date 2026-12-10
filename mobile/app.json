@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Orca",
+    "name": "Orca Dave",
     "slug": "orca-mobile",
     "version": "0.0.77",
     "orientation": "default",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon-dave.png",
     "userInterfaceStyle": "automatic",
-    "scheme": "orca",
+    "scheme": "orca-dave",
     "newArchEnabled": true,
     "experiments": {
       "reactCompiler": true
@@ -32,8 +32,8 @@
     "ios": {
       "deploymentTarget": "16.4",
       "supportsTablet": true,
-      "bundleIdentifier": "com.stably.orca.mobile",
-      "buildNumber": "1",
+      "bundleIdentifier": "com.davedev42.orca.mobile",
+      "buildNumber": "1046",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "NSLocalNetworkUsageDescription": "Orca connects to the desktop app on your LAN.",
