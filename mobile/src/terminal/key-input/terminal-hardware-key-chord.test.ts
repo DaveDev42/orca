@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TERMINAL_KITTY_ALT_ENTER_INPUT } from '../../../../src/shared/terminal/protocol/input-modes/terminal-modified-enter-encoding'
 import {
   isHangulText,
   resolveTerminalHardwareKey,
@@ -131,7 +132,10 @@ describe('resolveTerminalHardwareKey', () => {
       bytes(resolveTerminalHardwareKey(key('c', 'KeyC', { altKey: true, ctrlKey: true }), IOS))
     ).toBe('\x1b\x03')
     expect(bytes(resolveTerminalHardwareKey(key('Escape', 'Escape', alt), IOS))).toBe('\x1b\x1b')
-    expect(bytes(resolveTerminalHardwareKey(key('Enter', 'Enter', alt), IOS))).toBe('\x1b\r')
+    // Alt+Enter carries upstream's placeholder; the send path encodes it for the pane's modes (ESC CR by default).
+    expect(bytes(resolveTerminalHardwareKey(key('Enter', 'Enter', alt), IOS))).toBe(
+      TERMINAL_KITTY_ALT_ENTER_INPUT
+    )
   })
 
   it('sends Option word editing with xterm native forms as variants', () => {
