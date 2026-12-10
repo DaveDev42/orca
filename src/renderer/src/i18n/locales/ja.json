@@ -24559,6 +24559,22 @@
         "composerMarkdownSearchRichText": "リッチテキスト"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "話し終えたら停止",
+          "short": "タップで始めた音声入力は、話すのをやめると終わります。キーやマイクを押している間は、離すまで録音します。"
+        },
+        "desktopQuietStop": {
+          "label": "停止までの間",
+          "short": "短いほど、話し終えてからこのコンピューターの音声入力が早く終わります。"
+        },
+        "desktopAutoSend": {
+          "label": "話し終えたら送信",
+          "short": "間で音声入力が終わったとき、入力したチャットメッセージやコメントを送信します。"
+        },
+        "desktopTerminalEnter": {
+          "label": "話し終えたらターミナルで Enter を押す",
+          "short": "入力した行を実行します。オフなら、確認できるようにターミナルに残します。"
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} は{{language}}に対応していないため、言語を自動で判定します。",
           "auto": "自動検出",
@@ -24756,6 +24772,10 @@
           "never": "しない"
         },
         "localOnlyNotice": "どのペインでも、入力する代わりに話せます。これらの設定はこのコンピュータにのみ適用され、{{host}} は独自の設定を保持します。"
+        },
+        "phoneQuietStop": {
+          "label": "スマートフォンが停止するまでの間",
+          "short": "短いほど、話し終えてからスマートフォンの音声入力が早く終わります。"
       },
       "advanced": {
         "localOnlyNotice": "トラブルシューティングのための低レベルの互換性設定。これらの設定は {{host}} ではなく、このコンピュータに保存されます。"

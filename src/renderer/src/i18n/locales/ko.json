@@ -24559,6 +24559,22 @@
         "composerMarkdownSearchRichText": "서식 있는 텍스트"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "말을 멈추면 받아쓰기 종료",
+          "short": "탭으로 시작한 받아쓰기는 말을 멈추면 끝납니다. 키나 마이크를 누르고 있으면 뗄 때까지 녹음합니다."
+        },
+        "desktopQuietStop": {
+          "label": "쉬는 시간",
+          "short": "짧을수록 말을 멈춘 뒤 이 컴퓨터의 받아쓰기가 빨리 끝납니다."
+        },
+        "desktopAutoSend": {
+          "label": "말을 멈추면 전송",
+          "short": "받아쓰기가 쉬는 시간으로 끝나면 받아쓴 채팅 메시지나 댓글을 보냅니다."
+        },
+        "desktopTerminalEnter": {
+          "label": "말을 멈추면 터미널에서 Enter 누르기",
+          "short": "받아쓴 줄을 실행합니다. 끄면 확인할 수 있게 터미널에 남겨 둡니다."
+        },
         "dictationLanguage": {
           "unsupported": "{{model}}은(는) {{language}}을(를) 지원하지 않아 언어를 자동으로 감지합니다.",
           "auto": "자동 감지",
@@ -24755,6 +24771,10 @@
           "description": "로드되어 있는 동안 받아쓰기가 바로 시작됩니다.",
           "always": "항상",
           "never": "안 함"
+        },
+        "phoneQuietStop": {
+          "label": "폰 받아쓰기 자동 종료까지 쉬는 시간",
+          "short": "짧을수록 말을 멈춘 뒤 폰 받아쓰기가 빨리 끝납니다."
         }
       },
       "advanced": {
