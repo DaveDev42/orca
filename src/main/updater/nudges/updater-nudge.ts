@@ -1,4 +1,5 @@
 import { app, powerMonitor } from 'electron'
+import { isUpdaterAvailable } from '../fork-update-source'
 import { fetchNudge, shouldApplyNudge } from './nudge-campaign'
 import {
   AUTO_UPDATE_CHECK_INTERVAL_MS,
@@ -15,7 +16,7 @@ export abstract class UpdaterNudge extends UpdaterBuildSelection {
   private lastNudgeCheckAt = 0
 
   protected async checkForUpdateNudge(): Promise<void> {
-    if (!app.isPackaged) {
+    if (!isUpdaterAvailable()) {
       return
     }
     if (this.nudgeCheckInFlight) {
