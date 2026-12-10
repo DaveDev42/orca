@@ -38,6 +38,8 @@ type SheetProps = {
   submitBlocked?: boolean
   onSubmit: (value: string) => void
   onCancel: () => void
+  /** Fork: the screen's dictation mic in the field, for prose (not names, codes or addresses). */
+  dictation?: boolean
 }
 
 type Props = Omit<
@@ -102,7 +104,8 @@ export function TextInputSheetContent({
   notice,
   submitBlocked = false,
   onSubmit,
-  onCancel
+  onCancel,
+  dictation = false
 }: SheetProps) {
   const groupFieldStyles = useThemedStyles(groupFieldStylesSheet)
   const styles = useThemedStyles(stylesSheet)
@@ -149,6 +152,7 @@ export function TextInputSheetContent({
         returnKeyType="done"
         onSubmitEditing={handleSubmit}
         style={groupFieldStyles.underHeader}
+        dictation={dictation}
       />
       {error ? (
         <SettingsNote error>{error}</SettingsNote>
