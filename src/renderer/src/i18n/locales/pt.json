@@ -26970,6 +26970,22 @@
         "claudeArtifactToolTitle": "Ferramenta Artifact do Claude"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "Parar após uma pausa",
+          "short": "Um ditado iniciado com um toque termina quando você para de falar. Segurando a tecla ou o microfone, grava até você soltar."
+        },
+        "desktopQuietStop": {
+          "label": "Duração da pausa",
+          "short": "Mais curta encerra o ditado neste computador mais cedo depois que você para de falar."
+        },
+        "desktopAutoSend": {
+          "label": "Enviar após uma pausa",
+          "short": "Uma mensagem de chat ou comentário ditado é enviado quando a pausa encerra o ditado."
+        },
+        "desktopTerminalEnter": {
+          "label": "Pressionar Enter nos terminais após uma pausa",
+          "short": "Executa a linha ditada. Desligado, as palavras ficam no terminal para você conferir."
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} não suporta {{language}}, por isso detecta o idioma sozinho.",
           "auto": "Detectar automaticamente",
@@ -27167,6 +27183,10 @@
           "setUp": "Configurar"
         },
         "localOnlyNotice": "Fale em vez de digitar em qualquer painel. Estas configurações valem apenas para este computador; {{host}} mantém as próprias."
+        },
+        "phoneQuietStop": {
+          "label": "O telefone para após uma pausa de",
+          "short": "Mais curto encerra o ditado no telefone mais cedo depois que você para de falar."
       },
       "advanced": {
         "localOnlyNotice": "Configurações de compatibilidade de baixo nível para solução de problemas. Estas configurações ficam salvas neste computador, não em {{host}}."
