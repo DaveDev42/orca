@@ -34,7 +34,7 @@ export async function startSttDictation(
   state: SttSessionState,
   modelId: string,
   sink: SttEventSink,
-  vocabulary: string[] = [],
+  prompts: { local?: string; cloud?: string; keywords?: readonly string[] } = {},
   owner = 'desktop',
   language?: string
 ): Promise<void> {
@@ -49,7 +49,7 @@ export async function startSttDictation(
   }
   if (existing?.phase === 'stopping') {
     await existing.stopPromise
-    return startSttDictation(state, modelId, sink, vocabulary, owner, language)
+    return startSttDictation(state, modelId, sink, prompts, owner, language)
   }
 
   const manifest = getCatalogModel(modelId)
@@ -73,7 +73,7 @@ export async function startSttDictation(
     sink,
     config,
     modelId,
-    vocabulary,
+    prompt: prompts.local,
     engine: null,
     cloud: null,
     phase: 'starting',
@@ -95,7 +95,8 @@ export async function startSttDictation(
       session.cloud = new OpenAiTranscriptionSession(
         () => resolveCloudTranscriptionTarget(modelId),
         engineDictationLanguage(manifest, language),
-        vocabulary
+        prompts.keywords,
+        prompts.cloud
       )
     }
     throwIfCanceled(state, session)
@@ -170,14 +171,14 @@ async function acquireSttEngine(
   }
 }
 
-// The stream opens before this session can feed it, so all of its audio decodes with its vocabulary.
+// The stream opens before this session can feed it, so all of its audio decodes with its prompt.
 function bindSttEngine(session: SttSession, engine: SttEngine): SttEngine {
   session.engine = engine
-  if (session.vocabulary.length > 0) {
+  if (session.prompt) {
     engine.worker.postMessage({
       type: 'open',
       streamId: session.streamId,
-      vocabulary: session.vocabulary
+      prompt: session.prompt
     })
   }
   return engine
