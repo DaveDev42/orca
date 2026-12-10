@@ -64,6 +64,7 @@ export function LauncherTextField(props: {
       accessibilityLabel={props.placeholder}
       lines={props.lines}
       large
+      dictation={false}
       onScroll={onScroll}
       style={styles.unframed}
       hideText={Boolean(preview)}
