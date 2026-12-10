@@ -48,6 +48,7 @@ function createStubTerminal(
     dispose: noop,
     loadAddon: noop,
     scrollToBottom: noop,
+    scrollToTop: noop,
     scrollLines: noop
   }
 }
