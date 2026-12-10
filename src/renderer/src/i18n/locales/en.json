@@ -26205,6 +26205,22 @@
         "backgroundCompactionSearchContext": "context"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "Stop after a pause",
+          "short": "A dictation you started with a tap ends when you stop talking. Holding the key or mic records until you let go."
+        },
+        "desktopQuietStop": {
+          "label": "Pause length",
+          "short": "Shorter ends dictation on this computer sooner after you stop talking."
+        },
+        "desktopAutoSend": {
+          "label": "Send after a pause",
+          "short": "A chat message or comment you dictated is sent when the pause ends the dictation."
+        },
+        "desktopTerminalEnter": {
+          "label": "Press Enter in terminals after a pause",
+          "short": "Runs the dictated line. Off, the words wait in the terminal for you to check them."
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} doesn't support {{language}}, so it detects the language itself.",
           "auto": "Auto-detect",
@@ -26405,6 +26421,10 @@
           "correctionWordOff": "None"
         },
         "localOnlyNotice": "Dictate in any pane on this computer. {{host}} keeps its own settings."
+        },
+        "phoneQuietStop": {
+          "label": "Phone stops after a pause of",
+          "short": "Shorter ends phone dictation sooner after you stop talking."
       },
       "advanced": {
         "localOnlyNotice": "Compatibility settings apply to this computer only. {{host}} keeps its own settings."

@@ -17,6 +17,10 @@ import {
   stopAfterSilenceSeconds,
   type StopAfterSilenceSeconds
 } from '../../../src/shared/speech/dictation/dictation-silence-stop'
+import {
+  autoStopSilenceMs,
+  DEFAULT_AUTO_STOP_SILENCE_MS
+} from '../../../src/shared/speech/dictation/dictation-auto-stop-window'
 
 // The computer's dictation settings as this session reads them: mic shown, mode, filler switch, and whether setup is needed first.
 export function useMobileSessionDictationSetup(
@@ -42,6 +46,7 @@ export function useMobileSessionDictationSetup(
   const [silenceSeconds, setSilenceSeconds] = useState<StopAfterSilenceSeconds>(
     DEFAULT_STOP_AFTER_SILENCE_SECONDS
   )
+  const [quietStopMs, setQuietStopMs] = useState(DEFAULT_AUTO_STOP_SILENCE_MS)
   // Only a host setup read sets this; while false, the host's start refusal decides (older hosts, first tap before the read).
   const dictationNeedsSetupRef = useRef(false)
 
@@ -74,6 +79,7 @@ export function useMobileSessionDictationSetup(
             : terms
         )
         setSilenceSeconds(stopAfterSilenceSeconds(setup))
+        setQuietStopMs(autoStopSilenceMs({ mobileAutoStopSilenceMs: setup.autoStopSilenceMs }))
         setDictationEnabled(!dictationMicHidden(setup))
         dictationNeedsSetupRef.current = dictationNeedsSetup(setup)
         // Refresh the mic gate until the selected import or download finishes.
@@ -135,6 +141,7 @@ export function useMobileSessionDictationSetup(
     removeFillerWords,
     dictationTerms,
     silenceSeconds,
+    quietStopMs,
     dictationNeedsSetupRef,
     closeDictationSetup
   }

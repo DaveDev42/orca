@@ -25004,6 +25004,22 @@
         "backgroundCompactionSearchContext": "上下文"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "停顿后停止",
+          "short": "点按开始的听写会在你停止说话时结束。按住按键或麦克风时会一直录音，直到松开。"
+        },
+        "desktopQuietStop": {
+          "label": "停顿时长",
+          "short": "越短，停止说话后本电脑上的听写结束得越早。"
+        },
+        "desktopAutoSend": {
+          "label": "停顿后发送",
+          "short": "停顿结束听写时，发送听写的聊天消息或评论。"
+        },
+        "desktopTerminalEnter": {
+          "label": "停顿后在终端中按 Enter",
+          "short": "运行听写的命令行。关闭时，文字留在终端中等你检查。"
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} 不支持{{language}}，因此会自动检测语言",
           "auto": "自动检测",
@@ -25204,6 +25220,10 @@
           "correctionWordOff": "无"
         },
         "localOnlyNotice": "在此电脑的任意窗格中听写。{{host}} 保留自己的设置。"
+        },
+        "phoneQuietStop": {
+          "label": "手机在停顿多久后停止",
+          "short": "越短，停止说话后手机听写越早结束。"
       },
       "advanced": {
         "localOnlyNotice": "兼容性设置仅适用于此电脑。{{host}} 保留自己的设置。"
