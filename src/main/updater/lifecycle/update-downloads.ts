@@ -52,7 +52,7 @@ export class UpdateDownloads {
 
   constructor(
     private readonly updater: {
-      settings: Pick<UpdaterSettings, 'isAutomaticDownloadAndInstallEnabled'>
+      settings: Pick<UpdaterSettings, 'isAutomaticDownloadEnabled'>
       feed: UpdateFeed
       available: AvailableUpdate
       check: Pick<UpdateCheckRun, 'launchPending' | 'queuedUserCheck'>
@@ -252,7 +252,7 @@ export class UpdateDownloads {
     const { settings, feed, available, quitTimeInstall } = this.updater
     return (
       app.isPackaged &&
-      settings.isAutomaticDownloadAndInstallEnabled() &&
+      settings.isAutomaticDownloadEnabled() &&
       quitTimeInstall.isSupported &&
       available.isAutomaticOffer(version) &&
       !this.hasExhaustedAutomaticDownloads(version) &&

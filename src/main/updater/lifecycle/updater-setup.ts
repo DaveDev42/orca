@@ -90,7 +90,7 @@ export class UpdaterSetup {
     if (this.isInitialized) {
       monitors.arm()
     }
-    if (!settings.isAutomaticDownloadAndInstallEnabled()) {
+    if (!settings.isAutomaticDownloadEnabled()) {
       downloads.revealSuppressedOffer()
       return
     }
