@@ -8,6 +8,7 @@ import { isTeamUpdatesDisabled, requiredMinimumVersion } from '../releases/updat
 import { UpdateCheckAttempts } from './update-check-attempts'
 import { UpdaterState as BaseUpdaterState } from './updater-state'
 import { isMacInstallerReady } from '../mac-install/updater-mac-install'
+import { getForkUpdatePolicy } from '../fork-update-source'
 
 export abstract class UpdaterStatus extends BaseUpdaterState {
   protected readonly checkAttempts = new UpdateCheckAttempts(() => this.handleStalledUpdateCheck())
@@ -39,6 +40,18 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
 
   protected isAutomaticDownloadAndInstallEnabled(): boolean {
     return this.getEffectiveAutomaticUpdateMode() === 'auto'
+  }
+
+  /** Fork builds download in the background whenever checks are on; upstream only in Auto mode. */
+  protected isAutomaticDownloadEnabled(): boolean {
+    return getForkUpdatePolicy().downloadInBackground
+      ? this.areBackgroundUpdateChecksEnabled()
+      : this.isAutomaticDownloadAndInstallEnabled()
+  }
+
+  /** Fork builds never restart for an automatic download; the update installs when Orca quits. */
+  protected isAutomaticRestartEnabled(): boolean {
+    return getForkUpdatePolicy().restartAfterDownload && this.isAutomaticDownloadAndInstallEnabled()
   }
 
   protected clearAutomaticUpdateTimers(): void {
