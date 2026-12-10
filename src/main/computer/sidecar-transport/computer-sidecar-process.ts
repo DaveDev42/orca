@@ -6,9 +6,7 @@ import { dirname } from 'node:path'
 import { isBunStandaloneRuntime } from '../../../shared/runtime/bun-compiled-executable'
 import { deleteEnvKeys, nodeModeEnv } from '../../../shared/runtime/install-sibling-require'
 import { buildOrcaInternalChildArgs } from '../../../shared/runtime/orcad-internal-child'
-import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { RuntimeClientError } from '../runtime-client-error'
-import { COMPUTER_SIDECAR_DEV_BUILD_ENV } from './computer-sidecar-dev-build-env'
 import { isComputerSidecarDiagnostic, logComputerDiagnostic } from './computer-sidecar-diagnostics'
 import { packagedProviderPathEnv } from './computer-sidecar-provider-path-env'
 import { desktopAppResourcesPathEnv } from '../../../shared/runtime/desktop-bun-aot-runtime'
@@ -166,9 +164,7 @@ export class ComputerSidecarProcess {
 
     const baseEnv = {
       ...process.env,
-      ORCA_COMPUTER_SIDECAR: '1',
-      [COMPUTER_SIDECAR_DEV_BUILD_ENV]:
-        hasAppEnvironment() && !getAppEnvironment().isPackaged() ? '1' : '0'
+      ORCA_COMPUTER_SIDECAR: '1'
     }
     const child = internalRuntimeExec
       ? spawnProcess({
