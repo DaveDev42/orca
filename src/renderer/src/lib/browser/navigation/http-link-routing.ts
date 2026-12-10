@@ -27,7 +27,7 @@ import {
   showWorkspaceTabs
 } from './http-link-browser-placement'
 import type { HttpLinkBrowserTabState } from './http-link-browser-placement'
-import { resolveModifierRouting } from './http-link-modifier-routing'
+import { resolveModifierRouting, withPlacementPreference } from './http-link-modifier-routing'
 import type { WorkspacePortScanResult } from '../../../../../shared/workspace/ports/workspace-ports'
 import type { AppState } from '@/store/types'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -218,7 +218,7 @@ function executeHttpLink(
         workspaceId: worktreeId,
         url,
         intent: { kind: 'url' },
-        ...fields,
+        ...withPlacementPreference(fields, opts.placementPreference),
         linkContext: { linkIntent: null, ...opts.linkContext, canReveal: reveal.canReveal },
         ...(opts.allowClientBrowserFallback ? { allowClientBrowserFallback: true } : {}),
         // Why: only links that already open in Orca may use a "This device" SSH host's desktop tab.
