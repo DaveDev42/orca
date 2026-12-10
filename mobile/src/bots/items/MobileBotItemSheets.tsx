@@ -281,6 +281,7 @@ function WaitNoteSheet({
   return (
     <BottomDrawer visible={items !== null} onClose={onClose}>
       <TextInputSheetContent
+        dictation
         title={t('bots.items.wait.placeholder', 'Waiting on')}
         subtitle={count === 1 ? title : t('bots.items.wait.count', '{{count}} items', { count })}
         value={note}
