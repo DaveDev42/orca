@@ -4,6 +4,8 @@ import { dispatchDictationControl } from './dictation-control-events'
 import { pressDictationTerminalEnter } from './dictation-insertion-target'
 import type { DictationKeptRecording } from './dictation-kept-recording'
 import { getUtf8ByteLength } from '../../../../shared/text/utf8-byte-limits'
+import { findDictationAutoSend, registerDictationAutoSend } from './dictation-auto-send'
+import type { DesktopAutoStopSwitches } from '../../../../shared/speech/dictation/dictation-auto-stop-window'
 
 export type DictationQueuedSendKind = 'chat' | 'terminal'
 
@@ -18,7 +20,9 @@ let composerSendQueue: ComposerSendQueue | null = null
  */
 export function useSendAfterDictation<Intent>(
   root: RefObject<HTMLElement | null>,
-  sendMessage: (intent?: Intent) => void
+  sendMessage: (intent?: Intent) => void,
+  /** False while the composer edits a queued message: a pause must not send it. */
+  sendsAfterPause = true
 ): (intent?: Intent) => void {
   const pendingRef = useRef<{ intent?: Intent } | null>(null)
   const [landedTick, setLandedTick] = useState(0)
@@ -31,6 +35,16 @@ export function useSendAfterDictation<Intent>(
       queueMicrotask(() => sendMessage(pending.intent))
     }
   }, [landedTick, sendMessage])
+  // A pause-ended dictation into this composer sends the way Send does, once its words are in.
+  useEffect(() => {
+    const element = root.current
+    return element && sendsAfterPause
+      ? registerDictationAutoSend(element, () => {
+          pendingRef.current = {}
+          setLandedTick((tick) => tick + 1)
+        })
+      : undefined
+  }, [root, sendsAfterPause])
   return (intent) => {
     const queue = (): void => {
       pendingRef.current = { intent }
@@ -57,16 +71,17 @@ export function useDictationQueuedSend(
   sessionRef: RefObject<DictationSession>,
   keptRef: RefObject<DictationKeptRecording | null>
 ) {
-  const queuedRef = useRef<{ run: number; send: QueuedSend } | null>(null)
+  // `needsWords`: a send the user did not ask for, so nothing is sent or pressed unless words landed.
+  const queuedRef = useRef<{ run: number; send: QueuedSend; needsWords?: boolean } | null>(null)
   const [queuedKind, setQueuedKind] = useState<DictationQueuedSendKind | null>(null)
 
   const queue = useCallback(
-    (kind: DictationQueuedSendKind, send: QueuedSend): boolean => {
+    (kind: DictationQueuedSendKind, send: QueuedSend, needsWords = false): boolean => {
       const { phase, run, sessionId } = sessionRef.current
       if (sessionId === null || !(isDictationUnderway(phase) || phase === 'stopping')) {
         return false
       }
-      queuedRef.current = { run, send }
+      queuedRef.current = { run, send, needsWords }
       setQueuedKind(kind)
       dispatchDictationControl('stop')
       return true
@@ -109,6 +124,40 @@ export function useDictationQueuedSend(
     [keptRef, queue]
   )
 
+  /**
+   * A pause ended the dictation: stop it and, if this computer's switches say so, send what it heard. A chat
+   * composer or comment box sends with the send switch; a terminal gets Enter only with its own switch, as
+   * Enter runs the line. False when nothing is queued, so the caller just stops.
+   */
+  const queueAfterQuiet = useCallback(
+    (switches: Pick<DesktopAutoStopSwitches, 'autoSend' | 'terminalEnter'>): boolean => {
+      const kept = keptRef.current
+      const target = kept?.target
+      if (!kept || !target) {
+        return false
+      }
+      if (target.kind === 'terminal') {
+        return (
+          switches.terminalEnter &&
+          queue(
+            'terminal',
+            (stillQueued) =>
+              // Like a typed Enter: wait until the pane has ingested everything that landed.
+              pressDictationTerminalEnter(
+                target,
+                stillQueued,
+                getUtf8ByteLength(kept.deliver.landedText())
+              ),
+            true
+          )
+        )
+      }
+      const send = switches.autoSend ? findDictationAutoSend(target) : null
+      return send !== null && queue('chat', () => send(), true)
+    },
+    [keptRef, queue]
+  )
+
   const clear = useCallback(() => {
     queuedRef.current = null
     setQueuedKind(null)
@@ -123,7 +172,8 @@ export function useDictationQueuedSend(
         clear()
         return
       }
-      const landed = await delivery.settled()
+      const settled = await delivery.settled()
+      const landed = settled && (!queued.needsWords || delivery.landedText().trim() !== '')
       // A cancel or failure while the words were landing drops the send.
       const stillQueued = (): boolean => sessionRef.current.run === run
       await sendIfStillQueued(queued.send, landed, stillQueued).finally(() => {
@@ -136,5 +186,5 @@ export function useDictationQueuedSend(
     [keptRef, sessionRef, clear]
   )
 
-  return { queuedKind, queueTerminalEnter, release, clear }
+  return { queuedKind, queueTerminalEnter, queueAfterQuiet, release, clear }
 }
