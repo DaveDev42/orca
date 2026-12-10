@@ -23,6 +23,7 @@ import {
 import { MobileMarkdownBotCard } from './MobileMarkdownBotCard'
 import type { NativeChatDirectiveBotCard } from '../../../../../src/shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import {
+  markdownHrefLongPress,
   openMarkdownHref,
   renderInline,
   type MarkdownInlineContext
@@ -247,7 +248,7 @@ function renderBlock(
             key={key}
             style={({ pressed }) => [styles.imageFrame, pressed && pressedStyle]}
             onPress={() => openMarkdownHref(only.url, ctx)}
-            onLongPress={ctx.rowLongPress}
+            onLongPress={markdownHrefLongPress(only.url, ctx) ?? ctx.rowLongPress}
           >
             <NativeText style={[styles.paragraph, styles.link]}>
               {only.alt || t('components.markdownBlocks.openImage', 'Open image')}
