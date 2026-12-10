@@ -56,6 +56,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'linkPreview.image',
   'diagnostics.appendMobileAudioTrace',
   'diagnostics.appendMobileDictationTrace',
+  'diagnostics.appendMobileConnectTrace',
   'diagnostics.memory',
   'stats.summary',
   'ui.get',

@@ -35,6 +35,7 @@ import {
   useOptionalRpcClientContext,
   type RpcClientContextValue
 } from './rpc-client-context-contract'
+import { noteConnectTrigger } from '../../diagnostics/connect-trace/connect-trace-notes'
 
 type StoreEntry = HostClientStoreEntry
 
@@ -272,6 +273,7 @@ export function RpcClientProvider({ children }: { children: ReactNode }) {
       if (entry && shouldPreserveActiveRelay(entry, logical)) {
         // Keep a Relay-active host on its existing recovery state; rebuilding the
         // facade starts the unreachable direct endpoint before Relay can race it.
+        noteConnectTrigger(hostId, 'manual')
         entry.client.notifyForeground('app-resume')
         requestHostBundleRefresh(hostId)
         return
@@ -296,6 +298,7 @@ export function RpcClientProvider({ children }: { children: ReactNode }) {
           Math.max(savedRefCount, pendingAcquisitionsRef.current.get(hostId) ?? 0)
         )
       }
+      noteConnectTrigger(hostId, 'manual')
       // Keep Retry amber throughout reopen.
       notifyHostState(hostId, 'connecting')
       // Notify after closing the retiring client so mounted screens wait for the replacement connection.

@@ -25,6 +25,7 @@ import { isStaleForegroundDial } from './rpc-stale-dial'
 import type { ConnectionState, ForegroundNudgeReason } from '../connection/connection-state'
 import type { RpcResponse } from './rpc-wire-types'
 import { negotiateMobileRuntimeCapabilities } from '../connection/mobile-runtime-capability-negotiation'
+import { noteConnectProbe } from '../../diagnostics/connect-trace/connect-trace-notes'
 
 const DIRECT_FOREGROUND_PROBE_MIN_INTERVAL_MS = 10_000
 // Tailscale sockets survive Wi-Fi/cellular roams and direct<->DERP switches, which can pause traffic past one 4s window.
@@ -94,7 +95,10 @@ export class DirectRpcClient implements RpcClient {
           this.socketClose.forceClose(this.livenessSession)
         }
       },
-      onTimeout: this.connectionLog.livenessTimeout
+      onTimeout: (evidence) => {
+        noteConnectProbe(options.hostId, 'dead')
+        this.connectionLog.livenessTimeout(evidence)
+      }
     })
     this.socketFactory = new RpcClientSocketFactory({
       endpoint,
@@ -177,6 +181,9 @@ export class DirectRpcClient implements RpcClient {
     }
     const state = this.getState()
     if (state === 'connected') {
+      // Fork: the connect trace times the foreground or network probe of the socket in use.
+      const probes = this.livenessSession && reason !== 'focus'
+      noteConnectProbe(probes ? this.options.hostId : undefined, 'start')
       if (this.livenessSession && reason === 'app-resume') {
         this.reconnect.noteConnectedAppResume()
         this.liveness.probeAfterBackground(
@@ -264,6 +271,7 @@ export class DirectRpcClient implements RpcClient {
 
   private handleRpcResponse(session: RpcClientSocketSession, response: RpcResponse): void {
     if (response.id.startsWith(LIVENESS_REQUEST_ID_PREFIX)) {
+      noteConnectProbe(this.options.hostId, 'reply')
       this.reconnect.clearConnectedAppResume()
       this.liveness.noteProbeReply(session, response.id)
       return
