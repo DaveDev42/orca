@@ -1,3 +1,4 @@
+import { traceDictationTiming } from '../dictation/dictation-timing-trace'
 import { rpcPayloadMember } from '../transport/rpc/rpc-reader-payload'
 import type { DictationCapture } from '../platform/audio-capture/dictation-capture-contract'
 import { isCurrentMobileDictationFinish } from './mobile-dictation-session-state'
@@ -31,6 +32,7 @@ export async function finishMobileDictation(
     return
   }
 
+  traceDictationTiming('recording-stop', { u: dictationId })
   const generation = run.generation.current + 1
   run.generation.current = generation
   run.applyStatus('processing')
@@ -60,12 +62,17 @@ export async function finishMobileDictation(
     if (!isCurrent() || !client) {
       return
     }
+    traceDictationTiming('last-chunk-sent', { u: dictationId })
     const sentSeconds = run.pendingAudioBudget.current.sentAudioSeconds
     const finished = await finishDesktopDictation(client, dictationId, sentSeconds)
     if (!isCurrent()) {
       return
     }
     const transcript = rpcPayloadMember(finished, 'text')
+    traceDictationTiming('text-received', {
+      u: dictationId,
+      len: typeof transcript === 'string' ? transcript.trim().length : 0
+    })
     settleMobileDictation(
       run,
       typeof transcript === 'string' ? transcript.trim() : '',
