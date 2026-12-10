@@ -50,6 +50,7 @@ export function renderMobileTasksItemFieldEditors(model: ConnectionPresentationM
       <SectionHeader title={t('tasks.itemFieldEditors.title', 'Title')} />
       <View style={styles.itemSectionBody}>
         <TextField
+          dictation
           value={itemTitleDraft}
           onChangeText={setItemTitleDraft}
           placeholder={t('tasks.itemFieldEditors.title', 'Title')}

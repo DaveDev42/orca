@@ -213,6 +213,7 @@ export function renderMobileTasksProjectIssueMetadata(model: ConnectionPresentat
           {t('tasks.projectMetadataEditors.title', 'Title')}
         </Text>
         <TextField
+          dictation
           value={projectTitleDraft}
           onChangeText={setProjectTitleDraft}
           placeholder={t('tasks.projectMetadataEditors.title', 'Title')}

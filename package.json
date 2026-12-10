@@ -71,6 +71,7 @@
     "check:person-workspace-key-check-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-person-workspace-key-check-ratchet.mjs",
     "check:workspace-record-read-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-workspace-record-read-ratchet.mjs",
     "check:worktree-id-composer-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-worktree-id-composer-ratchet.mjs",
+    "check:mobile-dictation-field-ratchet": "node config/scripts/static-analysis/ratchets/dictation/check-mobile-dictation-field-ratchet.mjs",
     "check:direct-link-open-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-direct-link-open-ratchet.mjs",
     "check:focus-read-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-focus-read-ratchet.mjs",
     "check:layout-writer-ratchets": "node config/scripts/static-analysis/ratchets/renderer-state/check-layout-writer-ratchets.mjs",
