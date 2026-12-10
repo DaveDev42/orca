@@ -17458,6 +17458,11 @@
           "tailnetBadge": "Tailnet",
           "pairedTailnetBody": "{{deviceName}} 已通过 Tailnet 连接。",
           "okay": "知道了"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "手机无法通过 Relay 连接到这台电脑。",
+          "body": "这台电脑上的 Orca 账户已退出登录。重新登录即可恢复连接；局域网仍可使用。",
+          "dismiss": "关闭"
         }
       },
       "gitlab": {

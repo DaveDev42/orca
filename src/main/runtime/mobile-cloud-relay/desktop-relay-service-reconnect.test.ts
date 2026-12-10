@@ -26,7 +26,9 @@ vi.mock('./authentication/relay-auth-context', () => ({
     identity: { userId: 'user', profileId: 'profile', organizationId: 'org' },
     accessToken: 'token',
     relayEntitled: true
-  })
+  }),
+  // Fork: the relay service takes its status log through this module; publish straight through.
+  logRelayStatus: ({ onStatus }: { onStatus: unknown }) => onStatus
 }))
 vi.mock('./relay-network-routes', () => ({ createRelayNetworkRoutes: () => ({}) }))
 vi.mock('./region-selection/relay-region-preference-reader', () => ({

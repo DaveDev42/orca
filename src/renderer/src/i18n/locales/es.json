@@ -17733,6 +17733,11 @@
           "tailnetBadge": "Tailnet",
           "pairedTailnetBody": "{{deviceName}} se conectó a través de Tailnet.",
           "okay": "Aceptar"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Los teléfonos no pueden conectar con este ordenador mediante Relay.",
+          "body": "La cuenta de Orca de este ordenador ha cerrado sesión. Vuelve a iniciar sesión para reconectarlos; la LAN sigue funcionando.",
+          "dismiss": "Descartar"
         }
       },
       "gitlab": {
