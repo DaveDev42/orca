@@ -19149,6 +19149,11 @@
           "pairedDescription": "Es kann sich erst wieder verbinden, wenn du es erneut koppelst.",
           "removed": "Smartphone entfernt",
           "notRemoved": "Smartphone konnte nicht entfernt werden"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Smartphones erreichen diesen Computer nicht über Relay.",
+          "body": "Das Orca-Konto auf diesem Computer ist abgemeldet. Melde dich erneut an, um sie wieder zu verbinden; LAN funktioniert weiterhin.",
+          "dismiss": "Schließen"
         }
       },
       "gitlab": {
