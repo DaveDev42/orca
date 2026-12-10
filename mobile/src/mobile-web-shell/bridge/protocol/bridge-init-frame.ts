@@ -45,6 +45,8 @@ export function createBridgeInitFrame(args: {
   terminalKeyRail?: BridgeTerminalKeyRail
   colorScheme?: BridgeColorScheme
   uiLocale?: BridgeUiLocale
+  /** Whether a hardware keyboard is connected; null or absent when the shell cannot tell. */
+  hardwareKeyboard?: boolean | null
   // Omit absent manifest pairs so older routing behavior remains available.
   pageRouteGrants?: readonly { pathname: string; grants: readonly string[] }[]
   granted: readonly string[]
@@ -99,6 +101,9 @@ export function createBridgeInitFrame(args: {
     ...(args.colorScheme === 'light' ? { colorScheme: 'light' as const } : {}),
     // Sent even for English: an absent field lets the page fall back to the WebView's language.
     ...(args.uiLocale === undefined ? {} : { uiLocale: args.uiLocale }),
+    ...(typeof args.hardwareKeyboard === 'boolean'
+      ? { hardwareKeyboard: args.hardwareKeyboard }
+      : {}),
     pageRoutes: [...args.pageRoutes],
     // Copy entries so no frame retains access to the shell’s held route-grant objects.
     ...(args.pageRouteGrants === undefined

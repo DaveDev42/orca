@@ -13,6 +13,10 @@ import {
   TERMINAL_CTRL_BACKSPACE_INPUT,
   TERMINAL_WINDOWS_CMD_CTRL_BACKSPACE_INPUT
 } from '../../../../../../shared/terminal/protocol/input-modes/terminal-modified-enter-encoding'
+import {
+  terminalCommandEditingInput,
+  terminalOptionWordEditingInput
+} from '../../../../../../shared/terminal/input/terminal-mac-editing-input'
 import type { WindowsShiftEnterEncoding } from './terminal-windows-shift-enter'
 import type { CtrlDeleteEncoding } from './terminal-ctrl-delete'
 import {
@@ -245,20 +249,11 @@ export function resolveTerminalShortcutAction(
   }
 
   if (isMac && event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
-    if (event.key === 'Backspace') {
-      return { type: 'sendInput', data: '\x15' }
-    }
-    if (event.key === 'Delete') {
-      return { type: 'sendInput', data: '\x0b' }
-    }
-    // Why: xterm.js has no Cmd+Arrow mapping; translate Cmd+←/→ to readline Ctrl+A/Ctrl+E for line start/end (iTerm2/Ghostty).
-    // A kitty-protocol TUI may bind Ctrl+A/E to app actions (such as DSH-TUI's dashboard), so send Home/End instead.
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      const isLeft = event.key === 'ArrowLeft'
-      if ((getKittyKeyboardFlagsActivePane?.() ?? 0) > 0) {
-        return { type: 'sendInput', data: isLeft ? '\x1b[H' : '\x1b[F' }
-      }
-      return { type: 'sendInput', data: isLeft ? '\x01' : '\x05' }
+    // Why: xterm.js has no Cmd+⌫/⌦/←/→ mapping; send readline's line edits (iTerm2/Ghostty), Home/End under a kitty-protocol TUI.
+    const kitty = (getKittyKeyboardFlagsActivePane?.() ?? 0) > 0
+    const commandEditing = terminalCommandEditingInput(event.key, kitty)
+    if (commandEditing) {
+      return { type: 'sendInput', data: commandEditing }
     }
     // Why: macOS users expect Cmd+↑/↓ to scroll scrollback, not write escape bytes to the shell.
     if (event.key === 'ArrowUp') {
@@ -285,7 +280,7 @@ export function resolveTerminalShortcutAction(
       return null
     }
     // Why: ⌥⌦ mirrors iTerm2's Natural Text Editing ESC d (#21491); Linux/Windows keep xterm's native CSI 3;3~.
-    return { type: 'sendInput', data: event.key === 'Backspace' ? '\x1b\x7f' : '\x1bd' }
+    return { type: 'sendInput', data: terminalOptionWordEditingInput(event.key) ?? '' }
   }
 
   if (
@@ -305,7 +300,7 @@ export function resolveTerminalShortcutAction(
       return null
     }
     // Why: readline doesn't bind xterm's \e[1;3D/C for alt+←/→, so translate to \eb/\ef for word-nav (iTerm2 "Esc+" behavior).
-    return { type: 'sendInput', data: event.key === 'ArrowLeft' ? '\x1bb' : '\x1bf' }
+    return { type: 'sendInput', data: terminalOptionWordEditingInput(event.key) ?? '' }
   }
 
   if (
