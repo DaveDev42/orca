@@ -1327,7 +1327,8 @@
     "workspacePorts.probePage",
     "worktree.persistSortOrder",
     "worktree.releaseBotHome",
-    "worktree.resolveCallerParent"
+    "worktree.resolveCallerParent",
+    "pairing.declareMobileDevice"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],
