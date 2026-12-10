@@ -8,6 +8,10 @@ import {
   type DictationTextSettings
 } from '../../shared/speech/dictation/dictation-text-pipeline'
 import { dictationConverterFor } from './dictation-traditional-chinese'
+import {
+  dictationTranscriptionPrompts,
+  type TranscriptionPromptSettings
+} from '../../shared/speech/dictation/transcription-prompt'
 import { getCatalogModel } from './model-catalog'
 import type { ModelManager } from './model-manager'
 import { sileroVadLanded } from './speech-vad-model'
@@ -77,8 +81,9 @@ export class SttService {
     sink: SttEventSink,
     terms: readonly DictationTerm[] = [],
     owner = 'desktop',
-    voice?: Partial<DictationTextSettings>
+    voice?: Partial<DictationTextSettings & TranscriptionPromptSettings>
   ): Promise<void> {
+    const vocabulary = dictationVocabulary(terms)
     const model = getCatalogModel(modelId)
     const converter = dictationConverterFor(model, voice)
     const withPipeline = (convert?: (text: string) => string): SttEventSink => {
@@ -89,7 +94,8 @@ export class SttService {
       this.state,
       modelId,
       converter instanceof Promise ? sink : withPipeline(converter),
-      dictationVocabulary(terms),
+      // gpt-transcribe also takes the vocabulary as keywords; the prompt carries it everywhere else.
+      { ...dictationTranscriptionPrompts(voice, vocabulary), keywords: vocabulary },
       owner,
       voice?.dictationLanguage,
       converter instanceof Promise ? () => converter.then(withPipeline) : undefined
