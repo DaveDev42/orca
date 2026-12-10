@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Alert, Linking, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationContainerRef, useRouter } from 'expo-router'
@@ -17,7 +17,7 @@ import type { BridgeClearableRouteParam } from './bridge/page-lifecycle/bridge-r
 import type { MobileWebShellUpdateNotice } from './session/mobile-web-shell-session-contract'
 import { useMobileWebShellDroppedFrames } from './diagnostics/mobile-web-shell-dev-facts'
 import { ShellDevFacts } from './presentation/ShellDevFacts'
-import { cancelledShellNavigationTarget } from './routing/cancelled-navigation-target'
+import { shellExternalNavigationHandler } from './routing/shell-external-navigation'
 import { playPageHaptic } from './native-capabilities/page-haptics'
 import { useMobileWebShellBridge } from './page-document/use-mobile-web-shell-bridge'
 import type { MobileWebShellRuntime } from './session/mobile-web-shell-runtime'
@@ -65,6 +65,7 @@ import {
 } from './page-geometry/page-safe-area-insets'
 import { usePageFoldDivision, usePublishedFoldDivision } from './page-geometry/page-fold-division'
 import { usePublishedShellKeyRail, useShellKeyRail } from './terminal-controls/use-shell-key-rail'
+import { useShellKeyCommands } from './terminal-controls/use-shell-key-commands'
 import { hostProfileUnreadableLine, pageFaultSummary } from './diagnostics/shell-lifecycle-log'
 import { recordShellLifecycleLine } from './diagnostics/shell-lifecycle-line-recorder'
 
@@ -148,6 +149,8 @@ export function MobileWebShellScreen({
   const noticeShown = banner !== null
   // Edge-to-edge disables adjustResize and zeroes WebView IME insets, so visualViewport never shrinks; publish native keyboard height to the page.
   const keyboardInset = Math.max(0, useKeyboardOcclusion())
+  // iOS reports a hardware keyboard connecting; null until it does, and on Android, where nothing does.
+  const [hardwareKeyboard, setHardwareKeyboard] = useState<boolean | null>(null)
   const pageFold = usePageFoldDivision()
   const pageInsets = pageSafeAreaInsets({
     insets: pageFold.safeAreaInsets,
@@ -156,6 +159,7 @@ export function MobileWebShellScreen({
   const readySessionId = state.kind === 'ready' ? state.sessionId : null
   const keyRail = useShellKeyRail({ sessionId: readySessionId, overlay, routeGrants })
   const connectorReturn = useShellConnectorReturnOwner(!overlay, readySessionId)
+  const keyCommands = useShellKeyCommands({ sessionId: readySessionId, overlay, routeGrants })
   const {
     snapshot,
     unreadable,
@@ -258,6 +262,7 @@ export function MobileWebShellScreen({
     route: pageRoute,
     safeAreaInsets: pageInsets,
     keyboardInset,
+    hardwareKeyboard,
     pageGeometry: pageFold.geometry,
     foldDivision: pageFold.division,
     terminalKeyRail: keyRail.keys,
@@ -297,6 +302,7 @@ export function MobileWebShellScreen({
     onPageSwapSafe: reportSwapSafe,
     onTerminalKeyRailClaim: keyRail.reportClaim,
     onConnectorReturnClaim: connectorReturn.reportClaim,
+    onKeyCommandsClaim: keyCommands.reportClaim,
     onRouteParamClear: openTarget.onRouteParamClear,
     onRouteRefused: (issue) => {
       console.warn('[web-shell] refused to open this screen', issue)
@@ -330,8 +336,6 @@ export function MobileWebShellScreen({
   useEffect(() => bridge.publishRoute(pageRoute), [bridge.publishRoute, pageRoute])
 
   usePublishedSafeAreaInsets(bridge.publishSafeAreaInsets, pageInsets)
-  const publishKeyboardInset = bridge.publishKeyboardInset
-  useEffect(() => publishKeyboardInset(keyboardInset), [publishKeyboardInset, keyboardInset])
   usePublishedFoldDivision(bridge.publishFoldDivision, pageFold.division)
   usePublishedShellKeyRail(keyRail.keys, bridge, keyRail.inputOwner, keyRail.toolbar)
 
@@ -414,13 +418,10 @@ export function MobileWebShellScreen({
         {...bridge.viewProps}
         backEdgeSwipe={backClaimed}
         onBackEdgeSwipe={bridge.sendBack}
-        onExternalNavigation={(event) => {
-          // Drop schemes outside the three allowed ones; shell-document URLs are already refused before this callback.
-          const target = cancelledShellNavigationTarget(event.nativeEvent.url)
-          if (target !== null) {
-            openUrlForPage(target)
-          }
-        }}
+        keyCommands={keyCommands.commands}
+        onKeyCommand={(event) => bridge.sendKeyCommand(event.nativeEvent.id)}
+        onHardwareKeyboard={(event) => setHardwareKeyboard(event.nativeEvent.attached)}
+        onExternalNavigation={shellExternalNavigationHandler(openUrlForPage)}
         onLoadState={(event) => {
           const parsed = parseMobileWebShellLoadState(event.nativeEvent)
           if (parsed?.state === 'failed') {

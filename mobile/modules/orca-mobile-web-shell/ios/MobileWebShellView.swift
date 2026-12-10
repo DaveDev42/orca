@@ -9,6 +9,8 @@ final class OrcaMobileWebShellView: ExpoView, MobileWebShellDocumentSink,
   let onExternalNavigation = EventDispatcher()
   let onBackEdgeSwipe = EventDispatcher()
   let onInteractiveKeyboardDragChange = EventDispatcher()
+  let onKeyCommand = EventDispatcher()
+  let onHardwareKeyboard = EventDispatcher()
 
   // The page's own Back: the stack's swipe is off while the page claims Back, and a strip overlay would eat taps.
   private let backEdgePan = UIPanGestureRecognizer()
@@ -18,11 +20,21 @@ final class OrcaMobileWebShellView: ExpoView, MobileWebShellDocumentSink,
   private var generationDirectory = ""
   private var sessionId = ""
   private var bridgeEnabled = false
+  private lazy var shellKeyCommands = MobileWebShellKeyCommands(view: self) { [weak self] id in
+    self?.onKeyCommand(["id": id])
+  }
+  private lazy var hardwareKeyboard = MobileWebShellHardwareKeyboard { [weak self] attached in
+    self?.onHardwareKeyboard(["attached": attached])
+  }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
     document?.loadWhenIsolated()
     interactiveKeyboardDismiss.windowAttachmentDidChange(attached: window != nil)
+    shellKeyCommands.refresh()
+    if window != nil {
+      hardwareKeyboard.report()
+    }
   }
 
   override func layoutSubviews() {
@@ -97,6 +109,10 @@ final class OrcaMobileWebShellView: ExpoView, MobileWebShellDocumentSink,
 
   func setBridgeEnabled(_ value: Bool) {
     bridgeEnabled = value
+  }
+
+  func setKeyCommands(_ value: [MobileWebShellKeyCommandRecord]) {
+    shellKeyCommands.setCommands(value)
   }
 
   func propsDidUpdate() {

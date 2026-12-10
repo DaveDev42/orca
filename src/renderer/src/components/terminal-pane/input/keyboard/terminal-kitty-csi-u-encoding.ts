@@ -4,6 +4,9 @@ import {
   KITTY_REPORT_ASSOCIATED_TEXT,
   KITTY_REPORT_EVENT_TYPES
 } from '../../../../../../shared/terminal/protocol/input-modes/terminal-kitty-keyboard-flags'
+import { pc101CharacterForCode } from '../../../../../../shared/terminal/input/terminal-mac-editing-input'
+
+export { pc101CharacterForCode }
 
 export type TerminalKittyCsiUEventType = 'press' | 'repeat' | 'release'
 
@@ -37,21 +40,6 @@ type TerminalOptionKeyboardEvent = {
 
 type LayoutCharacterResolver = (code: string, shifted: boolean) => string | undefined
 
-const PC_101_PUNCTUATION_BY_CODE: Readonly<Record<string, string>> = {
-  Period: '.',
-  Comma: ',',
-  Slash: '/',
-  Backslash: '\\',
-  Semicolon: ';',
-  Quote: "'",
-  BracketLeft: '[',
-  BracketRight: ']',
-  Minus: '-',
-  Equal: '=',
-  Backquote: '`',
-  Space: ' '
-}
-
 const KITTY_NUMPAD_CODE_POINT_BY_SUFFIX: Readonly<Record<string, number>> = {
   Decimal: 57409,
   Divide: 57410,
@@ -76,19 +64,6 @@ const KITTY_NUMPAD_CODE_POINT_BY_KEY: Readonly<Record<string, number>> = {
   Delete: 57426,
   Begin: 57427,
   Clear: 57427
-}
-
-export function pc101CharacterForCode(code: string | undefined): string | undefined {
-  if (!code) {
-    return undefined
-  }
-  if (code.startsWith('Key') && code.length === 4) {
-    return code.charAt(3).toLowerCase()
-  }
-  if (code.startsWith('Digit') && code.length === 6) {
-    return code.charAt(5)
-  }
-  return PC_101_PUNCTUATION_BY_CODE[code]
 }
 
 export function optionKittyPrimaryCharacterFallback(
