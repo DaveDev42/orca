@@ -23659,6 +23659,10 @@
           "setUp": "Configurar"
         },
         "localOnlyNotice": "Habla en lugar de escribir en cualquier panel. Estos ajustes solo se aplican a este equipo; {{host}} conserva los suyos."
+        },
+        "phoneQuietStop": {
+          "label": "El teléfono se detiene tras una pausa de",
+          "short": "Más corto termina antes el dictado en el teléfono cuando dejas de hablar."
       },
       "advanced": {
         "localOnlyNotice": "Ajustes de compatibilidad de bajo nivel para solucionar problemas. Estos ajustes se guardan en este equipo, no en {{host}}."
