@@ -17418,6 +17418,11 @@
         },
         "relayClockSkewMessage": {
           "message": "Die Uhr deines Computers geht um etwa {{seconds}} Sekunden falsch. Aktiviere die automatische Zeiteinstellung und versuche es erneut."
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Smartphones erreichen diesen Computer nicht über Relay.",
+          "body": "Das Orca-Konto auf diesem Computer ist abgemeldet. Melde dich erneut an, um sie wieder zu verbinden; LAN funktioniert weiterhin.",
+          "dismiss": "Schließen"
         }
       },
       "gitlab": {
