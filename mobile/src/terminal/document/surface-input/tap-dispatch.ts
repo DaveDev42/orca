@@ -4,7 +4,11 @@ import { notify } from '../host-bridge/host-notify'
 import { viewportToCell } from '../viewport/viewport-cell'
 import type { TerminalDocumentScope } from '../document-scope'
 import { queuedNormalBufferScrollReachesRow } from '../viewport/normal-buffer-smooth-scroll'
-import { blurActiveElementInDocument, notifyTerminalSurfaceTap } from './surface-tap'
+import {
+  blurActiveElementInDocument,
+  notifyTerminalSurfaceTap,
+  terminalUrlAtViewportPoint
+} from './surface-tap'
 import {
   elementInRoot,
   eventTargetInRoot,
@@ -63,6 +67,14 @@ export function armLongPress(scope: TerminalDocumentScope, touch: Touch) {
     }
     const c = viewportToCell(scope, scope.longPressOrigin.x, scope.longPressOrigin.y)
     if (!c) {
+      return
+    }
+    // A long-press on a web link asks where to open it; Copy link is in that chooser.
+    const url = terminalUrlAtViewportPoint(scope, scope.longPressOrigin.x, scope.longPressOrigin.y)
+    if (url) {
+      scope.tapCandidate = null
+      notify(scope, { type: 'haptic', kind: 'selection' })
+      notify(scope, { type: 'open-url', url, chooser: true })
       return
     }
     enterSelect(scope, c.col, c.row)
