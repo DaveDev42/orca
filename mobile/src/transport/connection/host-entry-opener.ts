@@ -1,5 +1,6 @@
 import { declareMobileDevice } from '../../pairing/mobile-device-identity'
 import { audioTraceHub } from '../../platform/audio-capture/audio-trace-hub'
+import { attachConnectTrace } from '../../diagnostics/connect-trace/connect-trace-hub'
 import { attachPushRegistration } from '../../notifications/push-registration'
 import { recordHostDescriptorFromStatus } from '../../host-descriptors/host-descriptor-recorder'
 import { startRuntimeStatusProbe } from './runtime-status-probe'
@@ -148,6 +149,8 @@ export async function openHostClientEntry(
         void declareMobileDevice(client).catch(() => {})
       }
     }
+    // Fork: one connect-phase record per attempt, shipped to this host.
+    const detachConnectTrace = attachConnectTrace(hostId, client)
     // Ship the phone's audio trace to a connected host; a host from before the method refuses it and is skipped.
     let detachAudioTrace: (() => void) | null = null
     const syncAudioTrace = (next: ConnectionState): void => {
@@ -203,6 +206,7 @@ export async function openHostClientEntry(
       refCount: state.pendingAcquisitions.get(hostId) ?? 0,
       unsubState: () => {
         unsubscribeState()
+        detachConnectTrace()
         detachPushRegistration?.()
         detachPushRegistration = null
         detachAudioTrace?.()
