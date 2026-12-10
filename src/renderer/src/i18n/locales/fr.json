@@ -18306,6 +18306,11 @@
           "tailnetBadge": "Tailnet",
           "pairedTailnetBody": "{{deviceName}} s’est connecté via Tailnet.",
           "okay": "OK"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "Les téléphones ne peuvent pas joindre cet ordinateur via Relay.",
+          "body": "Le compte Orca de cet ordinateur est déconnecté. Reconnectez-vous pour les relier à nouveau ; le LAN fonctionne toujours.",
+          "dismiss": "Ignorer"
         }
       },
       "gitlab": {

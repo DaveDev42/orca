@@ -17458,6 +17458,11 @@
           "tailnetBadge": "Tailnet",
           "pairedTailnetBody": "{{deviceName}} が Tailnet 経由で接続しました。",
           "okay": "OK"
+        },
+        "RelaySignInWaitNotice": {
+          "title": "スマートフォンから Relay 経由でこのコンピューターに接続できません。",
+          "body": "このコンピューターの Orca アカウントがサインアウトしています。もう一度サインインすると再接続できます。LAN は引き続き使えます。",
+          "dismiss": "閉じる"
         }
       },
       "gitlab": {
