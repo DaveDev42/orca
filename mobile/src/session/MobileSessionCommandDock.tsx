@@ -61,7 +61,8 @@ import {
   HardwareKeyboardPreeditChip,
   HardwareKeyboardReadout,
   hardwareKeyboardBarReserve,
-  type HardwareKeyboardLayoutController
+  type HardwareKeyboardLayoutController,
+  useKeyboardLayoutTrace
 } from './MobileSessionHardwareKeyboardChrome'
 
 export type MobileSessionCommandDockController = Pick<
@@ -166,6 +167,7 @@ export function MobileSessionCommandDock({
   const compact = hardwareKeyboard && !dictating
   const reserve = hardwareKeyboard ? hardwareKeyboardBarReserve(occlusion) : 0
   const layout = { hardwareKeyboard, compact, occlusion, keyboardLift, reserve }
+  useKeyboardLayoutTrace(controller, layout)
   if (!dockShown) {
     return null
   }

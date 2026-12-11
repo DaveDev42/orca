@@ -6,6 +6,10 @@ import type { TextInputInstance } from 'react-native'
 import type { TerminalHardwareKeyCommand } from '../key-input/terminal-hardware-key-chord'
 import type { TerminalLiveAccessoryInput } from './terminal-live-accessory-input'
 import { bindTerminalTextFieldSubmit } from './terminal-text-field-submit-binding.web'
+import {
+  readKeyboardTrace,
+  resetKeyboardTraceForTests
+} from '../../platform/keyboard/keyboard-trace'
 
 vi.mock('../../platform/host-os', () => ({ hostOs: () => 'ios' }))
 
@@ -176,7 +180,44 @@ describe('chords during Hangul composition', () => {
   })
 })
 
-describe('the keyboard readout', () => {
+describe('the keyboard trace', () => {
+  beforeEach(() => {
+    resetKeyboardTraceForTests()
+  })
+
+  it('records key classes, decisions and lengths, never what was typed', () => {
+    hardware = true
+    for (const [key, code] of [
+      ['s', 'KeyS'],
+      ['e', 'KeyE'],
+      ['c', 'KeyC'],
+      ['ㄱ', 'KeyR'],
+      ['😀', '']
+    ]) {
+      press({ key, code })
+      field.value += key
+      field.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: key }))
+    }
+    field.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }))
+    field.dispatchEvent(new CompositionEvent('compositionupdate', { data: '한' }))
+    field.dispatchEvent(new CompositionEvent('compositionend', { data: '한' }))
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000)
+    press({ key: 'Escape', code: 'Escape' })
+    press({ key: 'c', code: 'KeyC', ctrlKey: true })
+    const text = readKeyboardTrace(0, 0)
+      .lines.map((line) => line.text)
+      .join('\n')
+    expect(text).not.toMatch(/:"(s|e|c|ㄱ|😀|한|sec)"/)
+    expect(text).not.toMatch(/[ㄱ😀한]/u)
+    expect(text).not.toContain('KeyS')
+    expect(text).toContain('"code":"print"')
+    expect(text).toContain('"seq":"ESC"')
+    expect(text).toContain('"seq":"^C"')
+    expect(text).toContain('"code":"KeyC"')
+    expect(text).toContain('"dataLen":1')
+    vi.restoreAllMocks()
+  })
+
   it('opens the readout on Cmd+Ctrl+Option+K and sends nothing', () => {
     const event = press({ key: 'k', code: 'KeyK', metaKey: true, ctrlKey: true, altKey: true })
     expect(event.defaultPrevented).toBe(true)

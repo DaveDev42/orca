@@ -83,6 +83,8 @@ import { hostOs } from '../src/platform/host-os.web'
 import { startBlurringOnKeyboardClose } from '../src/platform/keyboard/keyboard-close-blur.web'
 import { publishShellKeyboardSource } from '../src/platform/keyboard/keyboard-occlusion.web'
 import { publishNativeHardwareKeyboard } from '../src/platform/keyboard/hardware-keyboard'
+import { startShippingKeyboardTrace } from '../src/platform/keyboard/keyboard-trace-shipping'
+import { startKeyboardFocusTrace } from '../src/platform/keyboard/keyboard-focus-trace'
 import { startShippingDictationTrace } from '../src/dictation/dictation-trace-shipping'
 import { startKeepingArrowKeysInTextFields } from '../src/platform/keyboard/text-field-arrow-keys.web'
 import { startOpeningWhatWasPressed } from '../src/platform/pressed-target.web'
@@ -324,6 +326,13 @@ bootstrapShellPage({
     // A shell that sees the keyboard connect says so; an older one leaves the page's keydown reading.
     publishNativeHardwareKeyboard(session.hardwareKeyboard)
     client.onHardwareKeyboardUpdate(publishNativeHardwareKeyboard)
+    // Keyboard state and layout lines (no typed text) go to <userData>/mobile-keyboard-trace.ndjson on the desktop.
+    startShippingKeyboardTrace(client, {
+      device: `${hostOs()} page`,
+      build: session.buildId
+    })
+    // Keys and focus moves the live field never sees (key classes and element kinds only).
+    startKeyboardFocusTrace()
     // Dictation stage timings (ids, durations, lengths; no text) go to <userData>/mobile-dictation-trace.ndjson.
     startShippingDictationTrace(client, {
       device: `${hostOs()} page`,

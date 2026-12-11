@@ -761,6 +761,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'diagnostics.appendMobileAudioTrace': CALLERS_2,
   'diagnostics.appendMobileConnectTrace': CALLERS_2,
   'diagnostics.appendMobileDictationTrace': CALLERS_2,
+  'diagnostics.appendMobileKeyboardTrace': CALLERS_2,
   'diagnostics.hostLoad': CALLERS_2,
   'diagnostics.memory': CALLERS_2,
   'emulator.addFile': CALLERS_11,
