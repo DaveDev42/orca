@@ -1,10 +1,17 @@
 import { defineMethod } from '../../core'
 import { toPairedMemoryReply } from '../../../../memory/memory-snapshot-paired-reply'
-import { getMobileAudioTraceLog } from '../../../../diagnostics/mobile-audio-trace-log'
+import {
+  getMobileAudioTraceLog,
+  getMobileKeyboardTraceLog
+} from '../../../../diagnostics/mobile-audio-trace-log'
 import {
   APPEND_MOBILE_AUDIO_TRACE_METHOD,
   AppendMobileAudioTraceParamsSchema
 } from '../../../../../shared/remote-runtime/diagnostics/mobile-audio-trace-contract'
+import {
+  APPEND_MOBILE_KEYBOARD_TRACE_METHOD,
+  AppendMobileKeyboardTraceParamsSchema
+} from '../../../../../shared/remote-runtime/diagnostics/mobile-keyboard-trace-contract'
 import { APPEND_MOBILE_DICTATION_TRACE_METHOD } from '../../../../../shared/speech/dictation/dictation-timing-trace-line'
 import { appendPhoneDictationTrace } from '../../../../diagnostics/dictation-timing-trace'
 import { APPEND_MOBILE_CONNECT_TRACE_METHOD } from '../../../../../shared/remote-runtime/diagnostics/mobile-connect-trace-line'
@@ -31,6 +38,14 @@ export const DIAGNOSTICS_METHODS = [
     params: AppendMobileAudioTraceParamsSchema,
     // A phone's audio state trace goes to <userData>/mobile-audio-trace.ndjson, capped and rotated there.
     handler: (params) => getMobileAudioTraceLog().append(params)
+  }),
+  defineMethod({
+    name: APPEND_MOBILE_KEYBOARD_TRACE_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AppendMobileKeyboardTraceParamsSchema,
+    // A phone page's keyboard trace goes to <userData>/mobile-keyboard-trace.ndjson, capped and rotated.
+    handler: (params) => getMobileKeyboardTraceLog().append(params)
   }),
   defineMethod({
     name: APPEND_MOBILE_DICTATION_TRACE_METHOD,
