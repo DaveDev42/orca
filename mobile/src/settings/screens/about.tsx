@@ -3,6 +3,7 @@ import { CRASH_TEST_TAPS, MobileCrashTestSheet } from '../../diagnostics/crash/M
 import { useRouteHandoff } from '../../navigation/route-handoff'
 import { openExternalLink } from '../../platform/external-links/external-link'
 import AboutScreen from '../about-screen'
+import { copyAudioTrace } from '../copy-audio-trace'
 import { useSettingsAppFacts } from '../settings-app-facts'
 import { SettingsAppUpdateSection } from '../settings-app-update-section'
 
@@ -27,6 +28,7 @@ export default function AboutPage() {
           setCrashTest(true)
         }
       }}
+      onCopyAudioTrace={copyAudioTrace}
     >
       <SettingsAppUpdateSection />
       <MobileCrashTestSheet visible={crashTest} onClose={() => setCrashTest(false)} />
