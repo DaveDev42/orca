@@ -33,6 +33,7 @@ export default function AboutScreen({
   openExternal,
   versionLabel,
   onVersionPress,
+  onCopyAudioTrace,
   children
 }: {
   onBack: () => void
@@ -40,6 +41,8 @@ export default function AboutScreen({
   versionLabel: string
   /** The app's hidden crash test counts taps here. */
   onVersionPress?: () => void
+  /** Hidden: long-pressing the version copies the phone's audio trace; resolves to the status line to show. */
+  onCopyAudioTrace?: () => Promise<string>
   /** The app's update rows, under the links. */
   children?: ReactNode
 }) {
@@ -47,6 +50,7 @@ export default function AboutScreen({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const [error, setError] = useState(false)
+  const [traceStatus, setTraceStatus] = useState<string | null>(null)
   const openLink = (url: string) => {
     setError(false)
     void openExternal(url).catch(() => setError(true))
@@ -89,9 +93,22 @@ export default function AboutScreen({
       {children}
 
       {/* Not a control to a screen reader: the taps only open the crash test. */}
-      <Pressable accessible={false} onPress={onVersionPress}>
+      <Pressable
+        accessible={false}
+        onPress={onVersionPress}
+        onLongPress={
+          onCopyAudioTrace
+            ? () => {
+                void onCopyAudioTrace()
+                  .then(setTraceStatus)
+                  .catch(() => setTraceStatus('Could not copy the audio trace.'))
+              }
+            : undefined
+        }
+      >
         <Text style={styles.versionText}>{versionLabel}</Text>
       </Pressable>
+      {traceStatus !== null && <Text style={styles.versionText}>{traceStatus}</Text>}
       {error && (
         <Text accessibilityRole="alert" style={styles.errorText}>
           {t('settings.aboutScreen.openLinkFailed', 'Could not open the link. Try again.')}
