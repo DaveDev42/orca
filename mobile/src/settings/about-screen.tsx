@@ -32,11 +32,14 @@ export default function AboutScreen({
   onBack,
   openExternal,
   versionLabel,
+  onCopyAudioTrace,
   children
 }: {
   onBack: () => void
   openExternal: (url: string) => Promise<unknown>
   versionLabel: string
+  /** Hidden: long-pressing the version copies the phone's audio trace; resolves to the status line to show. */
+  onCopyAudioTrace?: () => Promise<string>
   /** The app's update rows, under the links. */
   children?: ReactNode
 }) {
@@ -44,6 +47,7 @@ export default function AboutScreen({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const [error, setError] = useState(false)
+  const [traceStatus, setTraceStatus] = useState<string | null>(null)
   const openLink = (url: string) => {
     setError(false)
     void openExternal(url).catch(() => setError(true))
@@ -85,7 +89,21 @@ export default function AboutScreen({
 
       {children}
 
-      <Text style={styles.versionText}>{versionLabel}</Text>
+      <Text
+        style={styles.versionText}
+        onLongPress={
+          onCopyAudioTrace
+            ? () => {
+                void onCopyAudioTrace()
+                  .then(setTraceStatus)
+                  .catch(() => setTraceStatus('Could not copy the audio trace.'))
+              }
+            : undefined
+        }
+      >
+        {versionLabel}
+      </Text>
+      {traceStatus !== null && <Text style={styles.versionText}>{traceStatus}</Text>}
       {error && (
         <Text accessibilityRole="alert" style={styles.errorText}>
           {t('settings.aboutScreen.openLinkFailed', 'Could not open the link. Try again.')}
