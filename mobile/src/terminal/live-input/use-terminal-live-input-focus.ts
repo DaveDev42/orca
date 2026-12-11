@@ -13,6 +13,7 @@ import {
   type TerminalLiveInputFocusTarget,
   type TerminalLiveInputFocusTimerRef
 } from './terminal-live-input'
+import { traceTerminalTapFocus } from '../../platform/keyboard/keyboard-focus-trace'
 
 type TerminalLiveInputFocusContext = {
   readonly canSend: boolean
@@ -69,6 +70,12 @@ export function useTerminalLiveInputFocus<T extends TerminalLiveInputFocusTarget
 
   const focusLiveInput = useCallback(() => {
     const context = contextRef.current
+    // Fork (keyboard-trace): whether a focus request reached a field, for the hardware-keyboard trace.
+    traceTerminalTapFocus({
+      stage: 'focus-call',
+      canSend: context.canSend,
+      hasInput: inputRef.current !== null
+    })
     if (!context.canSend) {
       return
     }
@@ -77,11 +84,18 @@ export function useTerminalLiveInputFocus<T extends TerminalLiveInputFocusTarget
       reopenFocusedInputWhenKeyboardHidden: context.reopenFocusedInputWhenKeyboardHidden,
       refocus: () => scheduleTerminalLiveInputFocus(timerRef, focusLiveInputDirectly)
     })
+    // Fork (keyboard-trace): where focus ended up and whether the page holds key input.
+    traceTerminalTapFocus({ stage: 'focus-result' })
   }, [focusLiveInputDirectly, inputRef, timerRef])
 
   const handleTerminalTap = useCallback(
     (handle: string) => {
       const context = contextRef.current
+      traceTerminalTapFocus({
+        stage: 'tap',
+        activeHandle: handle === activeHandleRef.current,
+        canSend: context.canSend
+      })
       if (handle !== activeHandleRef.current || !context.canSend) {
         return
       }
