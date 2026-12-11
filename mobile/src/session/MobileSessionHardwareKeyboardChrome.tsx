@@ -1,6 +1,11 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { Platform, Text, View } from 'react-native'
 import { hardwareKeyboardDiagnostics } from '../platform/keyboard/hardware-keyboard'
+import {
+  isKeyboardTraceEnabled,
+  readKeyboardTrace,
+  traceKeyboard
+} from '../platform/keyboard/keyboard-trace'
 import {
   useKeyboardReadoutOpen,
   useLiveInputPreedit
@@ -115,6 +120,42 @@ export type KeyboardLayoutReading = {
   readonly reserve: number
 }
 
+/** Traces the dock's keyboard layout whenever it moves, a frame after it lands. */
+export function useKeyboardLayoutTrace(
+  controller: MobileSessionController,
+  layout: KeyboardLayoutReading
+): void {
+  const { hardwareKeyboard, compact, occlusion, keyboardLift, reserve } = layout
+  const handle = controller.activeHandle
+  const metrics = handle ? controller.terminalKeyboardMetrics?.get(handle) : undefined
+  const rows = metrics?.rows
+  const altScreen = metrics?.altScreen
+  // Read at trace time: the controller object changes every render, the readings below are the keys.
+  const latest = useRef({ controller, layout })
+  latest.current = { controller, layout }
+  useEffect(() => {
+    const read = (): void => {
+      try {
+        traceKeyboard('layout', sessionLayout(latest.current.controller, latest.current.layout))
+      } catch {
+        // The trace is best effort; a half-mounted session has nothing to measure yet.
+      }
+    }
+    if (!isKeyboardTraceEnabled()) {
+      return
+    }
+    // Held, so a cleanup after the global went away (a torn-down test window) still runs.
+    const raf = globalThis.requestAnimationFrame
+    const caf = globalThis.cancelAnimationFrame
+    if (typeof raf !== 'function' || typeof caf !== 'function') {
+      read()
+      return
+    }
+    const frame = raf(() => raf(read))
+    return () => caf(frame)
+  }, [hardwareKeyboard, compact, occlusion, keyboardLift, reserve, handle, rows, altScreen])
+}
+
 /** The composing syllable, where the hidden field cannot show it. */
 export function HardwareKeyboardPreeditChip({ bottom }: { bottom: number }) {
   const preedit = useLiveInputPreedit()
@@ -162,11 +203,15 @@ export function HardwareKeyboardReadout({
     return null
   }
   const diagnostics = hardwareKeyboardDiagnostics()
+  const trace = readKeyboardTrace(0, 0)
+  const lastKey = trace.lines.findLast((line) => line.text.startsWith('{"e":"keydown"'))
   const text = [
     `mode ${diagnostics.attached ? 'HARDWARE' : 'soft'}  why ${diagnostics.lastReason}`,
     `native ${String(diagnostics.native)}  typed ${String(diagnostics.typed)}  threshold ${diagnostics.threshold}`,
     `lastPhysicalKey ${diagnostics.lastPhysicalKeyAgoMs ?? '-'} ms ago  occlusion ${diagnostics.softKeyboardHeight}`,
-    `layout ${JSON.stringify(sessionLayout(controller, layout))}`
+    `last ${lastKey?.text ?? '-'}`,
+    `layout ${JSON.stringify(sessionLayout(controller, layout))}`,
+    `trace ${trace.boot} #${trace.lastStep}`
   ].join('\n')
   return (
     <View

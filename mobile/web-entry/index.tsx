@@ -71,6 +71,7 @@ import { startBlurringOnKeyboardClose } from '../src/platform/keyboard/keyboard-
 import { publishShellKeyboardSource } from '../src/platform/keyboard/keyboard-occlusion.web'
 import { publishNativeHardwareKeyboard } from '../src/platform/keyboard/hardware-keyboard'
 import { hostOs } from '../src/platform/host-os'
+import { startShippingKeyboardTrace } from '../src/platform/keyboard/keyboard-trace-shipping'
 import { startShippingDictationTrace } from '../src/dictation/dictation-trace-shipping'
 import { startKeepingArrowKeysInTextFields } from '../src/platform/keyboard/text-field-arrow-keys.web'
 // Select the page-client provider explicitly; the builder aliases extensionless screen imports to this same web module.
@@ -254,6 +255,11 @@ bootstrapShellPage({
     // A shell that sees the keyboard connect says so; an older one leaves the page's keydown reading.
     publishNativeHardwareKeyboard(session.hardwareKeyboard)
     client.onHardwareKeyboardUpdate(publishNativeHardwareKeyboard)
+    // Keyboard state and layout lines (no typed text) go to <userData>/mobile-keyboard-trace.ndjson on the desktop.
+    startShippingKeyboardTrace(client, {
+      device: `${hostOs()} page`,
+      build: session.buildId
+    })
     // Dictation stage timings (ids, durations, lengths; no text) go to <userData>/mobile-dictation-trace.ndjson.
     startShippingDictationTrace(client, {
       device: `${hostOs()} page`,
