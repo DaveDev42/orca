@@ -1365,6 +1365,7 @@
     "diagnostics.appendMobileAudioTrace",
     "diagnostics.appendMobileConnectTrace",
     "diagnostics.appendMobileDictationTrace",
+    "diagnostics.appendMobileKeyboardTrace",
     "pairing.declareMobileDevice",
     "speech.voiceSettings.get",
     "speech.voiceSettings.update"
