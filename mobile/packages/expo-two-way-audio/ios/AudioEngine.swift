@@ -42,8 +42,10 @@ private func orcaAudioNoteStep(_ message: String) {
 
 func orcaAudioLogLine(_ message: String) {
     orcaAudioNoteStep(message)
-    os_log("[orca-audio] %{public}@", log: orcaAudioLog, type: .default, message)
-    NSLog("[orca-audio] %@", message)
+    // The trace assigns the step under its own lock, so device-log numbers and the shipped trace always agree.
+    let step = OrcaAudioTrace.shared.record(message)
+    os_log("[orca-audio] #%{public}d %{public}@", log: orcaAudioLog, type: .default, step, message)
+    NSLog("[orca-audio] #%d %@", step, message)
 }
 
 // Current route and hardware rate in one short string for the `<-` lines.
@@ -184,6 +186,8 @@ class AudioEngine {
                 let kind = raw == AVAudioSession.SilenceSecondaryAudioHintType.begin.rawValue ? "begin" : "end"
                 orcaAudioLogLine("secondary audio hint \(kind) other-playing=\(AVAudioSession.sharedInstance().isOtherAudioPlaying) \(orcaAudioRouteSummary())")
             }
+        // The idle observers in OrcaAudioTrace stay quiet while this engine's own observers log the same events.
+        OrcaAudioTrace.shared.setEngineAttached(true)
         orcaAudioLogLine("engine init (cold start) tunables: \(tunables.traceDescription) \(orcaAudioSessionSummary())")
         self.configureAudioSession()
         self.enableVoiceProcessingBeforeActivationIfAsked()
@@ -255,6 +259,7 @@ class AudioEngine {
     private static let routeSettleTimeoutSeconds: TimeInterval = 0.75
 
     deinit {
+        OrcaAudioTrace.shared.setEngineAttached(false)
         if let observer = engineConfigChangeObserver {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -878,6 +883,7 @@ class AudioEngine {
     func tearDown() {
         guard !isTornDown else { return }
         isTornDown = true
+        OrcaAudioTrace.shared.setEngineAttached(false)
         pendingEngineRestart?.cancel()
         pendingEngineRestart = nil
         orcaAudioLogLine("tearDown (engine stop, then release) \(orcaAudioRouteSummary())")

@@ -1,7 +1,9 @@
 import {
   addExpoTwoWayAudioEventListener,
   audioLog,
+  getAudioTrace,
   initialize,
+  markAudioState,
   requestMicrophonePermissionsAsync,
   speechFeed,
   tearDown,
@@ -11,6 +13,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { BRIDGE_AUDIO_INTERRUPTIONS } from '../../mobile-web-shell/bridge/native-capabilities/bridge-audio-verbs'
 import { createMicrophoneScreenLock } from './microphone-screen-lock'
 import type { NativeAudioEngine } from './native-audio'
+import { audioTraceHub, installAudioTraceSource } from './audio-trace-hub'
 
 // Isolate device imports so tests can inject engines without loading a device-only JSI binding.
 
@@ -25,6 +28,26 @@ export const nativeMicrophoneScreenLock = createMicrophoneScreenLock(
   MICROPHONE_SCREEN_LOCK_TAG
 )
 
+// The native trace ring is what gets shipped to the connected desktop; JavaScript only keeps a cursor per host.
+installAudioTraceSource({ read: getAudioTrace, mark: markAudioState })
+
+// The moments worth shipping the audio trace after, and how long after: long enough for the lines the moment itself
+// provokes (the stop cue, the route settling, the session release) to land in the ring first.
+const AUDIO_TRACE_FLUSH_DELAY_MS = {
+  released: 2_500,
+  'start-failed': 1_500
+} as const
+
+export type AudioTraceCheckpoint = keyof typeof AUDIO_TRACE_FLUSH_DELAY_MS
+
+export function requestAudioTraceFlush(kind: AudioTraceCheckpoint): void {
+  try {
+    audioTraceHub.request(kind, AUDIO_TRACE_FLUSH_DELAY_MS[kind])
+  } catch {
+    // Shipping the trace is best effort.
+  }
+}
+
 function readInterruption(data: string): (typeof BRIDGE_AUDIO_INTERRUPTIONS)[number] | null {
   return BRIDGE_AUDIO_INTERRUPTIONS.find((kind) => kind === data) ?? null
 }
@@ -35,14 +58,18 @@ export const nativeAudioDeviceEngine: NativeAudioEngine = {
     // Permission refusal has the same page outcome whether or not the OS allows another prompt.
     return permission.granted ? 'granted' : permission.canAskAgain ? 'undetermined' : 'denied'
   },
-  open: async (sampleRate) => ({
-    opened: sampleRate === NATIVE_AUDIO_DEVICE_SAMPLE_RATE && (await initialize()),
-    sampleRate: NATIVE_AUDIO_DEVICE_SAMPLE_RATE
-  }),
+  open: async (sampleRate) => {
+    const opened = sampleRate === NATIVE_AUDIO_DEVICE_SAMPLE_RATE && (await initialize())
+    if (!opened) {
+      requestAudioTraceFlush('start-failed')
+    }
+    return { opened, sampleRate: NATIVE_AUDIO_DEVICE_SAMPLE_RATE }
+  },
   begin: () => toggleRecording(true),
   end: () => {
     toggleRecording(false)
     tearDown()
+    requestAudioTraceFlush('released')
   },
   log: audioLog,
   screenLock: nativeMicrophoneScreenLock,

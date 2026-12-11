@@ -104,3 +104,54 @@ export function showMicrophoneModePicker(): void {
     // Older binaries have no picker function.
   }
 }
+
+export type AudioTraceLine = {
+  /** Wall-clock milliseconds on the phone. */
+  ms: number
+  /** The process-wide step number (`#N` in the device log). */
+  step: number
+  text: string
+}
+
+export type AudioTraceSnapshot = {
+  /** One app launch; steps restart at 1 in a new boot. */
+  boot: string
+  lastStep: number
+  /** Lines above the requested step that the ring had already dropped. */
+  dropped: number
+  lines: AudioTraceLine[]
+}
+
+// The native in-memory trace (last ~2000 `[orca-audio]` lines) after `afterStep`, oldest first. Null where the
+// binary has no trace (web, Android, a build from before it) or the call throws.
+export function getAudioTrace(afterStep: number, limit = 0): AudioTraceSnapshot | null {
+  try {
+    const snapshot = ExpoTwoWayAudioModule.getAudioTrace?.(afterStep, limit)
+    return isAudioTraceSnapshot(snapshot) ? snapshot : null
+  } catch {
+    return null
+  }
+}
+
+// Writes one line with the whole audio-session state, so a shipped trace starts from a known state.
+export function markAudioState(label: string): void {
+  try {
+    ExpoTwoWayAudioModule.markAudioState?.(label)
+  } catch {
+    // Logging is best effort.
+  }
+}
+
+function isAudioTraceSnapshot(value: unknown): value is AudioTraceSnapshot {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  return (
+    'boot' in value &&
+    typeof value.boot === 'string' &&
+    'lastStep' in value &&
+    typeof value.lastStep === 'number' &&
+    'lines' in value &&
+    Array.isArray(value.lines)
+  )
+}
