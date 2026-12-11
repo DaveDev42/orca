@@ -1,4 +1,5 @@
 import { createMobileDeviceDeclarationSync } from '../../pairing/mobile-device-declaration-sync'
+import { audioTraceHub } from '../../platform/audio-capture/audio-trace-hub'
 import { attachConnectTrace } from '../../diagnostics/connect-trace/connect-trace-hub'
 import { attachPushRegistration } from '../../notifications/push-registration'
 import { recordHostDescriptorFromStatus } from '../../host-descriptors/host-descriptor-recorder'
@@ -142,6 +143,16 @@ export async function openHostClientEntry(
     const deviceDeclaration = createMobileDeviceDeclarationSync(client)
     // Fork: one connect-phase record per attempt, shipped to this host.
     const detachConnectTrace = attachConnectTrace(hostId, client)
+    // Ship the phone's audio trace to a connected host; a host from before the method refuses it and is skipped.
+    let detachAudioTrace: (() => void) | null = null
+    const syncAudioTrace = (next: ConnectionState): void => {
+      if (next === 'connected') {
+        detachAudioTrace ??= audioTraceHub.attach(hostId, client)
+      } else {
+        detachAudioTrace?.()
+        detachAudioTrace = null
+      }
+    }
     // Probe descriptors per connection, with cutover retry, so every host surface shares the same read without screen-owned requests.
     let stopDescriptorProbe: (() => void) | null = null
     const syncDescriptorProbe = (next: ConnectionState): void => {
@@ -167,6 +178,7 @@ export async function openHostClientEntry(
       }
       syncPushRegistration(next)
       deviceDeclaration.sync(next)
+      syncAudioTrace(next)
       syncDescriptorProbe(next)
       current.state = next
       state.notifyHostState(hostId, next)
@@ -190,6 +202,8 @@ export async function openHostClientEntry(
         detachConnectTrace()
         detachPushRegistration?.()
         detachPushRegistration = null
+        detachAudioTrace?.()
+        detachAudioTrace = null
         stopDescriptorProbe?.()
         stopDescriptorProbe = null
       },
@@ -203,6 +217,7 @@ export async function openHostClientEntry(
       state.previouslyConnectedHosts.add(hostId)
     }
     syncPushRegistration(entry.state)
+    syncAudioTrace(entry.state)
     syncDescriptorProbe(entry.state)
     settle()
     const priorFailureCount = state.retryScheduler.recordSuccess(hostId)
