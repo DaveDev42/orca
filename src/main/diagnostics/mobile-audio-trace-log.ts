@@ -93,6 +93,7 @@ export function createMobileAudioTraceLog(
 }
 
 let sharedLog: MobileAudioTraceLog | null = null
+let sharedKeyboardLog: MobileAudioTraceLog | null = null
 
 /** The host's one trace file under userData; created on first use. */
 export function getMobileAudioTraceLog(): MobileAudioTraceLog {
@@ -100,6 +101,16 @@ export function getMobileAudioTraceLog(): MobileAudioTraceLog {
     filePath: join(getAppEnvironment().getPath('userData'), MOBILE_AUDIO_TRACE_FILENAME)
   })
   return sharedLog
+}
+
+// The phone page's hardware-keyboard trace: same line shape, cap and rotation, its own file.
+export const MOBILE_KEYBOARD_TRACE_FILENAME = 'mobile-keyboard-trace.ndjson'
+
+export function getMobileKeyboardTraceLog(): MobileAudioTraceLog {
+  sharedKeyboardLog ??= createMobileAudioTraceLog({
+    filePath: join(getAppEnvironment().getPath('userData'), MOBILE_KEYBOARD_TRACE_FILENAME)
+  })
+  return sharedKeyboardLog
 }
 
 // Dictation stage timings from the phone page and this desktop: same line shape, cap and rotation, its own file.
