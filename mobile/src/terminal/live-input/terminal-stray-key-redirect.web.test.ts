@@ -10,6 +10,10 @@ import {
   publishNativeHardwareKeyboard,
   resetHardwareKeyboardForTests
 } from '../../platform/keyboard/hardware-keyboard'
+import {
+  readKeyboardTrace,
+  resetKeyboardTraceForTests
+} from '../../platform/keyboard/keyboard-trace'
 import { installTerminalStrayKeyRedirect } from './terminal-stray-key-redirect'
 
 // The 12-23 iPad trace: after a toolbar tap, hardware keys reached the page aimed at a button while
@@ -55,6 +59,7 @@ function press(target: Element, key: string, init: KeyboardEventInit = {}): Keyb
 
 beforeEach(() => {
   resetHardwareKeyboardForTests()
+  resetKeyboardTraceForTests()
   publishNativeHardwareKeyboard(true)
   active = true
 })
@@ -73,6 +78,11 @@ describe('stray hardware keys go to the terminal', () => {
     expect(typed).toEqual(['p'])
     expect(field.value).toBe('p')
     expect(event.defaultPrevented).toBe(true)
+    const lines = readKeyboardTrace(0, 0).lines.map((line) => JSON.parse(line.text))
+    expect(lines.find((line) => line.e === 'stray-key-redirect')).toMatchObject({
+      from: 'button',
+      handled: 'text'
+    })
   })
 
   it('replays Escape on the field so its key handling sends it', () => {

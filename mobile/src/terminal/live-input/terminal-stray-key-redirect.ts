@@ -1,4 +1,6 @@
 import { isHardwareKeyboardAttached } from '../../platform/keyboard/hardware-keyboard'
+import { traceKeyboard, traceKeyCode } from '../../platform/keyboard/keyboard-trace'
+import { focusTargetKind } from '../../platform/keyboard/keyboard-focus-trace'
 
 /**
  * Fork (hardware-keyboard): a hardware key the page receives while the terminal is the active
@@ -108,6 +110,7 @@ export function installTerminalStrayKeyRedirect(
     if (!shouldRedirectStrayKey(event, live) || !isLiveField(live)) {
       return
     }
+    const from = focusTargetKind(event.target)
     live.focus()
     // The field's own key handling (terminal chords, Escape, arrows, Ctrl letters) sees the key.
     const replay = new KeyboardEvent('keydown', {
@@ -131,6 +134,15 @@ export function installTerminalStrayKeyRedirect(
       insertPrintable(live, event.key)
       handled = 'text'
     }
+    traceKeyboard('stray-key-redirect', {
+      code: traceKeyCode(event.code, {
+        ctrl: event.ctrlKey,
+        alt: event.altKey,
+        meta: event.metaKey
+      }),
+      from,
+      handled
+    })
     if (handled !== 'none') {
       event.preventDefault()
       event.stopPropagation()

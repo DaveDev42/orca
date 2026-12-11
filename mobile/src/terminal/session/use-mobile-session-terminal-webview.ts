@@ -1,4 +1,5 @@
 import { pendingSelectionWantsHandle } from '../../session/tabs/pending-session-selection'
+import { traceTerminalTapFocus } from '../../platform/keyboard/keyboard-focus-trace'
 import { useEffect, useCallback, useRef } from 'react'
 import type { TerminalWebViewHandle } from '../webview/terminal-webview-contract'
 import type { TerminalFrame } from '../webview/terminal-webview-messages'
@@ -196,6 +197,12 @@ export function useMobileSessionTerminalWebview(scope: MobileSessionTerminalWebv
   )
   const handleTerminalTap = useCallback(
     (handle: string) => {
+      // Fork (keyboard-trace): a tap from the terminal document, before the pane decides on it.
+      traceTerminalTapFocus({
+        stage: 'tap',
+        pane: true,
+        visible: visibleTerminalHandlesRef.current.includes(handle)
+      })
       if (!visibleTerminalHandlesRef.current.includes(handle)) {
         return
       }

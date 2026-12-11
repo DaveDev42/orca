@@ -60,7 +60,8 @@ import {
   HardwareKeyboardPreeditChip,
   HardwareKeyboardReadout,
   hardwareKeyboardBarReserve,
-  type HardwareKeyboardLayoutController
+  type HardwareKeyboardLayoutController,
+  useKeyboardLayoutTrace
 } from './MobileSessionHardwareKeyboardChrome'
 
 // Native iOS reports the lift as the keyboard starts its 250 ms move; Android and the page (even on an iPhone) report it once it has landed.
@@ -178,6 +179,7 @@ export function MobileSessionCommandDock({
   const compact = hardwareKeyboard && !dictating
   const reserve = hardwareKeyboard ? hardwareKeyboardBarReserve(occlusion) : 0
   const layout = { hardwareKeyboard, compact, occlusion, keyboardLift, reserve }
+  useKeyboardLayoutTrace(controller, layout)
   if (!dockShown) {
     return null
   }
