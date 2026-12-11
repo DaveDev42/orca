@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { currentSoftKeyboardHeight, subscribeSoftKeyboard } from './keyboard-occlusion'
+import { traceKeyboard } from './keyboard-trace'
 
 /**
  * Whether a hardware keyboard is typing here.
@@ -45,7 +46,7 @@ function occlusionTall(height: number): boolean {
   return height > HARDWARE_KEYBOARD_MAX_OCCLUSION
 }
 
-function settle(reason: string): void {
+function settle(reason: string, code?: string): void {
   const occlusion = currentSoftKeyboardHeight()
   if (occlusionTall(occlusion)) {
     // An on-screen keyboard is up; whatever was typed came from it.
@@ -57,6 +58,14 @@ function settle(reason: string): void {
   }
   attachedSnapshot = next
   lastReason = reason
+  traceKeyboard(next ? 'mode-enter' : 'mode-leave', {
+    reason,
+    native: nativeAttached,
+    typed: typedAttached,
+    occlusion: Math.round(occlusion),
+    threshold: HARDWARE_KEYBOARD_MAX_OCCLUSION,
+    ...(code === undefined ? {} : { code })
+  })
   for (const listener of listeners) {
     listener()
   }
@@ -67,8 +76,11 @@ function observeSoftKeyboard(): void {
     return
   }
   observingSoftKeyboard = true
+  let lastHeight = currentSoftKeyboardHeight()
   const read = (): void => {
     const height = currentSoftKeyboardHeight()
+    traceKeyboard('occlusion', { from: Math.round(lastHeight), to: Math.round(height) })
+    lastHeight = height
     settle(occlusionTall(height) ? 'tall-occlusion' : 'occlusion')
   }
   subscribeSoftKeyboard(read, read)
@@ -81,6 +93,7 @@ export function publishNativeHardwareKeyboard(attached: boolean | null): void {
   }
   const wasAttached = nativeAttached === true
   nativeAttached = attached
+  traceKeyboard(attached === true ? 'native-connect' : 'native-disconnect', { native: attached })
   if (attached !== true && wasAttached) {
     typedAttached = false
   }
@@ -91,13 +104,14 @@ export function publishNativeHardwareKeyboard(attached: boolean | null): void {
 export function noteHardwareKeyEvent(event: HardwareKeyEvent): void {
   observeSoftKeyboard()
   const physical = event.code !== '' && event.code !== 'Unidentified'
+  const traceCode = physical ? 'physical' : 'none'
   if (physical) {
     lastPhysicalKeyAt = now()
     // Only a short occlusion lets a code count; settle() drops it again under a tall one.
     if (!occlusionTall(currentSoftKeyboardHeight())) {
       typedAttached = true
     }
-    settle('physical-keydown')
+    settle('physical-keydown', traceCode)
     return
   }
   // An input method reports its own keys as `Process`; that says nothing about the keyboard.
@@ -106,7 +120,7 @@ export function noteHardwareKeyEvent(event: HardwareKeyEvent): void {
   }
   if (now() - lastPhysicalKeyAt > PHYSICAL_KEY_GRACE_MS) {
     typedAttached = false
-    settle('soft-keydown')
+    settle('soft-keydown', traceCode)
   }
 }
 

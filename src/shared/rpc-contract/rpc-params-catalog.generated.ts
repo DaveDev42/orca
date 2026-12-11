@@ -1919,6 +1919,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'diagnostics.appendMobileAudioTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.appendMobileConnectTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.appendMobileDictationTrace': AppendMobileAudioTraceParamsSchema,
+  'diagnostics.appendMobileKeyboardTrace': AppendMobileAudioTraceParamsSchema,
   'diagnostics.memory': DiagnosticsMemoryParams,
   'emulator.addFile': AddFileParams,
   'emulator.attach': AttachParamsOfEmulatorParams,
