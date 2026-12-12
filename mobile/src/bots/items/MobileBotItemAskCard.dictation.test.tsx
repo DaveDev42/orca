@@ -117,6 +117,7 @@ const otherInput = (): ReactTestInstance =>
 
 it('draws the page’s mic in a bot item question’s Other field', () => {
   open(screenMic(() => {}))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
   expect((otherInput().props.trailing as { type: unknown }).type).toBe('Mic')
 })
 
