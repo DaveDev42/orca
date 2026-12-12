@@ -27627,6 +27627,10 @@
         "phoneQuietStop": {
           "label": "O telefone para após uma pausa de",
           "short": "Mais curto encerra o ditado no telefone mais cedo depois que você para de falar."
+        },
+        "dictationCues": {
+          "label": "Sons de início e fim",
+          "short": "Um tom curto quando o ditado começa a ouvir e quando para."
         }
       },
       "advanced": {
