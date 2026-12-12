@@ -1,5 +1,6 @@
 import { Mic, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -62,8 +63,12 @@ export function NativeChatDictationButton({
           className={placement === 'composer' ? 'pointer-coarse:size-11' : undefined}
         >
           {isDictating ? (
+            // Pulses while recording, like the pill's grapes at rest.
             <Square
-              className={placement === 'composer' ? 'size-3.5 fill-current' : 'size-3 fill-current'}
+              className={cn(
+                'animate-pulse fill-current motion-reduce:animate-none',
+                placement === 'composer' ? 'size-3.5' : 'size-3'
+              )}
             />
           ) : (
             <Mic className={placement === 'composer' ? 'size-4' : 'size-3'} />
