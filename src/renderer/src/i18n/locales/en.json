@@ -25800,6 +25800,10 @@
         "phoneQuietStop": {
           "label": "Phone stops after a pause of",
           "short": "Shorter ends phone dictation sooner after you stop talking."
+        },
+        "dictationCues": {
+          "label": "Start and stop sounds",
+          "short": "A short tone when dictation starts listening and when it stops."
         }
       },
       "advanced": {

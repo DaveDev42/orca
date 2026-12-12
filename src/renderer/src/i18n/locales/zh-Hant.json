@@ -25782,6 +25782,10 @@
         "phoneQuietStop": {
           "label": "手機在停頓多久後停止",
           "short": "越短，停止說話後手機聽寫越早結束。"
+        },
+        "dictationCues": {
+          "label": "開始和停止提示音",
+          "short": "聽寫開始聆聽和停止時播放短促提示音。"
         }
       },
       "advanced": {
