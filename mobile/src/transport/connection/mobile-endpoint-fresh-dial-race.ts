@@ -65,7 +65,7 @@ type RunningRace = {
   settled: boolean
   relayAgainstDirect: boolean
   relayTimer: ReturnType<typeof setTimeout> | null
-  cleanup: Array<() => void>
+  cleanup: (() => void)[]
 }
 
 export class MobileFreshDialRace {
