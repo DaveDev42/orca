@@ -77,6 +77,7 @@
     "check:worktree-id-composer-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-worktree-id-composer-ratchet.mjs",
     "check:bot-card-field-reader-ratchet": "node config/scripts/static-analysis/ratchets/native-chat/check-bot-card-field-reader-ratchet.mjs",
     "check:mobile-dictation-field-ratchet": "node config/scripts/static-analysis/ratchets/dictation/check-mobile-dictation-field-ratchet.mjs",
+    "check:desktop-dictation-field-ratchet": "node config/scripts/static-analysis/ratchets/dictation/check-desktop-dictation-field-ratchet.mjs",
     "check:direct-link-open-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-direct-link-open-ratchet.mjs",
     "check:e2e-typecheck-ratchet": "node config/scripts/typecheck/e2e-admission/check-e2e-typecheck-ratchet.mjs",
     "check:runtime-electron-ratchet": "node config/scripts/static-analysis/process-boundaries/check-runtime-electron-ratchet.mjs",
