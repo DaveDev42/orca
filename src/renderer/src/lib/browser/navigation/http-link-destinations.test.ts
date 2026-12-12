@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
   settings: { openLinksInApp: false } as Record<string, unknown>,
   setActiveWorktree: vi.fn()
 }))
@@ -23,6 +24,7 @@ const { registerHttpLinkStoreAccessor, registerWorkspaceHttpLinkBrowserOpener, o
   await import('./http-link-routing')
 
 const REMOTE = { kind: 'runtime', runtimeEnvironmentId: 'env-1' } as const
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
 const t = ((_key: string, fallback: string) => fallback) as never
 
 describe('buildHttpLinkActions with a placement choice', () => {
@@ -114,7 +116,9 @@ describe('placement forwarding', () => {
   beforeEach(() => {
     opener.mockClear()
     state.settings = { openLinksInApp: false }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     registerHttpLinkStoreAccessor(() => state as never)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     registerWorkspaceHttpLinkBrowserOpener(opener as never)
   })
 
