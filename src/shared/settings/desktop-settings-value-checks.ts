@@ -263,7 +263,8 @@ export const VOICE_FIELD_CHECKS: { readonly [K in keyof VoiceSettings]-?: ValueC
   desktopAutoSend: isOpt(isBool),
   desktopTerminalAutoEnter: isOpt(isBool),
   cloudTranscriptionVocabulary: isOpt(isBool),
-  transcriptionPrompt: isOpt(isStr)
+  transcriptionPrompt: isOpt(isStr),
+  dictationCues: isOpt(isBool)
 }
 const isVoiceFieldKey = (key: string): key is keyof VoiceSettings =>
   Object.hasOwn(VOICE_FIELD_CHECKS, key)

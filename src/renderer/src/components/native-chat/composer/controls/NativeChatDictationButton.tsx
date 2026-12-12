@@ -79,12 +79,14 @@ export function NativeChatDictationButton({
                 : undefined
           }
         >
-          {/* The filled capsule reads as on by shape, without a background that competes with Send. */}
+          {/* The filled capsule reads as on by shape, without a background that competes with Send; it
+              also pulses while recording, like the pill's grapes at rest. */}
           <Mic
             aria-hidden
             className={cn(
               compact ? 'size-3.5' : placement === 'composer' ? 'size-4' : 'size-3',
-              isDictating && 'text-foreground [&>rect]:fill-current'
+              isDictating &&
+                'animate-pulse text-foreground [&>rect]:fill-current motion-reduce:animate-none'
             )}
           />
         </Button>

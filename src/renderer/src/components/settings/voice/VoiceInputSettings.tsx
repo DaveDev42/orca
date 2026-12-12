@@ -5,6 +5,7 @@ import { VoiceMicrophoneSetting } from './VoiceMicrophoneSetting'
 import { VoiceSilenceStopSetting } from './VoiceSilenceStopSetting'
 import { VoicePhoneQuietStopSetting } from './VoicePhoneQuietStopSetting'
 import { VoiceDesktopAutoStopSettings } from './VoiceDesktopAutoStopSettings'
+import { VoiceDictationCuesSetting } from './VoiceDictationCuesSetting'
 
 type VoiceInputSettingsProps = {
   voiceSettings: VoiceSettings
@@ -30,6 +31,10 @@ export function VoiceInputSettings({
         onUpdateVoiceSettings={onUpdateVoiceSettings}
       />
       <VoiceDesktopAutoStopSettings
+        voiceSettings={voiceSettings}
+        onUpdateVoiceSettings={onUpdateVoiceSettings}
+      />
+      <VoiceDictationCuesSetting
         voiceSettings={voiceSettings}
         onUpdateVoiceSettings={onUpdateVoiceSettings}
       />
