@@ -1,5 +1,5 @@
 import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
-import { useId, type RefObject } from 'react'
+import { useId, useRef, type RefObject } from 'react'
 import { Pencil } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { isMacPlatform } from '@/lib/keyboard/native-chat-shortcut'
@@ -14,6 +14,7 @@ import { stripHiddenCharactersFromEdit } from '../../../../../shared/text/prompt
 import { reportNativeChatHiddenCharacters } from '../composer/controls/native-chat-hidden-characters'
 import { useNativeChatHiddenCharactersNotice } from '../composer/controls/use-native-chat-composer-notice'
 import { NativeChatComposerNotices } from '../composer/controls/NativeChatComposerNotices'
+import { FieldDictationMic } from '../composer/controls/FieldDictationMic'
 
 const LINE_BREAKS = /[\r\n\u2028\u2029]/g
 
@@ -62,6 +63,9 @@ export function NativeChatQuestionAnswerField({
 }): React.JSX.Element {
   const scopeKey = `${useId()}:${step}`
   const sendShortcut = useAppStoreKey('settings', nativeChatSendShortcut)
+  const ownRef = useRef<HTMLTextAreaElement | null>(null)
+  // The mic focuses the field before it starts, so the words land at its caret.
+  const fieldRef = inputRef ?? ownRef
   const notice = useNativeChatHiddenCharactersNotice(scopeKey, value)
   // Pasted or dropped text loses hidden characters as the composer's does; a declared
   // one-line field turns line breaks into spaces. Edits in place so a mid-draft paste keeps the caret.
@@ -122,8 +126,9 @@ export function NativeChatQuestionAnswerField({
         {/* Deliver free text verbatim as a tool result; composer slash commands and autocomplete do not apply. */}
         {multiline ? (
           <ImeTextarea
-            ref={inputRef}
+            ref={fieldRef}
             dir="auto"
+            data-dictation-mic
             data-native-chat-answer-field
             data-native-chat-dock-content
             data-native-chat-prompt-card-focus-target={takesFocus || undefined}
@@ -150,8 +155,9 @@ export function NativeChatQuestionAnswerField({
           />
         ) : (
           <ImeTextarea
-            ref={inputRef}
+            ref={fieldRef}
             dir="auto"
+            data-dictation-mic
             rows={1}
             data-native-chat-answer-field
             data-native-chat-dock-content
@@ -194,6 +200,7 @@ export function NativeChatQuestionAnswerField({
             )}
           />
         )}
+        <FieldDictationMic inputRef={fieldRef} disabled={disabled} />
         {attach ? (
           <NativeChatQuestionAttachButton
             disabled={disabled}

@@ -3,7 +3,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PaneTitleOverlayRect } from './pane-title-overlay-rects'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import type { CSSProperties, RefObject } from 'react'
-import { MessageSquarePlus, SquareTerminal, X } from 'lucide-react'
+import { SquareTerminal, X } from 'lucide-react'
 import { focusPanePreservingOverlays } from '@/lib/pane-manager/pane-focus/pane-overlay-focus'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
@@ -22,6 +22,8 @@ import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-
 import { NativeChatSettingsButton } from '../../native-chat/appearance/NativeChatSettingsButton'
 import { TerminalPaneSplitButton } from './TerminalPaneSplitButton'
 import { PaneHeaderTitle } from './PaneHeaderTitle'
+import { TerminalPaneDictationButton } from './TerminalPaneDictationButton'
+import { TerminalPaneHandOffButton } from './TerminalPaneHandOffButton'
 import { usePaneHeaderTabSources } from './use-pane-header-title'
 import {
   SESSION_RESTORED_BANNER_TEXT,
@@ -257,31 +259,9 @@ export default function TerminalPaneHeaderOverlay({
             {showAlwaysOnHeaders ? (
               <div className="pane-title-actions flex shrink-0 items-center">
                 {canContinueAgentSessionInNewSession && !canShowTerminal && isActivePane ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="pane-title"
-                        size="icon-xs"
-                        aria-label={t(
-                          'components.agentSessionContinuation.handOffToAnotherAgent',
-                          'Hand Off to Agent'
-                        )}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          onContinueAgentSessionInNewSession?.(pane)
-                        }}
-                      >
-                        <MessageSquarePlus className="size-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={4}>
-                      {t(
-                        'components.agentSessionContinuation.handOffToAnotherAgent',
-                        'Hand Off to Agent'
-                      )}
-                    </TooltipContent>
-                  </Tooltip>
+                  <TerminalPaneHandOffButton
+                    onHandOff={() => onContinueAgentSessionInNewSession?.(pane)}
+                  />
                 ) : null}
                 {canShowTerminal && isActivePane ? (
                   <Tooltip>
@@ -312,6 +292,9 @@ export default function TerminalPaneHeaderOverlay({
                     worktreeId={worktreeId}
                     paneKey={makePaneKey(tabId, pane.leafId)}
                   />
+                ) : null}
+                {isActivePane && !canShowTerminal ? (
+                  <TerminalPaneDictationButton pane={pane} managerRef={managerRef} />
                 ) : null}
                 {showSplitButton ? (
                   <TerminalPaneSplitButton
