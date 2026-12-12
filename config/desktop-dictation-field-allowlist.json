@@ -1,0 +1,395 @@
+{
+  "$comment": "Fork: desktop prose fields (multi-line text boxes) without the dictation mic, and why. Every desktop field takes the dictation shortcut; a field here only lacks the mic button. Checked by pnpm check:desktop-dictation-field-ratchet. A new prose field gets FieldDictationMic (and data-dictation-mic) instead of a line here.",
+  "fields": [
+    {
+      "file": "src/renderer/src/components/agent/launch-settings/AgentLaunchDefaultsEditor.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: agent launch arguments, not prose."
+    },
+    {
+      "file": "src/renderer/src/components/automations/authoring/AutomationEditorPromptSection.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the automation prompt editor sits in a form with its own layout; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/automations/authoring/AutomationExtraAgentArgsField.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: extra agent arguments, not prose."
+    },
+    {
+      "file": "src/renderer/src/components/automations/authoring/AutomationPrecheckFields.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a precheck shell command, not prose."
+    },
+    {
+      "file": "src/renderer/src/components/bots/AvatarGenerateFace.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a short image prompt in a tight avatar dialog."
+    },
+    {
+      "file": "src/renderer/src/components/bots/BotToolEditor.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a tool definition, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/bots/ImportBotExportFields.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a pasted bot export, data not prose."
+    },
+    {
+      "file": "src/renderer/src/components/bots/NewBotProposalFields.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: bot proposal fields in a compact form; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/bots/NewBotPurposeField.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a bot purpose line in a compact form; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/bots/items/BotItemQuickReplyRows.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: quick reply rows edit short canned replies."
+    },
+    {
+      "file": "src/renderer/src/components/bots/sharing/BotShareLists.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: pasted share lists (emails, ids), not prose."
+    },
+    {
+      "file": "src/renderer/src/components/browser-pane/annotate/browser-page-annotation-tray.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: browser annotation notes; the tray has no room for a mic yet."
+    },
+    {
+      "file": "src/renderer/src/components/browser-pane/annotate/delivery/pending-browser-annotation-card.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a pending annotation edit inside a small card."
+    },
+    {
+      "file": "src/renderer/src/components/crash-report/CrashReportDialogSurface.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a crash report text box in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/diff-comments/DiffCommentCard.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: editing a posted diff comment inline; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/diff-comments/DiffCommentDraftCard.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a diff comment draft inline in the editor; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/diff-comments/DiffCommentPopover.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a diff comment popover over the editor; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/editor/csv/grid/CsvGridCell.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a spreadsheet cell editor, data not prose."
+    },
+    {
+      "file": "src/renderer/src/components/editor/markdown-preview/review/MarkdownPreviewAnnotationComposer.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a markdown review note inline in the preview; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/github-project/slug-dialog/Comments.tsx",
+      "component": "textarea",
+      "count": 2,
+      "reason": "Mod+E dictates into it; no mic button: GitHub project item comments in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/github-project/slug-dialog/SlugDialogBody.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a GitHub project item body in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/github/GitHubImageTextarea.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the GitHub markdown field primitive; its callers own the layout."
+    },
+    {
+      "file": "src/renderer/src/components/gitlab-item-dialog/gitlab-description-tab.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a GitLab description editor in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/gitlab-item-dialog/gitlab-files-tab.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: GitLab file content, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/gitlab-item-dialog/gitlab-item-dialog-view.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a GitLab comment box in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/native-chat/media/notes/NativeChatMediaNotesPanel.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a media note caption beside a picture or clip."
+    },
+    {
+      "file": "src/renderer/src/components/new-workspace/composer/NewWorkspaceComposerAdvancedSection.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: workspace setup scripts and options, not prose."
+    },
+    {
+      "file": "src/renderer/src/components/plugins/declarative/PluginDeclarativeFormControls.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a plugin-defined form field, its content unknown."
+    },
+    {
+      "file": "src/renderer/src/components/plugins/page/PluginSettingsSection.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: plugin settings values, data not prose."
+    },
+    {
+      "file": "src/renderer/src/components/pull-request-page/conversation/conversation-loading.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a loading placeholder, never typed into."
+    },
+    {
+      "file": "src/renderer/src/components/pull-request-page/mentions/textarea.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the shared text box primitive; its callers are the fields."
+    },
+    {
+      "file": "src/renderer/src/components/right-sidebar/checks-panel/comments/right-panel-comment-composer.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a checks-panel comment composer; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/right-sidebar/source-control/ai/SourceControlAgentActionDialogForm.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: source control action instructions in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/right-sidebar/source-control/ai/text-generation-dialog-form.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a text generation instruction in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/right-sidebar/source-control/commit/commit-message-composer.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a commit message box in the narrow source control panel."
+    },
+    {
+      "file": "src/renderer/src/components/settings/advanced/network/AdvancedNetworkSettingsSection.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: proxy and host lists, data not prose."
+    },
+    {
+      "file": "src/renderer/src/components/settings/bots/BotMemoryList.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a bot memory entry edited in settings."
+    },
+    {
+      "file": "src/renderer/src/components/settings/bots/BotSoulEditor.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a bot soul document edited in settings."
+    },
+    {
+      "file": "src/renderer/src/components/settings/browser/passwords/BrowserPasswordEntryDialog.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: password notes, a secret store."
+    },
+    {
+      "file": "src/renderer/src/components/settings/repository/RepositoryFormatterSection.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a formatter command, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/settings/repository/hooks/RepositoryHookScriptSetting.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a hook script, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/settings/repository/hooks/RepositoryIssueCommandSetting.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: an issue command template, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/settings/repository/source-control/RepositorySourceControlAiActionRows.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: an AI action instruction in a settings row."
+    },
+    {
+      "file": "src/renderer/src/components/settings/source-control/AutoRenameBranchFromWorkSetting.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a branch naming instruction in a settings row."
+    },
+    {
+      "file": "src/renderer/src/components/settings/source-control/SourceControlActionRecipeRow.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a source control recipe in a settings row."
+    },
+    {
+      "file": "src/renderer/src/components/settings/terminal/TerminalPane.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: terminal settings values, not prose."
+    },
+    {
+      "file": "src/renderer/src/components/settings/voice/VoiceCleanupInstructionsSetting.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the cleanup instructions that shape dictation itself."
+    },
+    {
+      "file": "src/renderer/src/components/settings/voice/VoiceStylePromptSetting.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the style prompt that shapes dictation itself."
+    },
+    {
+      "file": "src/renderer/src/components/sidebar/setup-script-prompts/SetupScriptPromptCardViews.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a setup script, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/sidebar/sidebar-feedback/SidebarFeedbackDialog.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a feedback box in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/sidebar/workspace-card/metadata/WorktreeMetaDialogDraft.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: workspace notes in a dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/skills/sharing/SkillShareReleaseNotesField.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: skill release notes in a share dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/jira/creation/IssueDialog.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: an issue description in a create dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/jira/creation/JiraPromptTemplatePopover.tsx",
+      "component": "Textarea",
+      "count": 3,
+      "reason": "Mod+E dictates into it; no mic button: Jira prompt templates with placeholders, edited in a popover."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/jira/filters/TaskPageJiraSavedFilters.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a JQL filter, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/jira/issue-workspace/jira-issue-workspace-content.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a Jira comment box; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/jira/issue-workspace/jira-transition-fields-form.tsx",
+      "component": "Textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: Jira transition fields, mostly data."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/linear/creation/IssueDialog.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: an issue description in a create dialog; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/linear/creation/ProjectFields.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: Linear project fields in a create form; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/linear/issue-workspace/LinearIssueTextEditor.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a Linear issue text editor; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/task-page/linear/item-drawer/linear-item-drawer-comment-footer.tsx",
+      "component": "ImeTextarea",
+      "count": 2,
+      "reason": "Mod+E dictates into it; no mic button: a Linear comment footer in the drawer; follow-up for a mic."
+    },
+    {
+      "file": "src/renderer/src/components/terminal-quick-commands/TerminalQuickCommandContentSection.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: a quick command, code not prose."
+    },
+    {
+      "file": "src/renderer/src/components/ui/textarea.tsx",
+      "component": "ImeTextarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the shared text box primitive; its callers are the fields."
+    },
+    {
+      "file": "src/renderer/src/lib/text-input/ime/composing-keyboard-proxy.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the IME keyboard proxy, never shown as a field."
+    },
+    {
+      "file": "src/renderer/src/lib/text-input/ime/ime-text-field.tsx",
+      "component": "textarea",
+      "count": 1,
+      "reason": "Mod+E dictates into it; no mic button: the IME text box primitive; its callers are the fields."
+    }
+  ]
+}
