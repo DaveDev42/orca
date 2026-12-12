@@ -43,6 +43,7 @@ export function cloudAuthFailureNote(error: unknown): CloudAuthNote {
   if (netError) {
     return { state: 'refresh-failed', reason: netError.toLowerCase() }
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   const code = (error.cause as { code?: unknown } | undefined)?.code
   if (typeof code === 'string' && SYSTEM_CODE.test(code)) {
     return { state: 'refresh-failed', reason: code.toLowerCase() }
