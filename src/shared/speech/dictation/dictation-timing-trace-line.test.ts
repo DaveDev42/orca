@@ -24,6 +24,7 @@ describe('dictationTimingLine', () => {
   })
 
   it('never carries text: unknown fields, free-text strings and bad numbers are dropped', () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     const leaky = {
       u: 'what I said out loud',
       engine: 'Orca, Zustand.',
@@ -84,6 +85,7 @@ describe('dictationTimingLine', () => {
   })
 
   it('drops unknown prewarm values and flags that are not 0 or 1', () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     const odd = {
       prewarm: 'Zustand',
       state: 'kubernetes',

@@ -29,6 +29,7 @@ export function sanitizeDictationTraceParams(
     if (typeof parsed !== 'object' || parsed === null || !('e' in parsed)) {
       return []
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
     const { e, ...fields } = parsed as { e: unknown } & DictationTimingFields
     const t = typeof e === 'string' ? dictationTimingLine(e, fields) : null
     return t === null ? [] : [{ ...line, t }]

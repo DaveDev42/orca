@@ -10,6 +10,7 @@ import {
 afterEach(() => resetDictationTraceForTests())
 
 const events = () =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test reads back a JSON row it just wrote.
   readDictationTrace(0, 0).lines.map((line) => JSON.parse(line.text) as Record<string, unknown>)
 
 describe('dictation timing trace', () => {

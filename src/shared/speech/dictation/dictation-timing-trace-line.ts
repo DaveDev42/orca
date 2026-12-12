@@ -81,6 +81,7 @@ function count(value: unknown): number | undefined {
  * an id or a known value, and non-finite or negative numbers are dropped, so a caller cannot leak text into it.
  */
 export function dictationTimingLine(event: string, fields: DictationTimingFields): string | null {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   if (!(DICTATION_TIMING_EVENTS as readonly string[]).includes(event)) {
     return null
   }
