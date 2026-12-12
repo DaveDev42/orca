@@ -63,9 +63,6 @@ export function useTerminalHardwareKeyCommands(scope: TerminalHardwareKeyCommand
         case 'scrollToBottom':
           terminal.scrollToBottom()
           return true
-        default:
-          command satisfies never
-          return false
       }
     }
     return () => {

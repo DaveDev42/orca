@@ -24,9 +24,13 @@ function mount(): { commit: () => Commit; received: string[] } {
     return true
   }
   const refs = {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     activeHandleRef: { current: 'pane-1' } as RefObject<string | null>,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     activeSessionTabTypeRef: { current: 'terminal' } as RefObject<'terminal' | null>,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     liveInputRef: { current: null } as RefObject<TextInputInstance | null>,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     sendLiveTerminalInputRef: { current: sender } as RefObject<TerminalLiveInputSender>
   }
   let latest: Commit | null = null
