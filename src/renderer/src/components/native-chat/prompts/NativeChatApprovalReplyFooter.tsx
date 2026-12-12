@@ -12,6 +12,7 @@ import { isMacPlatform } from '../pane/routing/native-chat-shortcut'
 import { APPROVAL_DECLINE_WORDS_MAX_LENGTH } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-decline'
 import { replacesComposerMidDraft } from './native-chat-prompt-card-draft-handoff'
 import type { NativeChatApprovalDeclineWords } from './use-native-chat-approval-decline-words'
+import { FieldDictationMic } from '../../dictation/FieldDictationMic'
 
 /** An approval card's footer: a reply line beside the answers, under a hairline across the card.
  *  Typing on the card starts the reply: a character key moves focus here, which takes that key. Not
@@ -70,6 +71,7 @@ export function NativeChatApprovalReplyFooter({
           ref={inputRef}
           dir="auto"
           rows={1}
+          data-dictation-mic
           aria-label={words.placeholder}
           disabled={words.disabled}
           value={words.value}
@@ -100,6 +102,7 @@ export function NativeChatApprovalReplyFooter({
           placeholder={words.placeholder}
           className="scrollbar-sleek max-h-[6lh] min-h-[1lh] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent text-sm text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground disabled:cursor-default disabled:opacity-50"
         />
+        <FieldDictationMic inputRef={inputRef} disabled={words.disabled} />
       </div>
       <div
         className={cn(
