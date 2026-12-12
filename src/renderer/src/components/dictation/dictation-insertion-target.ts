@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/speech/dictation/dictation-transcript-spacing'
 import { focusedBrowserPageId } from '@/app-shell/chrome/resolve-zoom-target'
 import { BROWSER_KEYBOARD_PROXY_SELECTOR } from '@/lib/text-input/focus/editable-target'
+import { readFocusedDictationEditor, type DictationEditorInsert } from './dictation-editor-target'
 
 /** Each returns whether the text landed. */
 type ComposerInsert = (text: string) => boolean
@@ -31,6 +32,8 @@ export type DictationInsertionTarget =
   | { kind: 'browser'; browserPageId: string }
   | { kind: 'text'; element: HTMLInputElement | HTMLTextAreaElement }
   | { kind: 'contentEditable'; element: HTMLElement }
+  /** A code editor that takes text through its own API (Monaco's EditContext is no text field). */
+  | { kind: 'editor'; insert: DictationEditorInsert; element: HTMLElement }
 
 const composerTargets = new WeakMap<HTMLElement, ComposerInsert>()
 const terminalTargets = new Map<string, TerminalInput>()
@@ -125,6 +128,11 @@ function readFocusedInsertionTarget(): DictationInsertionTarget | null {
     }
   }
 
+  const editor = readFocusedDictationEditor(activeElement)
+  if (editor) {
+    return editor
+  }
+
   if (activeElement.classList.contains('xterm-helper-textarea')) {
     const paneElement = activeElement.closest('.pane[data-pane-id]') as HTMLElement | null
     const tabElement = activeElement.closest('[data-terminal-tab-id]') as HTMLElement | null
@@ -208,6 +216,9 @@ export async function insertText(
   if (target.kind === 'terminal') {
     const input = terminalTargets.get(target.tabId)
     return input ? input.insert(spaced(text, previousText, ''), target.paneId) : false
+  }
+  if (target.kind === 'editor') {
+    return target.insert(text)
   }
   if (target.kind === 'browser') {
     // The page spaces the text from its own field.
