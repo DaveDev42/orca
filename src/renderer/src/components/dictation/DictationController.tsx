@@ -11,6 +11,7 @@ import {
   type DictationKeptRecording
 } from './dictation-kept-recording'
 import { useDictationRetry } from './use-dictation-retry'
+import { useDictationTimingTrace } from './use-dictation-timing-trace'
 import { useDictationControls } from './use-dictation-controls'
 import { useDictationQueuedSend } from './use-dictation-queued-send'
 import { createDictationTranscriptDelivery } from './dictation-transcript-delivery'
@@ -384,6 +385,8 @@ export function DictationController() {
     startDictation,
     stopDictation
   })
+
+  useDictationTimingTrace(dictationState, captureLive, sessionRef, settings?.voice, onSpeechEnd)
 
   useDictationSilenceStop(
     dictationState === 'listening',

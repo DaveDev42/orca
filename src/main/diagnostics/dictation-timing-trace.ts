@@ -1,5 +1,6 @@
 import {
   dictationTimingLine,
+  isDictationTimingEvent,
   type DictationTimingEvent,
   type DictationTimingFields
 } from '../../shared/speech/dictation/dictation-timing-trace-line'
@@ -61,4 +62,11 @@ export function traceHostDictationTiming(
   void getMobileDictationTraceLog()
     .append({ boot: HOST_BOOT, device: 'desktop', lines: [{ ms: Date.now(), n: hostStep, t }] })
     .catch(() => undefined)
+}
+
+/** A stage of this desktop's own dictation, sent by its renderer; anything not in the schema is dropped. */
+export function traceDesktopDictationTiming(event: unknown, fields: unknown): void {
+  if (isDictationTimingEvent(event) && typeof fields === 'object' && fields !== null) {
+    traceHostDictationTiming(event, fields)
+  }
 }

@@ -25,10 +25,23 @@ export const DICTATION_TIMING_EVENTS = [
   // Desktop, for a dictation the phone sent it.
   'host-finish',
   'host-transcribed',
-  'host-cleaned'
+  'host-cleaned',
+  // Desktop, for its own dictation (route 'computer'): the start, the mic open, the engine ready, the first live
+  // words, the recording's end (by quiet or the user) and the last words landing; dur is from the start, and
+  // for desktop-landed from the stop.
+  'desktop-start',
+  'desktop-mic-open',
+  'desktop-ready',
+  'desktop-first-text',
+  'desktop-stop',
+  'desktop-landed'
 ] as const
 
 export type DictationTimingEvent = (typeof DICTATION_TIMING_EVENTS)[number]
+
+export function isDictationTimingEvent(value: unknown): value is DictationTimingEvent {
+  return DICTATION_TIMING_EVENTS.some((event) => event === value)
+}
 
 export type DictationTimingFields = {
   /** The dictation's id, the one the phone sends the desktop. */

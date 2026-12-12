@@ -1,3 +1,7 @@
+import type {
+  DictationTimingEvent,
+  DictationTimingFields
+} from '../../../shared/speech/dictation/dictation-timing-trace-line'
 import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
 import type { DictationCleanupResult } from '../../../shared/speech/dictation/dictation-cleanup'
 import type {
@@ -57,4 +61,6 @@ export type SpeechApi = {
   onReady: (callback: (data: SpeechLifecycleEvent) => void) => () => void
   onStopped: (callback: (data: SpeechLifecycleEvent) => void) => () => void
   onError: (callback: (data: SpeechErrorEvent) => void) => () => void
+  /** One stage of this desktop's dictation for the timing trace (ids and numbers only). */
+  traceDictationTiming: (event: DictationTimingEvent, fields: DictationTimingFields) => void
 }

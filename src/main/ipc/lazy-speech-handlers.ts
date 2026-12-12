@@ -31,6 +31,14 @@ export function registerLazySpeechHandlers(
   let audioPortHandler: ((event: IpcMainEvent, sessionId: string) => void) | null = null
   const pendingAudioPortEvents: { event: IpcMainEvent; sessionId: string }[] = []
 
+  // The renderer's dictation stages for the timing trace; numbers and ids only, re-checked against its schema.
+  ipcMain.on('speech:traceDictationTiming', (_event, stage: unknown, fields: unknown) => {
+    void import('../diagnostics/dictation-timing-trace').then(
+      ({ traceDesktopDictationTiming }) => traceDesktopDictationTiming(stage, fields),
+      () => undefined
+    )
+  })
+
   ipcMain.on('speech:audioPort', (event, sessionId: string) => {
     if (audioPortHandler) {
       audioPortHandler(event, sessionId)
