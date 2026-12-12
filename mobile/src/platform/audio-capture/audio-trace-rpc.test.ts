@@ -14,6 +14,7 @@ describe('sendAudioTraceBatch', () => {
       }))
     }
     await expect(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
       sendAudioTraceBatch(client as never, batch, { device: 'Alex-iPhone', build: '1021' })
     ).resolves.toBe('ok')
     expect(client.sendRequest).toHaveBeenCalledWith(
@@ -37,6 +38,7 @@ describe('sendAudioTraceBatch', () => {
         _meta: { runtimeId: 'r' }
       }))
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     await expect(sendAudioTraceBatch(client as never, batch, {})).resolves.toBe('unsupported')
   })
 
@@ -46,6 +48,7 @@ describe('sendAudioTraceBatch', () => {
         throw new Error('socket closed')
       })
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     await expect(sendAudioTraceBatch(client as never, batch, {})).rejects.toThrow('socket closed')
   })
 })
