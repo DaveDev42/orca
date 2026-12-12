@@ -164,9 +164,6 @@ export function bindTerminalTextFieldSubmit(
         return onKeyChord?.(decision.input) ?? false
       case 'command':
         return onKeyCommand?.(decision.command) ?? false
-      default:
-        decision satisfies never
-        return false
     }
   }
   const captureKeyChord = (event: Event): void => {
