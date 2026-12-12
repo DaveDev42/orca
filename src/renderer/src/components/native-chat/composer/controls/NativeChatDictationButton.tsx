@@ -10,7 +10,8 @@ export function NativeChatDictationButton({
   isHoldMode,
   onToggle,
   onHoldStart,
-  onHoldEnd
+  onHoldEnd,
+  placement = 'composer'
 }: {
   disabled: boolean
   isDictating: boolean
@@ -18,6 +19,8 @@ export function NativeChatDictationButton({
   onToggle: () => void
   onHoldStart: () => void
   onHoldEnd: () => void
+  /** 'pane-title' draws it like a terminal pane header's other buttons; 'field' sits inside a text field. */
+  placement?: 'composer' | 'field' | 'pane-title'
 }): React.JSX.Element {
   const t = useTranslate()
   const label = isDictating
@@ -29,8 +32,8 @@ export function NativeChatDictationButton({
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant={isDictating ? 'secondary' : 'ghost'}
-          size="icon-sm"
+          variant={placement === 'pane-title' ? 'pane-title' : isDictating ? 'secondary' : 'ghost'}
+          size={placement === 'composer' ? 'icon-sm' : 'icon-xs'}
           aria-label={label}
           disabled={disabled}
           onClick={isHoldMode ? undefined : onToggle}
@@ -56,9 +59,15 @@ export function NativeChatDictationButton({
               onHoldEnd()
             }
           }}
-          className="pointer-coarse:size-11"
+          className={placement === 'composer' ? 'pointer-coarse:size-11' : undefined}
         >
-          {isDictating ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
+          {isDictating ? (
+            <Square
+              className={placement === 'composer' ? 'size-3.5 fill-current' : 'size-3 fill-current'}
+            />
+          ) : (
+            <Mic className={placement === 'composer' ? 'size-4' : 'size-3'} />
+          )}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
