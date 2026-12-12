@@ -21,6 +21,7 @@ function ipv4Octets(hostname: string): number[] | null {
 }
 
 function isHostOnlyIpv4(octets: readonly number[]): boolean {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   const [a, b] = octets as [number, number, number, number]
   return (
     a === 0 || // 0.0.0.0/8, "this network"

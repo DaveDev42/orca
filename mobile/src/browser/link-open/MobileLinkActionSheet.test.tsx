@@ -4,6 +4,7 @@ import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal
 
 const openExternalLink = vi.hoisted(() => vi.fn(async () => true))
 const writeText = vi.hoisted(() => vi.fn(async () => undefined))
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
 const sheet = vi.hoisted(() => ({ actions: [] as ActionSheetAction[], title: '' as unknown }))
 
 vi.mock('../../platform/external-links/external-link', () => ({ openExternalLink }))
