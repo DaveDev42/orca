@@ -20,6 +20,7 @@ describe('startMacOSNativeProviderSocket', () => {
     spawnMock.mockReset()
     connectMock.mockReset()
     spawnMock.mockImplementation(() => Object.assign(new EventEmitter(), { unref: vi.fn() }))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     connectMock.mockResolvedValue({} as net.Socket)
   })
 
@@ -36,6 +37,7 @@ describe('startMacOSNativeProviderSocket', () => {
         const started = await startMacOSNativeProviderSocket({
           helperExecutablePath: '/helper',
           isCurrent: () => true,
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
           providerProcess: { adopt: vi.fn() } as never
         })
         const [command, args, options] = spawnMock.mock.calls[0]
