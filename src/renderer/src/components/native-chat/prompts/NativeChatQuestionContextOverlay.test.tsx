@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { getByRole, queryByRole } from '@testing-library/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { isMacPlatform } from '../pane/routing/native-chat-shortcut'
 import { NativeChatQuestionCard } from './NativeChatQuestionCard'
 import {
@@ -45,14 +46,16 @@ describe('NativeChatQuestionContextOverlay invariants', () => {
   function renderCard(props: Partial<NativeChatQuestionCardProps>): void {
     act(() => {
       root.render(
-        <NativeChatQuestionCard
-          prompt={{
-            questions: [{ question: 'Default question', multiSelect: false, options: [] }]
-          }}
-          onAnswer={vi.fn()}
-          shouldFocus
-          {...props}
-        />
+        <TooltipProvider>
+          <NativeChatQuestionCard
+            prompt={{
+              questions: [{ question: 'Default question', multiSelect: false, options: [] }]
+            }}
+            onAnswer={vi.fn()}
+            shouldFocus
+            {...props}
+          />
+        </TooltipProvider>
       )
     })
   }

@@ -12,7 +12,8 @@ export function NativeChatDictationButton({
   onToggle,
   onHoldStart,
   onHoldEnd,
-  compact = false
+  compact = false,
+  placement = 'composer'
 }: {
   disabled: boolean
   isDictating: boolean
@@ -22,6 +23,8 @@ export function NativeChatDictationButton({
   onHoldEnd: () => void
   /** Compact 24px button for inline fields such as Needs-you "Other…" rows. */
   compact?: boolean
+  /** 'pane-title' draws it like a terminal pane header's other buttons; 'field' sits inside a text field. */
+  placement?: 'composer' | 'field' | 'pane-title'
 }): React.JSX.Element {
   const t = useTranslate()
   const label = isDictating
@@ -34,8 +37,16 @@ export function NativeChatDictationButton({
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant={isDictating ? 'secondary' : compact ? 'ghost-muted' : 'chat-ghost'}
-          size={compact ? 'icon-xs' : 'icon-sm'}
+          variant={
+            placement === 'pane-title'
+              ? 'pane-title'
+              : isDictating
+                ? 'secondary'
+                : compact
+                  ? 'ghost-muted'
+                  : 'chat-ghost'
+          }
+          size={placement === 'composer' && !compact ? 'icon-sm' : 'icon-xs'}
           aria-label={label}
           disabled={disabled}
           onClick={isHoldMode ? undefined : onToggle}
@@ -61,12 +72,24 @@ export function NativeChatDictationButton({
               onHoldEnd()
             }
           }}
-          className={compact ? 'pointer-coarse:size-8' : 'pointer-coarse:size-11'}
+          className={
+            compact
+              ? 'pointer-coarse:size-8'
+              : placement === 'composer'
+                ? 'pointer-coarse:size-11'
+                : undefined
+          }
         >
           {isDictating ? (
-            <Square className={compact ? 'size-3 fill-current' : 'size-3.5 fill-current'} />
+            <Square
+              className={
+                placement === 'composer' && !compact ? 'size-3.5 fill-current' : 'size-3 fill-current'
+              }
+            />
           ) : (
-            <Mic className={compact ? 'size-3.5' : 'size-4'} />
+            <Mic
+              className={compact ? 'size-3.5' : placement === 'composer' ? 'size-4' : 'size-3'}
+            />
           )}
         </Button>
       </TooltipTrigger>

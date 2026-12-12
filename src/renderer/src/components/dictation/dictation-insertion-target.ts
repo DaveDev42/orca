@@ -23,6 +23,7 @@ import {
   registerDictationComposerTarget,
   type DictationComposerTarget
 } from './dictation-composer-registry'
+import { readFocusedDictationEditor, type DictationEditorInsert } from './dictation-editor-target'
 
 export { registerDictationComposerTarget }
 
@@ -38,6 +39,8 @@ export type DictationInsertionTarget =
   | { kind: 'browser'; browserPageId: string }
   | { kind: 'text'; element: HTMLInputElement | HTMLTextAreaElement }
   | { kind: 'contentEditable'; element: HTMLElement }
+  /** A code editor that takes text through its own API (Monaco's EditContext is no text field). */
+  | { kind: 'editor'; insert: DictationEditorInsert; element: HTMLElement }
 
 const terminalTargets = new Map<string, TerminalInput>()
 
@@ -127,7 +130,8 @@ function readFocusedInsertionTarget(): DictationInsertionTarget | null {
     return null
   }
 
-  const composer = focusedDictationComposer()
+  // A focused code editor is no text field; it takes the words through its own API.
+  const composer = focusedDictationComposer() ?? readFocusedDictationEditor(activeElement)
   if (composer) {
     return composer
   }
@@ -215,6 +219,9 @@ export async function insertText(
   if (target.kind === 'terminal') {
     const input = terminalTargets.get(target.tabId)
     return input ? input.insert(spaced(text, previousText, ''), target.paneId) : false
+  }
+  if (target.kind === 'editor') {
+    return target.insert(text)
   }
   if (target.kind === 'browser') {
     // The page spaces the text from its own field.
