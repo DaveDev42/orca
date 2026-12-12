@@ -12,6 +12,7 @@ import { NativeChatComposerPrimaryButton } from '../../native-chat/composer/cont
 import { NativeChatAttachButton } from '../../native-chat/composer/controls/NativeChatAttachButton'
 import { NativeChatDictationButton } from '../../native-chat/composer/controls/NativeChatDictationButton'
 import { useNativeChatDictation } from '../../native-chat/composer/editor/use-native-chat-dictation'
+import { useDictationAutoSendTarget } from '../../dictation/dictation-auto-send'
 import { NativeChatComposerNotices } from '../../native-chat/composer/controls/NativeChatComposerNotices'
 import { useNativeChatComposerNotice } from '../../native-chat/composer/controls/use-native-chat-composer-notice'
 import { NativeChatPromptEditor } from '../../native-chat/composer/editor/NativeChatPromptEditor'
@@ -270,6 +271,7 @@ function BotItemCommentField({
     }
     setNotice(null)
   }
+  useDictationAutoSendTarget(box, send)
   // Stable identities let the memoized editor skip the per-keystroke render, as in chat.
   const editorChange = useLatestHandler((node: NativeChatComposerInput) => {
     shown.current = node.value

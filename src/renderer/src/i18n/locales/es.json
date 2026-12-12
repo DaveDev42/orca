@@ -24556,6 +24556,22 @@
         }
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "Detener tras una pausa",
+          "short": "Un dictado iniciado con un toque termina cuando dejas de hablar. Si mantienes pulsada la tecla o el micrófono, graba hasta que lo sueltes."
+        },
+        "desktopQuietStop": {
+          "label": "Duración de la pausa",
+          "short": "Más corta termina antes el dictado en este equipo cuando dejas de hablar."
+        },
+        "desktopAutoSend": {
+          "label": "Enviar tras una pausa",
+          "short": "Un mensaje de chat o comentario dictado se envía cuando la pausa termina el dictado."
+        },
+        "desktopTerminalEnter": {
+          "label": "Pulsar Enter en terminales tras una pausa",
+          "short": "Ejecuta la línea dictada. Desactivado, las palabras esperan en el terminal para que las revises."
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} no admite {{language}}, así que detecta el idioma por sí mismo.",
           "auto": "Detectar automáticamente",

@@ -1,5 +1,5 @@
-import { DEFAULT_AUTO_STOP_SILENCE_MS } from '../../../src/shared/speech/dictation/dictation-auto-stop-window'
-// Adaptive energy VAD for ending a tap-mode dictation once the speaker stops talking.
+import { DEFAULT_AUTO_STOP_SILENCE_MS } from './dictation-auto-stop-window'
+// Adaptive energy VAD for ending a tap-mode dictation once the speaker stops talking, on the phone and the desktop.
 // The meter's own analyzer reads "speech" against a slow noise floor and feeds a minutes-long
 // forgotten-mic guard; this one decides in about a second and a half, so it must cope with a
 // loud steady floor (a car on the road) where a fixed threshold would never see silence.
@@ -57,6 +57,8 @@ const FLOOR_RISE_VOICED_PER_FRAME = 1.003
 export type AutoStopVad = {
   /** Feeds one window of mono samples (-1..1); true once, when speech has ended. */
   readonly push: (samples: Float32Array, durationMs: number) => boolean
+  /** The same, from a window's RMS: the desktop's capture worklet sends levels, not samples. */
+  readonly pushRms: (rms: number, durationMs: number) => boolean
   readonly reset: () => void
   /** The silence after speech that ends the dictation, from the next push on. */
   readonly setSilenceMs: (ms: number) => void
@@ -139,7 +141,7 @@ export function createAutoStopVad(endAfterSilenceMs = AUTO_STOP_SILENCE_MS): Aut
     silenceMs = Math.max(silenceMs, recent.length * durationMs)
   }
 
-  function push(samples: Float32Array, durationMs: number): boolean {
+  function pushRms(rms: number, durationMs: number): boolean {
     if (ended) {
       return false
     }
@@ -147,7 +149,6 @@ export function createAutoStopVad(endAfterSilenceMs = AUTO_STOP_SILENCE_MS): Aut
       settledMs += durationMs
       return false
     }
-    const rms = rmsOf(samples)
     if (calibratedMs < AUTO_STOP_CALIBRATION_MS) {
       calibratedMs += durationMs
       calibrationMin = Math.min(calibrationMin, rms)
@@ -214,7 +215,8 @@ export function createAutoStopVad(endAfterSilenceMs = AUTO_STOP_SILENCE_MS): Aut
   }
 
   return {
-    push,
+    push: (samples, durationMs) => pushRms(rmsOf(samples), durationMs),
+    pushRms,
     reset,
     setSilenceMs: (ms) => {
       endSilenceMs = ms

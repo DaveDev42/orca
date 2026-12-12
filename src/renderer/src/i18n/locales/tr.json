@@ -25215,6 +25215,22 @@
         "composerMarkdownSearchRichText": "zengin metin"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "Duraklamadan sonra durdur",
+          "short": "Dokunarak başlattığınız dikte, konuşmayı bıraktığınızda biter. Tuşu veya mikrofonu basılı tutarsanız bırakana kadar kaydeder."
+        },
+        "desktopQuietStop": {
+          "label": "Duraklama süresi",
+          "short": "Daha kısa, konuşmayı bıraktıktan sonra bu bilgisayardaki dikteyi daha erken bitirir."
+        },
+        "desktopAutoSend": {
+          "label": "Duraklamadan sonra gönder",
+          "short": "Dikte ettiğiniz sohbet mesajı veya yorum, duraklama dikteyi bitirince gönderilir."
+        },
+        "desktopTerminalEnter": {
+          "label": "Duraklamadan sonra terminallerde Enter'a bas",
+          "short": "Dikte edilen satırı çalıştırır. Kapalıyken sözcükler kontrol etmeniz için terminalde bekler."
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} {{language}} dilini desteklemiyor, bu yüzden dili kendisi algılar.",
           "auto": "Otomatik algıla",

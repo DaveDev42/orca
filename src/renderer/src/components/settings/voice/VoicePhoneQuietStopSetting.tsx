@@ -15,36 +15,36 @@ const SECOND_UNIT_FORMAT: Intl.NumberFormatOptions = {
   maximumFractionDigits: 1
 }
 
-/** How long a paired phone waits after you stop talking before it ends a tap-started dictation. */
-export function VoicePhoneQuietStopSetting({
-  voiceSettings,
-  onUpdateVoiceSettings
+/** A pause length in seconds from the auto-stop range; the phone's and this computer's rows share it. */
+export function VoiceQuietWindowSetting({
+  label,
+  description,
+  currentMs,
+  disabled,
+  onChange
 }: {
-  voiceSettings: VoiceSettings
-  onUpdateVoiceSettings: (updates: Partial<VoiceSettings>) => void
+  label: string
+  description: string
+  currentMs: number
+  disabled?: boolean
+  onChange: (ms: number) => void
 }): React.JSX.Element {
-  const t = useTranslate()
   const intlLocale = useIntlLocale()
   const labelId = useId()
-  const current = autoStopSilenceMs(voiceSettings)
   // A value saved some other way still shows as itself.
-  const choices = CHOICES_MS.some((ms) => ms === current)
+  const choices = CHOICES_MS.some((ms) => ms === currentMs)
     ? CHOICES_MS
-    : [...CHOICES_MS, current].toSorted((a, b) => a - b)
+    : [...CHOICES_MS, currentMs].toSorted((a, b) => a - b)
   return (
     <SettingsRow
-      label={t('components.settings.voice.phoneQuietStop.label', 'Phone stops after a pause of')}
-      description={t(
-        'components.settings.voice.phoneQuietStop.short',
-        'Shorter ends phone dictation sooner after you stop talking.'
-      )}
+      label={label}
+      description={description}
       labelId={labelId}
       control={
         <Select
-          value={String(current)}
-          onValueChange={(value) =>
-            onUpdateVoiceSettings({ mobileAutoStopSilenceMs: Number(value) })
-          }
+          value={String(currentMs)}
+          disabled={disabled}
+          onValueChange={(value) => onChange(Number(value))}
         >
           <SelectTrigger size="sm" className="min-w-32" aria-labelledby={labelId}>
             <SelectValue />
@@ -58,6 +58,28 @@ export function VoicePhoneQuietStopSetting({
           </SelectContent>
         </Select>
       }
+    />
+  )
+}
+
+/** How long a paired phone waits after you stop talking before it ends a tap-started dictation. */
+export function VoicePhoneQuietStopSetting({
+  voiceSettings,
+  onUpdateVoiceSettings
+}: {
+  voiceSettings: VoiceSettings
+  onUpdateVoiceSettings: (updates: Partial<VoiceSettings>) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <VoiceQuietWindowSetting
+      label={t('components.settings.voice.phoneQuietStop.label', 'Phone stops after a pause of')}
+      description={t(
+        'components.settings.voice.phoneQuietStop.short',
+        'Shorter ends phone dictation sooner after you stop talking.'
+      )}
+      currentMs={autoStopSilenceMs(voiceSettings)}
+      onChange={(ms) => onUpdateVoiceSettings({ mobileAutoStopSilenceMs: ms })}
     />
   )
 }

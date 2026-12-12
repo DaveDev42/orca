@@ -293,3 +293,53 @@ describe('createAutoStopVad', () => {
     expect(feeder.ends).toBe(2)
   })
 })
+
+// The desktop's capture worklet sends one RMS per 50 ms window instead of samples.
+describe('createAutoStopVad pushRms (desktop levels)', () => {
+  function feedRms(vad: ReturnType<typeof createAutoStopVad>, levels: readonly number[]): number {
+    let t = 0
+    let endedAt = -1
+    for (const level of levels) {
+      t += FRAME_MS
+      if (vad.pushRms(level, FRAME_MS) && endedAt < 0) {
+        endedAt = t
+      }
+    }
+    return endedAt
+  }
+  const frames = (ms: number, level: (index: number) => number): number[] =>
+    Array.from({ length: ms / FRAME_MS }, (_, index) => level(index))
+  const floor = (ms: number): number[] => frames(ms, () => QUIET.floor)
+  const speech = (ms: number): number[] =>
+    frames(ms, (index) => QUIET.speech * SPEECH_ENVELOPE[index % SPEECH_ENVELOPE.length])
+
+  it('ends one window after the speaker stops, like push with the same levels', () => {
+    const levels = [...floor(PRELUDE_MS), ...speech(2000), ...floor(4000)]
+    const endedAt = feedRms(createAutoStopVad(), levels)
+    const stoppedAt = PRELUDE_MS + 2000
+    expect(endedAt - stoppedAt).toBeGreaterThanOrEqual(AUTO_STOP_SILENCE_MS - 300)
+    expect(endedAt - stoppedAt).toBeLessThan(AUTO_STOP_SILENCE_MS + 200)
+  })
+
+  it('does not end on pauses shorter than the window', () => {
+    const vad = createAutoStopVad()
+    vad.setSilenceMs(1600)
+    const levels = [
+      ...floor(PRELUDE_MS),
+      ...speech(1500),
+      ...floor(1000),
+      ...speech(1500),
+      ...floor(1200),
+      ...speech(1500)
+    ]
+    expect(feedRms(vad, levels)).toBe(-1)
+    expect(vad.speechStarted()).toBe(true)
+  })
+
+  it('takes a new window between pushes', () => {
+    const vad = createAutoStopVad()
+    vad.setSilenceMs(800)
+    const endedAt = feedRms(vad, [...floor(PRELUDE_MS), ...speech(1500), ...floor(3000)])
+    expect(endedAt - (PRELUDE_MS + 1500)).toBeLessThan(800 + 200)
+  })
+})

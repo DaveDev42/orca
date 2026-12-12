@@ -12,7 +12,10 @@ import {
   DICTATION_SAMPLE_RATE,
   PCM_BYTES_PER_SAMPLE
 } from '../../../src/shared/rpc-contract/speech/speech-params'
-import { AUTO_STOP_SILENCE_MS, createAutoStopVad } from '../dictation/dictation-auto-stop-vad'
+import {
+  AUTO_STOP_SILENCE_MS,
+  createAutoStopVad
+} from '../../../src/shared/speech/dictation/dictation-auto-stop-vad'
 import type { DictationCapture } from '../platform/audio-capture/dictation-capture-contract'
 
 const WINDOW_MS = 50

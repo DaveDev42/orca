@@ -25207,6 +25207,22 @@
         "composerMarkdownSearchRichText": "Rich Text"
       },
       "voice": {
+        "desktopAutoStop": {
+          "label": "Nach einer Pause beenden",
+          "short": "Ein per Tippen gestartetes Diktat endet, wenn du aufhörst zu sprechen. Gedrückte Taste oder Mikrofon nimmt bis zum Loslassen auf."
+        },
+        "desktopQuietStop": {
+          "label": "Pausenlänge",
+          "short": "Kürzer beendet das Diktat auf diesem Computer früher, nachdem du aufhörst zu sprechen."
+        },
+        "desktopAutoSend": {
+          "label": "Nach einer Pause senden",
+          "short": "Eine diktierte Chatnachricht oder ein Kommentar wird gesendet, wenn die Pause das Diktat beendet."
+        },
+        "desktopTerminalEnter": {
+          "label": "Nach einer Pause in Terminals Enter drücken",
+          "short": "Führt die diktierte Zeile aus. Aus bleiben die Wörter zur Prüfung im Terminal."
+        },
         "dictationLanguage": {
           "unsupported": "{{model}} unterstützt {{language}} nicht und erkennt die Sprache daher selbst.",
           "auto": "Automatisch erkennen",
