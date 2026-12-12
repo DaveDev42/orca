@@ -12,6 +12,7 @@ import { isMacPlatform } from '@/lib/keyboard/native-chat-shortcut'
 import { APPROVAL_DECLINE_WORDS_MAX_LENGTH } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-decline'
 import { replacesComposerMidDraft } from '@/lib/text-input/focus/native-chat-prompt-card-draft-handoff'
 import type { NativeChatApprovalDeclineWords } from './use-native-chat-approval-decline-words'
+import { FieldDictationMic } from '../composer/controls/FieldDictationMic'
 
 /** An approval card's footer: a reply field across the card, above the answers.
  *  Typing on the card starts the reply: a character key moves focus here, which takes that key. Not
@@ -59,40 +60,46 @@ export function NativeChatApprovalReplyFooter({
       data-native-chat-dock-pinned=""
       className="@container flex shrink-0 flex-col gap-3"
     >
-      <ImeTextarea
-        ref={inputRef}
-        dir="auto"
-        rows={1}
-        aria-label={words.placeholder}
-        disabled={words.disabled}
-        value={words.value}
-        maxLength={APPROVAL_DECLINE_WORDS_MAX_LENGTH}
-        onChange={(event) => words.onChange(event.target.value)}
-        onKeyDown={(event) => {
-          const enter = nativeChatEnterAction(event, sendShortcut, isMacPlatform())
-          if (enter === 'send' || enter === 'alternate') {
-            event.preventDefault()
-            if (!event.repeat && typed) {
-              words.onSend()
+      <div className="relative">
+        <ImeTextarea
+          ref={inputRef}
+          dir="auto"
+          rows={1}
+          data-dictation-mic
+          aria-label={words.placeholder}
+          disabled={words.disabled}
+          value={words.value}
+          maxLength={APPROVAL_DECLINE_WORDS_MAX_LENGTH}
+          onChange={(event) => words.onChange(event.target.value)}
+          onKeyDown={(event) => {
+            const enter = nativeChatEnterAction(event, sendShortcut, isMacPlatform())
+            if (enter === 'send' || enter === 'alternate') {
+              event.preventDefault()
+              if (!event.repeat && typed) {
+                words.onSend()
+              }
+              return
             }
-            return
-          }
-          // A text area does not break the line on Alt+Enter on every platform.
-          if (enter === 'newline' && event.altKey) {
-            event.preventDefault()
-            event.currentTarget.ownerDocument.execCommand('insertText', false, '\n')
-            return
-          }
-          // Esc clears typed words; on an empty line it reaches the card's cancel.
-          if (event.key === 'Escape' && !event.nativeEvent.isComposing && words.value !== '') {
-            event.preventDefault()
-            event.stopPropagation()
-            words.onChange('')
-          }
-        }}
-        placeholder={words.placeholder}
-        className="scrollbar-sleek block max-h-[calc(6lh+var(--spacing)*5+2px)] w-full resize-none overflow-y-auto rounded-lg border border-foreground/20 bg-background px-3 py-2.5 dark:bg-background/60 text-sm text-foreground outline-none transition-colors [field-sizing:content] placeholder:text-muted-foreground hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:opacity-50"
-      />
+            // A text area does not break the line on Alt+Enter on every platform.
+            if (enter === 'newline' && event.altKey) {
+              event.preventDefault()
+              event.currentTarget.ownerDocument.execCommand('insertText', false, '\n')
+              return
+            }
+            // Esc clears typed words; on an empty line it reaches the card's cancel.
+            if (event.key === 'Escape' && !event.nativeEvent.isComposing && words.value !== '') {
+              event.preventDefault()
+              event.stopPropagation()
+              words.onChange('')
+            }
+          }}
+          placeholder={words.placeholder}
+          className="scrollbar-sleek block max-h-[calc(6lh+var(--spacing)*5+2px)] w-full resize-none overflow-y-auto rounded-lg border border-foreground/20 bg-background py-2.5 pr-10 pl-3 dark:bg-background/60 text-sm text-foreground outline-none transition-colors [field-sizing:content] placeholder:text-muted-foreground hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:opacity-50"
+        />
+        <div className="absolute right-2 bottom-2">
+          <FieldDictationMic inputRef={inputRef} disabled={words.disabled} />
+        </div>
+      </div>
       <div
         className={cn(
           'flex max-w-full flex-wrap items-center justify-end gap-2 @max-sm:gap-1 @max-sm:[&>button]:px-2.5',

@@ -18,7 +18,7 @@ export function registerDictationAutoSend(root: HTMLElement, send: AutoSend): ()
   }
 }
 
-/** The element the words went into, or null for a terminal or a page, which have no draft to send. */
+/** The element the words went into, or null for a terminal, a page or a code editor, which have no draft to send. */
 function targetElement(target: DictationInsertionTarget): Element | null {
   switch (target.kind) {
     case 'composer':
@@ -28,6 +28,7 @@ function targetElement(target: DictationInsertionTarget): Element | null {
       return target.element
     case 'terminal':
     case 'browser':
+    case 'editor':
       return null
   }
 }
