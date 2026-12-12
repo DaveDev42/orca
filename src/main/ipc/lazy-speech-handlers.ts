@@ -39,6 +39,12 @@ export function registerLazySpeechHandlers(
     pendingAudioPortEvents.push({ event, sessionId })
   })
 
+  // A composer taking focus re-warms the model; this stays out of the lazy group so it never loads the handlers.
+  ipcMain.handle('speech:prewarm', async () => {
+    const { requestSpeechModelPrewarm } = await import('../speech/speech-model-warmup')
+    requestSpeechModelPrewarm()
+  })
+
   registerLazyIpcHandleGroup(SPEECH_IPC_CHANNELS, async (ipc) => {
     const [, { registerSpeechHandlers }] = await Promise.all([
       ensureSpeechServiceFactories(),

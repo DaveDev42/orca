@@ -20,6 +20,8 @@ const audioPorts = new Map<string, MessagePort>()
 
 export const speechApi = {
   getCatalog: (): Promise<SpeechModelManifest[]> => ipcRenderer.invoke('speech:getCatalog'),
+  /** Loads the selected on-device model ahead of a likely dictation; a no-op when it is loaded or voice is off. */
+  prewarm: (): Promise<void> => ipcRenderer.invoke('speech:prewarm'),
   getModelStates: (): Promise<SpeechModelState[]> => ipcRenderer.invoke('speech:getModelStates'),
   getOpenAiApiKeyStatus: (): Promise<{
     configured: boolean
