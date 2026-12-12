@@ -25161,6 +25161,10 @@
         "phoneQuietStop": {
           "label": "El teléfono se detiene tras una pausa de",
           "short": "Más corto termina antes el dictado en el teléfono cuando dejas de hablar."
+        },
+        "dictationCues": {
+          "label": "Sonidos de inicio y fin",
+          "short": "Un tono breve cuando el dictado empieza a escuchar y cuando se detiene."
         }
       },
       "advanced": {

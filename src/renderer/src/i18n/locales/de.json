@@ -25912,6 +25912,10 @@
         "phoneQuietStop": {
           "label": "Telefon stoppt nach einer Pause von",
           "short": "Kürzer beendet das Diktat auf dem Telefon früher, nachdem du aufhörst zu sprechen."
+        },
+        "dictationCues": {
+          "label": "Start- und Stopptöne",
+          "short": "Ein kurzer Ton, wenn das Diktat zuzuhören beginnt und wenn es endet."
         }
       },
       "advanced": {
