@@ -143,6 +143,8 @@ export type VoiceSettings = {
   desktopAutoSend?: boolean
   /** A terminal gets Enter after a pause-ended dictation; Enter runs the line, so it is its own switch. Absent = off. */
   desktopTerminalAutoEnter?: boolean
+  /** Short tones when a dictation starts and stops on this computer, like the phone's. Absent = on. */
+  dictationCues?: boolean
   /** 'off' keeps on-device recognition on the CPU, for machines whose GPU driver hard-crashes. Absent = 'auto'. */
   speechGpu?: SpeechGpuMode
   /** Personal dictionary, used in every repo; each repo adds its own Repo.dictationTerms. */

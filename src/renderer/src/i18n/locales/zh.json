@@ -25279,6 +25279,10 @@
         "phoneQuietStop": {
           "label": "手机在停顿多久后停止",
           "short": "越短，停止说话后手机听写越早结束。"
+        },
+        "dictationCues": {
+          "label": "开始和停止提示音",
+          "short": "听写开始聆听和停止时播放短促提示音。"
         }
       },
       "advanced": {
