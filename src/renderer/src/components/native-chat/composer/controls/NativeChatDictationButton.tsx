@@ -81,10 +81,11 @@ export function NativeChatDictationButton({
                 : undefined
           }
         >
+          {/* Pulses while recording, like the pill's grapes at rest. */}
           <Mic
             className={cn(
               compact ? 'size-3.5' : placement === 'composer' ? 'size-4' : 'size-3',
-              isDictating && '[&>rect]:fill-current'
+              isDictating && 'animate-pulse motion-reduce:animate-none [&>rect]:fill-current'
             )}
           />
         </Button>
