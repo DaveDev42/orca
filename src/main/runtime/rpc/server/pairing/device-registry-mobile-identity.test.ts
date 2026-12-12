@@ -72,6 +72,7 @@ describe('mobile device identity', () => {
     const older = registry.addDevice('Mobile 1/3/2026', 'mobile')
     registry.setMobileIdentity(older.deviceId, { ...iphone, deviceName: 'iPhone' })
     const file = join(dir, DEVICE_REGISTRY_FILENAME)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test reads back a JSON row it just wrote.
     const rows = JSON.parse(readFileSync(file, 'utf8')) as { deviceId: string; name: string }[]
     rows.find((row) => row.deviceId === older.deviceId)!.name = 'iPhone'
     writeFileSync(file, JSON.stringify(rows))

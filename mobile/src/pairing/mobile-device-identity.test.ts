@@ -43,6 +43,7 @@ describe('mobile device identity', () => {
         _meta: { runtimeId: 'r' }
       }))
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     await declareMobileDevice(accepted as never)
     expect(accepted.sendRequest).toHaveBeenCalledWith(
       'pairing.declareMobileDevice',
@@ -54,6 +55,7 @@ describe('mobile device identity', () => {
         throw new Error('unknown_method')
       })
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     await expect(declareMobileDevice(refused as never)).resolves.toBe(false)
   })
 
@@ -72,6 +74,7 @@ describe('mobile device identity', () => {
 
   it('declares once per connection and again when the name changes while connected', async () => {
     const declare = vi.fn(async () => true)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     const sync = createMobileDeviceDeclarationSync({ sendRequest: vi.fn() } as never, declare)
     sync.sync('connected')
     sync.sync('connected')

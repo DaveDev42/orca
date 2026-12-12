@@ -42,6 +42,7 @@ export function parseMobileDeviceIdentity(value: unknown): MobileDeviceIdentity 
     buildNumber: 32
   }
   for (const key of IDENTITY_KEYS) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
     const field = (value as Record<string, unknown>)[key]
     if (typeof field === 'string' && field.length > 0 && field.length <= limits[key]) {
       out[key] = field
