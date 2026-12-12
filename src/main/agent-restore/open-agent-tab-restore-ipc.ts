@@ -13,6 +13,7 @@ function readScanRequests(value: unknown): { host: string; sessionIds: string[] 
     return []
   }
   return value.slice(0, MAX_HOSTS).flatMap((raw) => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
     const entry = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
     const host = typeof entry.host === 'string' ? entry.host : ''
     const ids = Array.isArray(entry.sessionIds)

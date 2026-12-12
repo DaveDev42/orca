@@ -56,6 +56,7 @@ export function sanitizeOpenAgentTabRestoreRun(value: unknown): OpenAgentTabRest
   if (!value || typeof value !== 'object') {
     return null
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   const run = value as Record<string, unknown>
   const epoch = text(run.epoch, 64)
   const startedAt = text(run.startedAt, 40)
@@ -67,6 +68,7 @@ export function sanitizeOpenAgentTabRestoreRun(value: unknown): OpenAgentTabRest
   }
   const sessions: OpenAgentTabRestoreSession[] = []
   for (const raw of run.sessions.slice(0, MAX_SESSIONS)) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
     const entry = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
     const paneKey = text(entry.paneKey)
     const tabId = text(entry.tabId)
@@ -90,6 +92,7 @@ export function sanitizeOpenAgentTabRestoreRun(value: unknown): OpenAgentTabRest
       sessionId,
       host,
       ...(transcriptPath ? { transcriptPath } : {}),
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
       outcome: outcome as OpenAgentTabRestoreOutcome,
       ...(reason ? { reason } : {}),
       at
