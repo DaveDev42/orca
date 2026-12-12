@@ -149,7 +149,9 @@ describe('native speech server, page with the session extensions', () => {
 
   it('reports none for a binary that cannot prewarm', async () => {
     const { server, engine } = serverWith(true)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only implements the members the unit under test touches.
     engine.start.mockResolvedValueOnce({ started: true, locale: 'ko-KR' } as never)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
     const reply = (await server.serve({ action: 'start', locale: 'ko' })) as {
       info: { prewarm: string; engine: string | null }
     }
