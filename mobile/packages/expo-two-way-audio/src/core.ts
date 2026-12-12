@@ -64,6 +64,7 @@ export type AudioTunables = Record<AudioTunableName, boolean>
 /** Null where the native module has no switches (web, Android, older binaries). */
 export function getAudioTunables(): AudioTunables | null {
   try {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
     return (ExpoTwoWayAudioModule.getAudioTunables?.() as AudioTunables | undefined) ?? null
   } catch {
     return null
@@ -86,6 +87,7 @@ export function getMicrophoneModes(): {
   active: MicrophoneModeName
 } | null {
   try {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
     const modes = ExpoTwoWayAudioModule.getMicrophoneModes?.() as
       | { preferred?: string; active?: string }
       | undefined

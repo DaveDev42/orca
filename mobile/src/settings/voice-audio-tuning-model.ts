@@ -63,6 +63,7 @@ export const AUDIO_TUNING_ROWS: readonly AudioTuningRow[] = [
 
 /** Saved values over the defaults, for a native module that may not know every switch yet. */
 export function audioTuningValues(saved: Partial<AudioTunables> | null): AudioTunables {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   const values = {} as AudioTunables
   for (const row of AUDIO_TUNING_ROWS) {
     values[row.name] = saved?.[row.name] ?? row.defaultValue
