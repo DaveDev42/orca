@@ -32,6 +32,7 @@ import {
   type HideablePaneHeaderButton
 } from '#shared/workspace-layout/pane-header-buttons'
 import { PaneHeaderTitle } from './PaneHeaderTitle'
+import { TerminalPaneDictationButton } from './TerminalPaneDictationButton'
 import { usePaneHeaderTabSources } from './use-pane-header-title'
 import {
   SESSION_RESTORED_BANNER_TEXT,
@@ -335,6 +336,9 @@ export default function TerminalPaneHeaderOverlay({
                     worktreeId={worktreeId}
                     paneKey={makePaneKey(tabId, pane.leafId)}
                   />
+                ) : null}
+                {isActivePane && !canShowTerminal ? (
+                  <TerminalPaneDictationButton pane={pane} managerRef={managerRef} />
                 ) : null}
                 {shownButtons.includes('split') ? (
                   <TerminalPaneSplitButton
