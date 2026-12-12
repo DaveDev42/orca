@@ -30,6 +30,7 @@ import {
   type PaneHeaderAction
 } from '../../pane-header/PaneHeaderButtons'
 import { PaneHeaderTitle } from './PaneHeaderTitle'
+import { TerminalPaneDictationButton } from './TerminalPaneDictationButton'
 import { usePaneHeaderTabSources } from '@/components/tab-bar/terminal-tabs/use-pane-header-title'
 import {
   SESSION_RESTORED_BANNER_TEXT,
@@ -332,6 +333,9 @@ export default function TerminalPaneHeaderOverlay({
             </div>
             {showAlwaysOnHeaders || hasPaneHeader ? (
               <PaneHeaderButtons surface={surface} actions={buttons}>
+                {isActivePane && !canShowTerminal ? (
+                  <TerminalPaneDictationButton pane={pane} managerRef={managerRef} />
+                ) : null}
                 <PaneHeaderEndButtons {...paneEndActions(pane.id)} />
               </PaneHeaderButtons>
             ) : null}

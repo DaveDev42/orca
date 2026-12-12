@@ -13,7 +13,8 @@ export function NativeChatDictationButton({
   onToggle,
   onHoldStart,
   onHoldEnd,
-  compact = false
+  compact = false,
+  placement = 'composer'
 }: {
   disabled: boolean
   isDictating: boolean
@@ -23,6 +24,8 @@ export function NativeChatDictationButton({
   onHoldEnd: () => void
   /** Compact 24px button for inline fields such as Needs-you "Other…" rows. */
   compact?: boolean
+  /** 'pane-title' draws it like a terminal pane header's other buttons; 'field' sits inside a text field. */
+  placement?: 'composer' | 'field' | 'pane-title'
 }): React.JSX.Element {
   const t = useTranslate()
   const label = isDictating
@@ -35,8 +38,14 @@ export function NativeChatDictationButton({
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant={compact && !isDictating ? 'ghost-muted' : 'chat-ghost'}
-          size={compact ? 'icon-xs' : 'icon-sm'}
+          variant={
+            placement === 'pane-title'
+              ? 'pane-title'
+              : compact && !isDictating
+                ? 'ghost-muted'
+                : 'chat-ghost'
+          }
+          size={placement === 'composer' && !compact ? 'icon-sm' : 'icon-xs'}
           aria-label={label}
           disabled={disabled}
           onClick={isHoldMode ? undefined : onToggle}
@@ -62,13 +71,19 @@ export function NativeChatDictationButton({
               onHoldEnd()
             }
           }}
-          className={compact ? 'pointer-coarse:size-8' : 'pointer-coarse:size-11'}
+          className={
+            compact
+              ? 'pointer-coarse:size-8'
+              : placement === 'composer'
+                ? 'pointer-coarse:size-11'
+                : undefined
+          }
         >
           {/* The filled capsule reads as on by shape, without a background that competes with Send. */}
           <Mic
             aria-hidden
             className={cn(
-              compact ? 'size-3.5' : 'size-4',
+              compact ? 'size-3.5' : placement === 'composer' ? 'size-4' : 'size-3',
               isDictating && 'text-foreground [&>rect]:fill-current'
             )}
           />
