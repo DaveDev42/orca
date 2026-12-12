@@ -132,7 +132,9 @@ export function useKeyboardLayoutTrace(
   const altScreen = metrics?.altScreen
   // Read at trace time: the controller object changes every render, the readings below are the keys.
   const latest = useRef({ controller, layout })
-  latest.current = { controller, layout }
+  useEffect(() => {
+    latest.current = { controller, layout }
+  })
   useEffect(() => {
     const read = (): void => {
       try {

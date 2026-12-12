@@ -39,7 +39,8 @@ function decisionLabel(decision: ReturnType<typeof resolveTerminalHardwareKey>):
       }
     case 'command':
       return { decision: `command:${decision.command}` }
-    default:
+    case 'pass':
+    case 'consume':
       return { decision: decision.kind }
   }
 }
