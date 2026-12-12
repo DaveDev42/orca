@@ -79,11 +79,13 @@ export function NativeChatDictationButton({
                 : undefined
           }
         >
+          {/* Pulses while recording, like the pill's grapes at rest. */}
           <Mic
             aria-hidden
             className={cn(
               compact ? 'size-3.5' : placement === 'composer' ? 'size-4' : 'size-3',
-              isDictating && 'text-foreground opacity-65 forced-colors:opacity-100'
+              isDictating &&
+                'animate-pulse text-foreground motion-reduce:animate-none motion-reduce:opacity-65 forced-colors:opacity-100'
             )}
           >
             {/* Sound arcs, so the outline mic reads as on without relying on color. */}
