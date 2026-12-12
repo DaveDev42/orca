@@ -10,6 +10,7 @@ describe('workspaceRunsOnServer with twin rows', () => {
     const worktreeId = `${repoId}::/work/app`
     registerServerPortForwardStateAccessor(
       () =>
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
         ({
           settings: null,
           runtimeEnvironments: [{ id: 'env-1' }],
