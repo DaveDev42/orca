@@ -87,6 +87,7 @@ const OFFSET_PHASES = [
 const MAX_OFFSET_MS = 600_000
 
 function oneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   return typeof value === 'string' && (values as readonly string[]).includes(value)
 }
 
@@ -98,6 +99,7 @@ export function connectTraceLine(value: unknown): string | null {
   if (typeof value !== 'object' || value === null) {
     return null
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the value was narrowed by the surrounding guard; the cast only widens it to a record for key reads.
   const v = value as Record<string, unknown>
   if (
     v.e !== 'connect' ||

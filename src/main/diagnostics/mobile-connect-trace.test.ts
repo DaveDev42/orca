@@ -53,6 +53,7 @@ describe('mobile connect trace line', () => {
     expect(line).not.toContain('192.168')
     expect(line).not.toContain('example')
     expect(line).not.toContain('secret')
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test reads back a JSON row it just wrote.
     const parsed = JSON.parse(line ?? 'null') as Record<string, unknown>
     expect(Object.keys(parsed).sort()).toEqual(
       ['e', 'e2ee', 'last', 'open', 'path', 'relay', 'reused', 'rpc', 'trig'].sort()
@@ -82,6 +83,7 @@ describe('mobile connect trace line', () => {
       open: 2612,
       probe: 13
     })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test reads back a JSON row it just wrote.
     const odd = JSON.parse(
       connectTraceLine({ ...attempt, bg: 2, probeOut: 'maybe', raceOut: 'tie', race: -5 }) ?? 'null'
     ) as Record<string, unknown>
@@ -119,6 +121,7 @@ describe('mobile connect trace writer', () => {
     expect(result).toEqual({ appended: 1 })
     const rows = readFileSync(filePath, 'utf8').trim().split('\n')
     expect(rows).toHaveLength(1)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test reads back a JSON row it just wrote.
     const row = JSON.parse(rows[0] ?? '{}') as Record<string, unknown>
     expect(row).toMatchObject({ boot: 'ct-1', dev: 'Alex-iPhone15Pro', build: '1040', n: 1 })
     expect(JSON.parse(String(row.t))).toMatchObject({ trig: 'foreground', frame: 4380 })
