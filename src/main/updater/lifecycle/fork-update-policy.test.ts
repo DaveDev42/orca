@@ -24,6 +24,7 @@ const { autoUpdater, nativeUpdater, appState, fetchReleaseFeedTags, fetchNewerRe
       appState: { version: '1.4.304-dave.1' },
       fetchReleaseFeedTags: vi.fn(),
       // null = use the real feed selection (driven by fetchReleaseFeedTags).
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture typed for the call under test.
       fetchNewerReleaseTags: { override: null as null | (() => Promise<unknown>) }
     }
   })
