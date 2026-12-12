@@ -3,6 +3,7 @@ import { useAppStore } from '../../../../store/index'
 import { dispatchDictationControl } from '../../../dictation/dictation-control-events'
 
 export function useNativeChatDictation(
+  /** Focused before a start, so the words land there: a composer, a field, or a terminal pane. */
   textareaRef: RefObject<{ focus: () => void } | null>,
   disabled: boolean
 ): {
