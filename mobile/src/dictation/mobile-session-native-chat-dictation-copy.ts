@@ -14,6 +14,8 @@ export const nativeChatDictationCopy = {
       'session.useNativeChatDictation.stoppedAtCloudLimit',
       'Dictation stopped at the 10-minute cloud limit.'
     ),
+  stoppedAfterQuiet: () =>
+    translate('session.useNativeChatDictation.stoppedAfterQuiet', 'Stopped when you went quiet'),
   stoppedAfterSilence: (seconds: number) =>
     translate(
       'session.useNativeChatDictation.stoppedAfterSilenceSeconds',

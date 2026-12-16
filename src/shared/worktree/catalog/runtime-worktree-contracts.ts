@@ -196,6 +196,8 @@ export type RuntimeSpeechSetupState = {
   removeFillerWords: boolean
   /** Seconds of silence that end a tap-started dictation; null never. Absent from older hosts (60). */
   stopAfterSilenceSeconds?: number | null
+  /** Ms of quiet after speech that ends a tap-started dictation on the phone; null or absent from older hosts never. */
+  quietStopMs?: number | null
   /** ...and spell these terms, repo terms first; absent from older hosts. */
   dictationTerms?: DictationTerm[]
   models: RuntimeSpeechModelSummary[]

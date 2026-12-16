@@ -18,6 +18,7 @@ import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { dictationFailureMessage, isDictationSetupRequiredError } from './mobile-dictation-setup'
 import { useMobileDictationHaptics } from './use-mobile-dictation-haptics'
 import { useMobileDictationSilenceStop } from './use-mobile-dictation-silence-stop'
+import { useMobileDictationQuietStop } from './use-mobile-dictation-quiet-stop'
 import { DEFAULT_STOP_AFTER_SILENCE_SECONDS } from '../../../src/shared/speech/dictation/dictation-silence-stop'
 import { insertMobileDictationAway } from './mobile-dictation-away-insert'
 import { nativeChatDictationCopy } from './mobile-session-native-chat-dictation-copy'
@@ -182,6 +183,10 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     stop,
     (message) => say(message)
   )
+  useMobileDictationQuietStop(dictation, owner?.dictationMode, owner?.quietStopMs ?? null, () => {
+    say(nativeChatDictationCopy.stoppedAfterQuiet())
+    stop()
+  })
 
   // Screens subscribe to the live dictation; the host's context only changes when its owner or pill does.
   const liveRef = useRef<UseMobileDictationResult>(dictation)

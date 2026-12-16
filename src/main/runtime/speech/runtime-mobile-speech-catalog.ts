@@ -1,5 +1,6 @@
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
 import { stopAfterSilenceSeconds } from '../../../shared/speech/dictation/dictation-silence-stop'
+import { quietStopMs } from '../../../shared/speech/dictation/dictation-quiet-stop'
 import type {
   RuntimeSpeechModelSummary,
   RuntimeSpeechSetupState
@@ -95,6 +96,7 @@ export class RuntimeMobileSpeechCatalog {
       dictationHoldToRecord: voice.dictationHoldToRecord !== false,
       removeFillerWords: voice.removeFillerWords !== false,
       stopAfterSilenceSeconds: stopAfterSilenceSeconds(voice),
+      quietStopMs: quietStopMs(voice),
       // The phone has no Whisper prompt to bias, and its text pass would only join the name; keeping the
       // hint out also spares a phone page from before hints, which would treat the name as a full term.
       dictationTerms: hostDictationTerms(store, worktreeId).filter((entry) => !entry.hint),

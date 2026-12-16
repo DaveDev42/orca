@@ -43,6 +43,8 @@ export const dictationSetupSchema = z.looseObject({
   removeFillerWords: salvagedOptional('removeFillerWords', z.boolean()),
   // Absent from older hosts, which stop after a minute; the shared reader maps absent and unknown to that.
   stopAfterSilenceSeconds: salvagedOptional('stopAfterSilenceSeconds', z.number().nullable()),
+  // Absent from older hosts, which have no such setting; the shared reader maps absent and odd values to off.
+  quietStopMs: salvagedOptional('quietStopMs', z.number().nullable()),
   // Absent from older hosts, which spell nothing; malformed entries are dropped.
   dictationTerms: salvagedOptional(
     'dictationTerms',

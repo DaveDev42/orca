@@ -25915,6 +25915,11 @@
           "label": "Stop after silence",
           "short": "Ends dictation when you stop talking."
         },
+        "quietStop": {
+          "off": "Off",
+          "label": "Phone stops when you go quiet",
+          "short": "A dictation started with a tap on a paired phone ends this long after you stop talking."
+        },
         "pageDescription": "Talk instead of typing in any pane.",
         "dictation": {
           "needsUpdate": "Update {{model}} below to keep dictating.",
