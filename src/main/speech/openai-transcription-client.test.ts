@@ -111,4 +111,48 @@ describe('OpenAiTranscriptionSession', () => {
     expect(form.has('languages[]')).toBe(false)
     expect(sent?.headers).toEqual({})
   })
+
+  async function sentForm(model: string, vocabulary: string[]): Promise<FormData> {
+    let sent: RequestInit | undefined
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      sent = init
+      return new Response(JSON.stringify({ text: 'ok' }))
+    })
+    const session = new OpenAiTranscriptionSession(
+      () => ({
+        url: 'http://127.0.0.1:8000/v1/audio/transcriptions',
+        model,
+        apiKey: 'test-key',
+        label: 'test'
+      }),
+      'en',
+      vocabulary
+    )
+    session.feedAudio(new Float32Array(160), 16000)
+    await session.finish()
+    if (!(sent?.body instanceof FormData)) {
+      throw new Error('Expected multipart body')
+    }
+    return sent.body
+  }
+
+  it('sends the vocabulary to gpt-transcribe as keywords[] and not as a prompt', async () => {
+    const form = await sentForm('gpt-transcribe', ['Zustand', 'Orca', 'a<b'])
+    expect(form.getAll('keywords[]')).toEqual(['Zustand', 'Orca'])
+    expect(form.has('prompt')).toBe(false)
+  })
+
+  it('sends the vocabulary to other models as a prompt, most important term last', async () => {
+    const form = await sentForm('whisper-large-v3-turbo', ['Zustand', 'Orca'])
+    expect(form.getAll('prompt')).toEqual(['Orca, Zustand.'])
+    expect(form.has('keywords[]')).toBe(false)
+  })
+
+  it('adds no vocabulary field when there are no terms', async () => {
+    for (const model of ['gpt-transcribe', 'whisper-large-v3-turbo']) {
+      const form = await sentForm(model, [])
+      expect(form.has('keywords[]')).toBe(false)
+      expect(form.has('prompt')).toBe(false)
+    }
+  })
 })

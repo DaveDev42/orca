@@ -2,6 +2,10 @@ import { getMainHttpClient } from '../network/http-client'
 import { resampleToRate } from './stt-audio-resample'
 import type { CloudTranscriptionTarget } from './cloud-transcription-target'
 import {
+  buildTranscriptionPrompt,
+  selectTranscriptionTerms
+} from '../../shared/speech/dictation/transcription-prompt'
+import {
   CLOUD_TRANSCRIPTION_SAMPLE_RATE,
   MAX_CLOUD_TRANSCRIPTION_SECONDS,
   cloudTranscriptionTimeoutMs
@@ -95,7 +99,28 @@ export function readOpenAiErrorMessage(
 
 // gpt-transcribe takes a list of expected languages in place of the singular field others use.
 function languageField(model: string): string {
-  return /^gpt-(live-)?transcribe/.test(model) ? 'languages[]' : 'language'
+  return isGptTranscribe(model) ? 'languages[]' : 'language'
+}
+
+function isGptTranscribe(model: string): boolean {
+  return /^gpt-(live-)?transcribe/.test(model)
+}
+
+/**
+ * gpt-transcribe takes literal terms as `keywords[]`; Whisper and the other models take a `prompt`.
+ * Adds nothing when there are no terms, so the request goes out exactly as before.
+ */
+function appendVocabulary(form: FormData, model: string, vocabulary: readonly string[]): void {
+  if (isGptTranscribe(model)) {
+    for (const term of selectTranscriptionTerms(vocabulary)) {
+      form.append('keywords[]', term)
+    }
+    return
+  }
+  const prompt = buildTranscriptionPrompt(vocabulary)
+  if (prompt) {
+    form.append('prompt', prompt)
+  }
 }
 
 export class OpenAiTranscriptionSession {
@@ -105,7 +130,8 @@ export class OpenAiTranscriptionSession {
 
   constructor(
     private readonly readTarget: () => CloudTranscriptionTarget | Promise<CloudTranscriptionTarget>,
-    private readonly language?: string
+    private readonly language?: string,
+    private readonly vocabulary: readonly string[] = []
   ) {}
 
   cancel(): void {
@@ -142,6 +168,7 @@ export class OpenAiTranscriptionSession {
     if (this.language) {
       form.append(languageField(target.model), this.language)
     }
+    appendVocabulary(form, target.model, this.vocabulary)
     // A named WAV blob satisfies multipart uploads without temporary files.
     form.append('file', new Blob([wav], { type: 'audio/wav' }), 'dictation.wav')
 
