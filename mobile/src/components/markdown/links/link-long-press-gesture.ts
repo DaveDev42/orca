@@ -2,9 +2,9 @@
 export const LINK_LONG_PRESS_DELAY_MS = 500
 export const LINK_LONG_PRESS_SLOP_PX = 10
 
-export type LinkLongPressScheduler = {
-  set: (callback: () => void, delayMs: number) => unknown
-  clear: (handle: unknown) => void
+export type LinkLongPressScheduler<Handle = unknown> = {
+  set: (callback: () => void, delayMs: number) => Handle
+  clear: (handle: Handle) => void
 }
 
 export type LinkLongPressGesture = {
@@ -16,13 +16,13 @@ export type LinkLongPressGesture = {
   consumeTapSuppression: () => boolean
 }
 
-export function createLinkLongPressGesture(
+export function createLinkLongPressGesture<Handle>(
   onLongPress: () => void,
-  scheduler: LinkLongPressScheduler,
+  scheduler: LinkLongPressScheduler<Handle>,
   delayMs = LINK_LONG_PRESS_DELAY_MS,
   slopPx = LINK_LONG_PRESS_SLOP_PX
 ): LinkLongPressGesture {
-  let handle: unknown = null
+  let handle: Handle | null = null
   let origin: { x: number; y: number } | null = null
   let suppressTap = false
 

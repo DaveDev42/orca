@@ -5,13 +5,13 @@ function fakeClock() {
   let now = 0
   let next = 1
   const timers = new Map<number, { at: number; run: () => void }>()
-  const scheduler: LinkLongPressScheduler = {
+  const scheduler: LinkLongPressScheduler<number> = {
     set: (run, delay) => {
       const id = next++
       timers.set(id, { at: now + delay, run })
       return id
     },
-    clear: (handle) => void timers.delete(handle as number)
+    clear: (handle) => void timers.delete(handle)
   }
   return {
     scheduler,

@@ -1,14 +1,14 @@
 import { createElement, useContext, useMemo, type CSSProperties } from 'react'
-import type { TextProps } from 'react-native'
+import type { GestureResponderEvent, TextProps } from 'react-native'
 import { MarkdownTextContext } from './mobile-markdown-text-setup'
 import { createLinkLongPressGesture } from './links/link-long-press-gesture'
 
 // A link that offers a chooser on long-press is an inline span, so keep the browser's own long-press (text selection, callout, context menu) off it only.
-const LONG_PRESS_LINK_STYLE = {
+const LONG_PRESS_LINK_STYLE: CSSProperties = {
   userSelect: 'none',
   WebkitUserSelect: 'none',
   WebkitTouchCallout: 'none'
-} as CSSProperties
+}
 
 // The chooser opens under the finger, so the click a touch release synthesizes would land on its backdrop and dismiss it. Swallow that one click.
 const RELEASE_CLICK_WINDOW_MS = 700
@@ -36,11 +36,13 @@ function LongPressMarkdownText(props: TextProps): React.JSX.Element {
         () => {
           swallowReleaseClick()
           // Markdown links pass a plain callback; the event argument in TextProps' type is never read.
-          ;(onLongPress as (() => void) | undefined)?.()
+          if (onLongPress) {
+            Reflect.apply(onLongPress, undefined, [])
+          }
         },
         {
           set: (callback, delayMs) => setTimeout(callback, delayMs),
-          clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>)
+          clear: (handle) => clearTimeout(handle)
         }
       ),
     [onLongPress]
@@ -59,18 +61,23 @@ function LongPressMarkdownText(props: TextProps): React.JSX.Element {
     onTouchStart: (event: Event) => event.stopPropagation(),
     onContextMenu: (event: Event) => event.preventDefault()
   }
-  return createElement(TextComponent, {
+  const textProps = {
     ...props,
     ...dom,
     style: [style, LONG_PRESS_LINK_STYLE],
     onPress: onPress
-      ? (event: unknown) => {
+      ? (event: GestureResponderEvent) => {
           if (!gesture.consumeTapSuppression()) {
-            ;(onPress as (e: unknown) => void)(event)
+            onPress(event)
           }
         }
       : undefined
-  } as unknown as TextProps)
+  }
+  return createElement(
+    TextComponent,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: RN Web's Text forwards DOM pointer handlers and CSS style keys to its span at runtime; TextProps lists neither.
+    textProps as unknown as TextProps
+  )
 }
 
 export function MarkdownText(props: TextProps): React.JSX.Element {
