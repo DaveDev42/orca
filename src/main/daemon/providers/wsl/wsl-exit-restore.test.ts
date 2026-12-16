@@ -95,7 +95,7 @@ describe('classifyWithRebootCheck (agent restore)', () => {
 
   it('finds the distro lost once wsl.exe answers again without it', async () => {
     const pane = await exitedPane('boot-b')
-    let answer = UNAVAILABLE
+    let answer: WslRunningDistrosRead = UNAVAILABLE
     const { verdict } = classify(pane, async () => answer)
 
     await vi.advanceTimersByTimeAsync(15_000)
