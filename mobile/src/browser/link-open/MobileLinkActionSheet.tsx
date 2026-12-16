@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Copy, ExternalLink, Globe } from 'lucide-react-native'
+import { Copy } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
-import { openExternalLink } from '../../platform/external-links/external-link'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { triggerError } from '../../platform/haptics/haptics'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { availableLinkOpenTargets } from './link-open-targets'
 
-// Choices for a tapped web link: Orca's browser on the host, the phone's browser, or the clipboard.
+// Choices for a web link: every place it can open from here, or the clipboard.
 export function MobileLinkActionSheet(props: {
   url: string
   // Called once the sheet has slid away; the URL stays on screen until then.
@@ -19,39 +19,27 @@ export function MobileLinkActionSheet(props: {
   const clipboard = useClipboardWriter()
   const [visible, setVisible] = useState(true)
   const [copied, setCopied] = useState(false)
-  const actions: ActionSheetAction[] = []
-  if (openInOrca) {
-    actions.push({
-      id: 'openInOrca',
-      label: t('session.linkActionSheet.openInOrca', 'Open in Orca browser'),
-      icon: Globe,
-      closeBeforePress: true,
-      onPress: () => openInOrca(url)
-    })
-  }
-  actions.push(
-    {
-      // The phone's default browser, whichever the person set.
-      id: 'openInBrowser',
-      label: t('session.linkActionSheet.openInBrowser', 'Open in system browser'),
-      icon: ExternalLink,
-      closeBeforePress: true,
-      onPress: () => openExternalLink(url)
-    },
-    {
-      id: 'copyLink',
-      label: copied
-        ? t('common.copied', 'Copied')
-        : t('session.linkActionSheet.copyLink', 'Copy link'),
-      icon: Copy,
-      onPress: () => {
-        void clipboard.writeText(url).then(
-          () => setCopied(true),
-          () => triggerError()
-        )
-      }
+  const env = { openOnHost: openInOrca }
+  const actions: ActionSheetAction[] = availableLinkOpenTargets(url, env).map((target) => ({
+    id: target.id,
+    label: target.label(t),
+    icon: target.icon,
+    closeBeforePress: true,
+    onPress: () => target.open(url, env)
+  }))
+  actions.push({
+    id: 'copyLink',
+    label: copied
+      ? t('common.copied', 'Copied')
+      : t('session.linkActionSheet.copyLink', 'Copy link'),
+    icon: Copy,
+    onPress: () => {
+      void clipboard.writeText(url).then(
+        () => setCopied(true),
+        () => triggerError()
+      )
     }
-  )
+  })
   return (
     <ActionSheetModal
       visible={visible}
