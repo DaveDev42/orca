@@ -15,6 +15,7 @@ import {
   dictationSeparators
 } from '../../../../shared/speech/dictation/dictation-transcript-spacing'
 import { focusedBrowserPageId } from '@/app-shell/chrome/resolve-zoom-target'
+import { readFocusedDictationEditor, type DictationEditorInsert } from './dictation-editor-target'
 import { BROWSER_KEYBOARD_PROXY_SELECTOR } from '@/lib/text-input/focus/editable-target'
 import {
   getDictationComposerTarget,
@@ -36,6 +37,8 @@ export type DictationInsertionTarget =
   | { kind: 'browser'; browserPageId: string }
   | { kind: 'text'; element: HTMLInputElement | HTMLTextAreaElement }
   | { kind: 'contentEditable'; element: HTMLElement }
+  /** A code editor that takes text through its own API (Monaco's EditContext is no text field). */
+  | { kind: 'editor'; insert: DictationEditorInsert; element: HTMLElement }
 
 const terminalTargets = new Map<string, TerminalInput>()
 
@@ -115,6 +118,11 @@ function readFocusedInsertionTarget(): DictationInsertionTarget | null {
     if (target && root instanceof HTMLElement) {
       return { kind: 'composer', insert: target.insert, root, scopeKey: target.scopeKey }
     }
+  }
+
+  const editor = readFocusedDictationEditor(activeElement)
+  if (editor) {
+    return editor
   }
 
   if (activeElement.classList.contains('xterm-helper-textarea')) {
@@ -200,6 +208,9 @@ export async function insertText(
   if (target.kind === 'terminal') {
     const input = terminalTargets.get(target.tabId)
     return input ? input.insert(spaced(text, previousText, ''), target.paneId) : false
+  }
+  if (target.kind === 'editor') {
+    return target.insert(text)
   }
   if (target.kind === 'browser') {
     // The page spaces the text from its own field.
