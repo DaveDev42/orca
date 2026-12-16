@@ -24781,6 +24781,10 @@
           "cleanupOff": "AI クリーンアップはオフです。",
           "afterCleanup": "クリーンアップ後 · {{agent}}、{{model}} · {{seconds}} 秒"
         },
+        "dictationCues": {
+          "label": "開始音と停止音",
+          "short": "音声入力が聞き取りを始めるときと止まるときに短い音を鳴らします。"
+        },
         "silenceStop": {
           "off": "オフ",
           "label": "無音で停止",

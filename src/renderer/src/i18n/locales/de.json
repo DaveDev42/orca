@@ -25812,6 +25812,10 @@
           "cleanupOff": "Die KI-Nachbearbeitung ist deaktiviert.",
           "afterCleanup": "Nach der Nachbearbeitung · {{agent}}, {{model}} · {{seconds}} s"
         },
+        "dictationCues": {
+          "label": "Start- und Stopptöne",
+          "short": "Ein kurzer Ton, wenn das Diktat zuzuhören beginnt und wenn es endet."
+        },
         "silenceStop": {
           "off": "Aus",
           "label": "Nach Stille stoppen",

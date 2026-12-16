@@ -29,6 +29,7 @@ import {
 } from './dictation-toasts'
 import { useHoldDictationGesture } from './use-hold-dictation-gesture'
 import { publishDictationMeter } from './dictation-meter-store'
+import { useDictationCues } from './use-dictation-cues'
 import { useDictationSilenceStop } from './use-dictation-silence-stop'
 import { stopAfterSilenceSeconds } from '../../../../shared/speech/dictation/dictation-silence-stop'
 import { useDictationSpeechEvents } from './use-dictation-speech-events'
@@ -388,6 +389,12 @@ export function DictationController() {
     startDictation,
     stopDictation
   })
+
+  // Off by default: the tones are opt-in in Voice settings.
+  useDictationCues(
+    dictationState === 'listening' || (dictationState === 'starting' && captureLive),
+    voice?.dictationCues === true
+  )
 
   useDictationSilenceStop(
     dictationState === 'listening',

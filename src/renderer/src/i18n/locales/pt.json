@@ -27148,6 +27148,10 @@
           "cleanupOff": "A revisão por IA está desativada.",
           "afterCleanup": "Após a revisão · {{agent}}, {{model}} · {{seconds}} s"
         },
+        "dictationCues": {
+          "label": "Sons de início e fim",
+          "short": "Um tom curto quando o ditado começa a ouvir e quando para."
+        },
         "silenceStop": {
           "off": "Desativado",
           "label": "Parar após silêncio",

@@ -24763,6 +24763,10 @@
           "cleanupOff": "AI 整理已关闭",
           "afterCleanup": "整理后 · {{agent}}，{{model}} · {{seconds}} 秒"
         },
+        "dictationCues": {
+          "label": "开始和停止提示音",
+          "short": "听写开始聆听和停止时播放短促提示音。"
+        },
         "silenceStop": {
           "off": "关闭",
           "label": "静音后停止",

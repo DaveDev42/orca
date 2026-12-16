@@ -24813,6 +24813,10 @@
           "cleanupOff": "AI 정리가 꺼져 있습니다.",
           "afterCleanup": "정리 후 · {{agent}}, {{model}} · {{seconds}}초"
         },
+        "dictationCues": {
+          "label": "시작·종료 소리",
+          "short": "받아쓰기가 듣기 시작할 때와 멈출 때 짧은 소리를 냅니다."
+        },
         "silenceStop": {
           "off": "끔",
           "label": "무음 후 멈춤",

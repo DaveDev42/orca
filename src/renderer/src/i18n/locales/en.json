@@ -25910,6 +25910,10 @@
           "cleanupOff": "AI cleanup is off.",
           "afterCleanup": "After cleanup · {{agent}}, {{model}} · {{seconds}} s"
         },
+        "dictationCues": {
+          "label": "Start and stop sounds",
+          "short": "A short tone when dictation starts listening and when it stops."
+        },
         "silenceStop": {
           "off": "Off",
           "label": "Stop after silence",

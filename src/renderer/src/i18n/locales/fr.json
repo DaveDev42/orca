@@ -25832,6 +25832,10 @@
           "cleanupOff": "La correction par IA est désactivée.",
           "afterCleanup": "Après correction · {{agent}}, {{model}} · {{seconds}} s"
         },
+        "dictationCues": {
+          "label": "Sons de début et de fin",
+          "short": "Un bref signal quand la dictée commence à écouter et quand elle s’arrête."
+        },
         "silenceStop": {
           "off": "Désactivé",
           "label": "Arrêt après un silence",

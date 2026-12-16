@@ -132,6 +132,8 @@ export type VoiceSettings = {
   unloadModelAfterMinutes: number | null
   /** Seconds of silence that end a toggled dictation; null never does. Absent = 60. */
   stopAfterSilenceSeconds?: number | null
+  /** Short tones when a dictation starts and stops on this computer. Absent = off. */
+  dictationCues?: boolean
   /** 'off' keeps on-device recognition on the CPU, for machines whose GPU driver hard-crashes. Absent = 'auto'. */
   speechGpu?: SpeechGpuMode
   /** Personal dictionary, used in every repo; each repo adds its own Repo.dictationTerms. */

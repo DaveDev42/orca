@@ -25815,6 +25815,10 @@
           "cleanupOff": "Yapay zekâ ile düzeltme kapalı.",
           "afterCleanup": "Düzeltme sonrası · {{agent}}, {{model}} · {{seconds}} sn"
         },
+        "dictationCues": {
+          "label": "Başlama ve durma sesleri",
+          "short": "Dikte dinlemeye başladığında ve durduğunda kısa bir ses."
+        },
         "silenceStop": {
           "off": "Kapalı",
           "label": "Sessizlikten sonra durdur",
