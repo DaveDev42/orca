@@ -134,6 +134,8 @@ export type VoiceSettings = {
   stopAfterSilenceSeconds?: number | null
   /** Ms of quiet after speech that ends a phone's tap-started dictation (600-3000); null or absent never does. */
   mobileQuietStopMs?: number | null
+  /** A phone's composer sends what a dictation heard when the dictation ended because the speaker went quiet. Absent = off. */
+  mobileQuietStopSend?: boolean
   /** 'off' keeps on-device recognition on the CPU, for machines whose GPU driver hard-crashes. Absent = 'auto'. */
   speechGpu?: SpeechGpuMode
   /** Personal dictionary, used in every repo; each repo adds its own Repo.dictationTerms. */

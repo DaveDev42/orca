@@ -425,6 +425,7 @@ it('keeps the ask card visible while dictating in Other… but defers it when di
       dictationMode: 'toggle',
       silenceSeconds: null,
       quietStopMs: null,
+      quietStopSend: false,
       removeFillerWords: true,
       dictationTerms: undefined,
       worktreeId: 'wt',

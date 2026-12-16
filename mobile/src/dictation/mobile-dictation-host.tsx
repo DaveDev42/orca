@@ -19,6 +19,7 @@ import { dictationFailureMessage, isDictationSetupRequiredError } from './mobile
 import { useMobileDictationHaptics } from './use-mobile-dictation-haptics'
 import { useMobileDictationSilenceStop } from './use-mobile-dictation-silence-stop'
 import { useMobileDictationQuietStop } from './use-mobile-dictation-quiet-stop'
+import { requestMobileDictationAutoSend } from './mobile-dictation-auto-send'
 import { DEFAULT_STOP_AFTER_SILENCE_SECONDS } from '../../../src/shared/speech/dictation/dictation-silence-stop'
 import { insertMobileDictationAway } from './mobile-dictation-away-insert'
 import { nativeChatDictationCopy } from './mobile-session-native-chat-dictation-copy'
@@ -136,6 +137,9 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     })
   })
 
+  // Set when the speaker going quiet ended the dictation, so only that kind of stop sends the words.
+  const endedByQuietRef = useRef(false)
+
   const dictation = useMobileDictation({
     client: owner?.client ?? null,
     enabled: true,
@@ -144,6 +148,8 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     worktreeId: owner?.worktreeId,
     onTranscript: (text) => {
       const current = ownerRef.current
+      const sendAfter = endedByQuietRef.current
+      endedByQuietRef.current = false
       if (!current) {
         return
       }
@@ -151,6 +157,9 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
       recordTerminalInputHistory(text, 'dictation')
       const starting = screenFor(screensRef.current, current, true)
       if (starting?.shown() && starting.insert(text)) {
+        if (sendAfter && current.quietStopSend && current.target?.field === 'chat') {
+          requestMobileDictationAutoSend(current.target.scope, text)
+        }
         return
       }
       void insertMobileDictationAway(current, text).then((inserted) => {
@@ -184,6 +193,7 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
     (message) => say(message)
   )
   useMobileDictationQuietStop(dictation, owner?.dictationMode, owner?.quietStopMs ?? null, () => {
+    endedByQuietRef.current = true
     say(nativeChatDictationCopy.stoppedAfterQuiet())
     stop()
   })
@@ -254,6 +264,7 @@ export function MobileDictationHostProvider({ children }: { children: ReactNode 
       // On the press, the same frame as the mic: recording begins (a refusal buzzes again as an error).
       triggerEdgeBump()
       ownerRef.current = next
+      endedByQuietRef.current = false
       setOwner(next)
       try {
         await startDictation(next.client)

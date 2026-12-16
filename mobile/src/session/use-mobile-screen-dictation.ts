@@ -206,6 +206,7 @@ export function useMobileScreenDictation(
     dictationTerms,
     silenceSeconds,
     quietStopMs,
+    quietStopSend,
     dictationNeedsSetupRef,
     closeDictationSetup,
     refreshDictationMode
@@ -254,6 +255,7 @@ export function useMobileScreenDictation(
       dictationMode: scope.dictationMode,
       silenceSeconds,
       quietStopMs,
+      quietStopSend,
       removeFillerWords,
       dictationTerms,
       worktreeId,
@@ -278,6 +280,7 @@ export function useMobileScreenDictation(
     dictationTerms,
     silenceSeconds,
     quietStopMs,
+    quietStopSend,
     scope.dictationMode,
     sessionKey,
     setShowDictationSetup,

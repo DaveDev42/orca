@@ -39,6 +39,7 @@ export function useMobileSessionDictationSetup(
     DEFAULT_STOP_AFTER_SILENCE_SECONDS
   )
   const [quietStopMs, setQuietStopMs] = useState<number | null>(null)
+  const [quietStopSend, setQuietStopSend] = useState(false)
   // Only a host setup read sets this; while false, the host's start refusal decides (older hosts, first tap before the read).
   const dictationNeedsSetupRef = useRef(false)
 
@@ -57,6 +58,7 @@ export function useMobileSessionDictationSetup(
         setDictationTerms(setup.dictationTerms)
         setSilenceSeconds(stopAfterSilenceSeconds(setup))
         setQuietStopMs(normalizeQuietStopMs(setup.quietStopMs))
+        setQuietStopSend(setup.quietStopSend === true)
         setDictationEnabled(!dictationMicHidden(setup))
         dictationNeedsSetupRef.current = dictationNeedsSetup(setup)
       }
@@ -94,6 +96,7 @@ export function useMobileSessionDictationSetup(
     dictationTerms,
     silenceSeconds,
     quietStopMs,
+    quietStopSend,
     dictationNeedsSetupRef,
     closeDictationSetup,
     refreshDictationMode

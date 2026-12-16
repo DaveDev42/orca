@@ -7,7 +7,7 @@ import {
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiNumberFormat } from '@/i18n/ui-intl-formatters'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
-import { SettingsRow } from '../form-controls/SettingsFormControls'
+import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 
 const OFF_VALUE = 'off'
 // Intl formatter caches key on option identity, so this must be a module constant.
@@ -44,32 +44,46 @@ export function VoiceQuietStopSetting({
       : uiNumberFormat(SECOND_UNIT_FORMAT, intlLocale).format(ms / 1000)
 
   return (
-    <SettingsRow
-      label={t('components.settings.voice.quietStop.label', 'Phone stops when you go quiet')}
-      description={t(
-        'components.settings.voice.quietStop.short',
-        'A dictation started with a tap on a paired phone ends this long after you stop talking.'
-      )}
-      labelId={labelId}
-      control={
-        <Select
-          value={choiceValue(current)}
-          onValueChange={(value) =>
-            onUpdateVoiceSettings({ mobileQuietStopMs: value === OFF_VALUE ? null : Number(value) })
-          }
-        >
-          <SelectTrigger size="sm" className="min-w-32" aria-labelledby={labelId}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {choices.map((ms) => (
-              <SelectItem key={choiceValue(ms)} value={choiceValue(ms)}>
-                {label(ms)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      }
-    />
+    <>
+      <SettingsRow
+        label={t('components.settings.voice.quietStop.label', 'Phone stops when you go quiet')}
+        description={t(
+          'components.settings.voice.quietStop.short',
+          'A dictation started with a tap on a paired phone ends this long after you stop talking.'
+        )}
+        labelId={labelId}
+        control={
+          <Select
+            value={choiceValue(current)}
+            onValueChange={(value) =>
+              onUpdateVoiceSettings({
+                mobileQuietStopMs: value === OFF_VALUE ? null : Number(value)
+              })
+            }
+          >
+            <SelectTrigger size="sm" className="min-w-32" aria-labelledby={labelId}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {choices.map((ms) => (
+                <SelectItem key={choiceValue(ms)} value={choiceValue(ms)}>
+                  {label(ms)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
+      <SettingsSwitchRow
+        label={t('components.settings.voice.quietStopSend.label', 'Send after the phone stops')}
+        description={t(
+          'components.settings.voice.quietStopSend.short',
+          'A chat message dictated on a paired phone is sent when going quiet ends the dictation.'
+        )}
+        checked={voiceSettings.mobileQuietStopSend === true}
+        disabled={current === null}
+        onChange={(checked) => onUpdateVoiceSettings({ mobileQuietStopSend: checked })}
+      />
+    </>
   )
 }

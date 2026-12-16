@@ -32,6 +32,8 @@ export type MobileDictationOwner = {
   readonly silenceSeconds: StopAfterSilenceSeconds
   // Quiet after speech that ends a tap-started dictation by itself (the computer's Voice setting); null is off.
   readonly quietStopMs: number | null
+  // Press the composer's Send once a quiet-ended dictation's words are in the draft (the computer's Voice setting).
+  readonly quietStopSend: boolean
   readonly removeFillerWords: boolean
   // The computer's terms for this worktree, for words the phone recognizes itself.
   readonly dictationTerms: readonly DictationTerm[] | undefined

@@ -198,6 +198,8 @@ export type RuntimeSpeechSetupState = {
   stopAfterSilenceSeconds?: number | null
   /** Ms of quiet after speech that ends a tap-started dictation on the phone; null or absent from older hosts never. */
   quietStopMs?: number | null
+  /** The phone's composer sends what a quiet-ended dictation heard; absent from older hosts (off). */
+  quietStopSend?: boolean
   /** ...and spell these terms, repo terms first; absent from older hosts. */
   dictationTerms?: DictationTerm[]
   models: RuntimeSpeechModelSummary[]

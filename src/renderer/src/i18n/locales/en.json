@@ -25920,6 +25920,10 @@
           "label": "Phone stops when you go quiet",
           "short": "A dictation started with a tap on a paired phone ends this long after you stop talking."
         },
+        "quietStopSend": {
+          "label": "Send after the phone stops",
+          "short": "A chat message dictated on a paired phone is sent when going quiet ends the dictation."
+        },
         "pageDescription": "Talk instead of typing in any pane.",
         "dictation": {
           "needsUpdate": "Update {{model}} below to keep dictating.",
