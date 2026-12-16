@@ -1,6 +1,7 @@
 import { getMainHttpClient } from '../network/http-client'
 import { resampleToRate } from './stt-audio-resample'
 import type { CloudTranscriptionTarget } from './cloud-transcription-target'
+import { selectTranscriptionTerms } from '../../shared/speech/dictation/transcription-keywords'
 import {
   CLOUD_TRANSCRIPTION_SAMPLE_RATE,
   MAX_CLOUD_TRANSCRIPTION_SECONDS,
@@ -95,7 +96,24 @@ export function readOpenAiErrorMessage(
 
 // gpt-transcribe takes a list of expected languages in place of the singular field others use.
 function languageField(model: string): string {
-  return /^gpt-(live-)?transcribe/.test(model) ? 'languages[]' : 'language'
+  return isGptTranscribe(model) ? 'languages[]' : 'language'
+}
+
+function isGptTranscribe(model: string): boolean {
+  return /^gpt-(live-)?transcribe/.test(model)
+}
+
+/**
+ * gpt-transcribe takes literal terms as `keywords[]`. Other models get nothing, so
+ * OpenAI-compatible servers that reject unknown fields see the request they always did.
+ */
+function appendKeywords(form: FormData, model: string, vocabulary: readonly string[]): void {
+  if (!isGptTranscribe(model)) {
+    return
+  }
+  for (const term of selectTranscriptionTerms(vocabulary)) {
+    form.append('keywords[]', term)
+  }
 }
 
 export class OpenAiTranscriptionSession {
@@ -105,7 +123,8 @@ export class OpenAiTranscriptionSession {
 
   constructor(
     private readonly readTarget: () => CloudTranscriptionTarget | Promise<CloudTranscriptionTarget>,
-    private readonly language?: string
+    private readonly language?: string,
+    private readonly vocabulary: readonly string[] = []
   ) {}
 
   cancel(): void {
@@ -142,6 +161,7 @@ export class OpenAiTranscriptionSession {
     if (this.language) {
       form.append(languageField(target.model), this.language)
     }
+    appendKeywords(form, target.model, this.vocabulary)
     // A named WAV blob satisfies multipart uploads without temporary files.
     form.append('file', new Blob([wav], { type: 'audio/wav' }), 'dictation.wav')
 
