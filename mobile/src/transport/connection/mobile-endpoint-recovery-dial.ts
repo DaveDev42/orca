@@ -64,7 +64,8 @@ export function createSupervisorSessionEstablisher(args: {
     onDialFailure: (error) => relayDiagnosticLog.logRelayDialFailure(args.logRelay, error),
     subscribeAbort: args.subscribeAbort,
     setTimer: args.dependencies.setTimer,
-    clearTimer: args.dependencies.clearTimer
+    clearTimer: args.dependencies.clearTimer,
+    directSuspect: args.dependencies.directSuspect
   })
 }
 
