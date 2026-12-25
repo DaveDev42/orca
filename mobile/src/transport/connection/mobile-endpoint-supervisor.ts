@@ -131,7 +131,7 @@ export class MobileEndpointSupervisor {
       this.directProbe,
       this.directGrace,
       () => this.nudgeRouter.onForegroundReturn(),
-      (hedge) => this.hedgeForegroundResume(hedge)
+      (hedge) => void this.hedgeForegroundResume(hedge)
     )
   }
 
@@ -169,7 +169,7 @@ export class MobileEndpointSupervisor {
     }
   }
 
-  private isActive = (): boolean => !this.stopped && this.backgroundGrace.isForeground()
+  protected isActive = (): boolean => !this.stopped && this.backgroundGrace.isForeground()
   nudge = (reason: ForegroundNudgeReason): void => this.nudgeRouter.nudge(reason)
   setHeld = (held: boolean): void => this.relayReconnect.setHeld(held)
 
@@ -217,20 +217,20 @@ export class MobileEndpointSupervisor {
     ) {
       void this.recoverRelay(this.relayRotationPending)
     } else if (hedge) {
-      this.hedgeForegroundResume(hedge)
+      void this.hedgeForegroundResume(hedge)
     }
   }
 
-  private hedgeForegroundResume(pending: RelayHedge): void {
+  protected hedgeForegroundResume(pending: RelayHedge): Promise<void> {
     if (this.isActive() && this.operationOwner === 'direct-probe') {
       this.pendingHedge = pending
       this.directProbe.abort()
-    } else {
-      const hedge = trackForegroundHedge(this.logical, pending, this.logRelay)
-      void this.recoverRelay(true, false, hedge.superseded, pending.endsWithSession).finally(
-        hedge.finish
-      )
+      return Promise.resolve()
     }
+    const hedge = trackForegroundHedge(this.logical, pending, this.logRelay)
+    return this.recoverRelay(true, false, hedge.superseded, pending.endsWithSession).finally(
+      hedge.finish
+    )
   }
 
   // forceReplacement bypasses live-direct guards; ownsRecovery books cooldown and retires stale sessions on failure.

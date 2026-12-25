@@ -35,4 +35,6 @@ export type MobileEndpointSupervisorDependencies = {
   setTimer: ScheduleTimer
   clearTimer: typeof clearTimeout
   onLog?: ConnectionLogSink
+  /** Fork: true while a connected direct session is raced as probably dead, so a Relay leg may dial. */
+  directSuspect?: () => boolean
 }
