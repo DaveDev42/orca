@@ -36,4 +36,6 @@ export type MobileEndpointSupervisorDependencies = {
   clearTimer: typeof clearTimeout
   getGraceMs?: () => number
   onLog?: ConnectionLogSink
+  /** Fork: true while a connected direct session is raced as probably dead, so a Relay leg may dial. */
+  directSuspect?: () => boolean
 }
