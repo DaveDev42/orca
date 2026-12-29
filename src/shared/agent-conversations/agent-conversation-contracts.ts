@@ -42,6 +42,16 @@ export type AgentListResult = {
   hostScope?: RuntimeListingHostScope
 }
 
+/** Whether any agent's status on this host changed since `cursor`; `agent.list` has the statuses. */
+export type AgentChangesResult = {
+  /** Opaque: pass it back to wait for the next change. */
+  cursor: string
+  changed: boolean
+}
+
+export const AGENT_CHANGES_DEFAULT_MS = 25_000
+export const AGENT_CHANGES_MAX_MS = 60_000
+
 export type AgentShowResult = {
   orcaSessionId: string
   kind: AgentConversationKind

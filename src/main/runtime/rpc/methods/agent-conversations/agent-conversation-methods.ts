@@ -1,5 +1,6 @@
 import { defineMethod } from '../../core'
 import {
+  AgentChangesParams,
   AgentListParams,
   AgentReadParams,
   AgentSendParams,
@@ -7,6 +8,7 @@ import {
   AgentWaitParams
 } from '../../../../../shared/rpc-contract/agent-conversation-params'
 import type {
+  AgentChangesResult,
   AgentListResult,
   AgentReadResult,
   AgentSendResult,
@@ -20,6 +22,7 @@ import {
 import { resolveAgentConversation } from '../../../agent-conversations/agent-conversation-address'
 import { readAgentConversation } from '../../../agent-conversations/agent-conversation-read'
 import { sendToAgentConversation } from '../../../agent-conversations/agent-conversation-send'
+import { waitForAgentStatusChange } from '../../../agent-conversations/agent-status-changes'
 import { waitForAgentSend } from '../../../agent-conversations/agent-conversation-wait'
 import { agentsSeenBy } from '../../../../bots/team-share/bot-share-chats'
 import { MEMBER_FILTERED } from '../../callers/rpc-method-callers'
@@ -27,7 +30,7 @@ import { MEMBER_FILTERED } from '../../callers/rpc-method-callers'
 // Listing reads every workspace's open agents, so no workspace page may hide one.
 const AGENT_LIST_WORKTREE_LIMIT = 10_000
 
-/** `orca agent list/show/read/send/wait`: agents by their Orca session ID. Only `send` writes: one
+/** `orca agent list/watch/show/read/send/wait`: agents by their Orca session ID. Only `send` writes: one
  *  message into a chat, kept under its request ID; the rest never send to, start or wake an agent. */
 export const AGENT_CONVERSATION_METHODS = [
   defineMethod({
@@ -51,6 +54,15 @@ export const AGENT_CONVERSATION_METHODS = [
         ),
         params
       )
+  }),
+  defineMethod({
+    name: 'agent.changes',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    params: AgentChangesParams,
+    handler: async (params, { runtime, signal }): Promise<AgentChangesResult> =>
+      waitForAgentStatusChange(runtime, params, signal)
   }),
   defineMethod({
     name: 'agent.show',

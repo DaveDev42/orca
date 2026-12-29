@@ -159,6 +159,7 @@ import {
   AgentActivitySetReadParams
 } from './agent-activity/agent-activity-params'
 import {
+  AgentChangesParams,
   AgentListParams,
   AgentReadParams,
   AgentSendParams,
@@ -1456,6 +1457,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'acpRegistry.list': AcpRegistryListParams,
   'acpRegistry.probe': AcpRegistryProbeParams,
   'acpRegistry.removeRuntime': AcpRegistryRemoveRuntimeParams,
+  'agent.changes': AgentChangesParams,
   'agent.launch': AgentLaunch,
   'agent.launchReplay': AgentLaunchReplay,
   'agent.list': AgentListParams,

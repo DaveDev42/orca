@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { AGENT_STATUS_STATES } from '../agent-status/contracts/agent-status-types'
 import {
+  AGENT_CHANGES_MAX_MS,
   AGENT_READ_MAX_LIMIT,
   AGENT_WAIT_MAX_MS
 } from '../agent-conversations/agent-conversation-contracts'
@@ -13,6 +14,13 @@ export const AgentListParams = lazyZodSchema(() =>
   z.object({
     worktreeId: z.string().min(1).optional(),
     state: z.enum(AGENT_STATUS_STATES).optional()
+  })
+)
+
+export const AgentChangesParams = lazyZodSchema(() =>
+  z.object({
+    cursor: z.string().max(200).optional(),
+    timeoutMs: z.number().int().positive().max(AGENT_CHANGES_MAX_MS).optional()
   })
 )
 

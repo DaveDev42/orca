@@ -38,9 +38,11 @@ export async function sendRequest<TResult>(
   options: {
     classifySocketError?: (error: Error) => RuntimeClientError | null
     requestSelection?: RuntimeRequestSelection
+    /** Drops the connection, which also ends a wait the runtime is holding for it. */
+    signal?: AbortSignal | undefined
   } = {}
 ): Promise<RuntimeRpcResponse<TResult>> {
-  const { classifySocketError = runtimeAccessDeniedError, requestSelection } = options
+  const { classifySocketError = runtimeAccessDeniedError, requestSelection, signal } = options
   if (!isSafeTimerDelayMs(timeoutMs)) {
     throw new RuntimeClientError(
       'invalid_argument',
@@ -69,6 +71,11 @@ export async function sendRequest<TResult>(
       return
     }
     const socket = createConnection(transport.endpoint)
+    const onAbort = (): void => void socket.destroy()
+    signal?.addEventListener('abort', onAbort, { once: true })
+    if (signal?.aborted) {
+      onAbort()
+    }
     let lineSegments: string[] = []
     let settled = false
     const requestId = randomUUID()
@@ -127,6 +134,7 @@ export async function sendRequest<TResult>(
     })
     // A clean close without a terminal frame must reject rather than wait for the timeout.
     socket.once('close', () => {
+      signal?.removeEventListener('abort', onAbort)
       finish({
         ok: false,
         error: new RuntimeClientError(

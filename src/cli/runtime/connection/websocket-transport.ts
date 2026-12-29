@@ -30,6 +30,7 @@ import {
   REPO_SEARCH_CANONICAL_REFS_RUNTIME_CAPABILITY,
   REPO_SEARCH_QUALIFIED_REFS_RUNTIME_CAPABILITY
 } from '../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import { IDLE_PASSIVE_CLIENT_CAPABILITY } from '#shared/remote-runtime/protocol/orcad-runtime-capabilities'
 import { CLI_AGENT_CALLER_CLIENT_CAPABILITY } from '../../../shared/remote-runtime/cli-agent-caller-capability'
 import {
   BOTS_CHAT_TREE_CONNECTOR_ORIGINS_CAPABILITY,
@@ -86,6 +87,10 @@ function clientCapabilitiesFor(method: string) {
       // --model takes a configured Codex choice, so a paired host may list them.
       AGENT_SESSION_CODEX_PROVIDER_MODELS_CLIENT_CAPABILITY
     ]
+  }
+  if (method === 'agent.changes') {
+    // Waiting for a change is watching, not use: it must not keep an idle WSL host running.
+    return [...CLI_CLIENT_CAPABILITIES, IDLE_PASSIVE_CLIENT_CAPABILITY]
   }
   return method === 'agent.read' ||
     method === 'agent.send' ||

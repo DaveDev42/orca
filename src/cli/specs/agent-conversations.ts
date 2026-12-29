@@ -26,6 +26,21 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
     examples: ['orca agent list --json', 'orca agent list --worktree active --state working']
   },
   {
+    path: ['agent', 'watch'],
+    summary: 'Print agent status changes as they happen, on one host or several',
+    rootHelp: { section: 'Agents', summary: 'Print agent status changes as they happen' },
+    usage: 'orca agent watch --json [--hosts <list>]',
+    allowedFlags: [...GLOBAL_FLAGS, 'hosts'],
+    notes: [
+      'Runs until stopped and prints one JSON object per line, for chats and terminal agents alike. Needs --json.',
+      '--hosts takes `local` and saved servers by name or ID, separated by commas (`orca environment list` shows them). Without it, watches one host: this computer, or the one --environment names.',
+      '`snapshot` lists every agent on a host when it is first reached. `change` is one agent whose status changed, `added` or `removed`, with its previous state. `host` says a host was connected, disconnected or unsupported. Each line names its host.',
+      'A host that drops is retried until it answers, and what changed meanwhile is printed then. Several changes inside a second can print as one.',
+      'It never starts an agent, wakes a stopped WSL host or keeps one running. Changes Orca only infers later, such as a status going stale, are not printed; read `orca agent list` when you need certainty.'
+    ],
+    examples: ['orca agent watch --json', 'orca agent watch --hosts "local,Build server" --json']
+  },
+  {
     path: ['agent', 'show'],
     summary: 'Show where an agent is, by its Orca session ID',
     rootHelp: { section: 'Agents', summary: 'Show where an agent is open, by its Orca session ID' },

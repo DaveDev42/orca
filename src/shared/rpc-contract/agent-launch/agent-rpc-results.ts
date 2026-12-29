@@ -1,4 +1,5 @@
 import type {
+  AgentChangesResult,
   AgentListResult,
   AgentReadResult,
   AgentSendResult,
@@ -8,6 +9,7 @@ import type {
 import type { AgentLaunchResult } from '../../agent-launch/contracts/agent-launch-intent'
 
 export type AgentRpcResults = {
+  'agent.changes': AgentChangesResult
   'agent.launch': AgentLaunchResult
   'agent.launchReplay': AgentLaunchResult
   'agent.list': AgentListResult
