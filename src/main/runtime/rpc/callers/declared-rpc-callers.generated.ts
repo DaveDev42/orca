@@ -176,6 +176,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'accounts.zcodePlanClearApiKey': CALLERS_0,
   'accounts.zcodePlanCredentialsStatus': CALLERS_0,
   'accounts.zcodePlanSaveApiKey': CALLERS_0,
+  'agent.changes': CALLERS_1,
   'agent.launch': CALLERS_4,
   'agent.launchReplay': CALLERS_4,
   'agent.list': CALLERS_5,
