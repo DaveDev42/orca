@@ -33,7 +33,8 @@ export const AGENT_WATCH_HANDLERS: Record<string, CommandHandler> = {
             {
               id: client.environmentSelector,
               name: client.environmentSelector ?? (client.isRemote ? 'paired' : 'local'),
-              client
+              connect: () =>
+                client.environmentSelector === null ? client : clientFor(client.environmentSelector)
             }
           ]
         : resolveAgentWatchHosts(names, await listEnvironments(getDefaultUserDataPath()))
@@ -45,13 +46,16 @@ export const AGENT_WATCH_HANDLERS: Record<string, CommandHandler> = {
   }
 }
 
+/** A null pairing code and selector keep an ambient ORCA_ENVIRONMENT out of `local`. */
+function clientFor(environmentId: string | null): RuntimeClient {
+  return new RuntimeClient(undefined, undefined, null, environmentId)
+}
+
 /** `--hosts` in the order given, each once. */
 export function resolveAgentWatchHosts(
   names: string,
   environments: readonly EnvironmentSummary[],
-  createClient = (environmentId: string | null): AgentWatchHost['client'] =>
-    // A null pairing code and selector keep an ambient ORCA_ENVIRONMENT out of `local`.
-    new RuntimeClient(undefined, undefined, null, environmentId)
+  createClient: (environmentId: string | null) => ReturnType<AgentWatchHost['connect']> = clientFor
 ): AgentWatchHost[] {
   const hosts = new Map<string | null, AgentWatchHost>()
   for (const name of names.split(',').map((part) => part.trim())) {
@@ -59,7 +63,7 @@ export function resolveAgentWatchHosts(
       continue
     }
     if (isLocalEnvironmentSelector(name)) {
-      hosts.set(null, { id: null, name: 'local', client: createClient(null) })
+      hosts.set(null, { id: null, name: 'local', connect: () => createClient(null) })
       continue
     }
     const environment = findEnvironmentByName(environments, name)
@@ -75,7 +79,7 @@ export function resolveAgentWatchHosts(
     hosts.set(environment.id, {
       id: environment.id,
       name: environment.name,
-      client: createClient(environment.id)
+      connect: () => createClient(environment.id)
     })
   }
   if (hosts.size === 0) {

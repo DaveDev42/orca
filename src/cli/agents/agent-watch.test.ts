@@ -53,10 +53,12 @@ function fakeHost(name: string, agents: AgentConversationRow[]) {
       return { result: { cursor, changed: params.cursor !== cursor } }
     }
   )
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the watcher uses only call, with the replies above.
+  const connect = vi.fn(() => ({ call }) as never)
   return {
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the watcher uses only call, with the replies above.
-    host: { id: name, name, client: { call } as never } satisfies AgentWatchHost,
+    host: { id: name, name, connect } satisfies AgentWatchHost,
     call,
+    connect,
     set: (next: AgentConversationRow[], cut = false) => {
       agents = next
       truncated = cut
@@ -171,6 +173,8 @@ it('says a host is back at once even when nothing changed on it', async () => {
   fake.recover()
   await vi.advanceTimersByTimeAsync(2_400)
   expect(events).toMatchObject([{ type: 'host', status: 'connected' }])
+  // A new client, so an address that changed meanwhile is read again.
+  expect(fake.connect).toHaveBeenCalledTimes(2)
   close()
   fake.set([])
   await vi.advanceTimersByTimeAsync(300)

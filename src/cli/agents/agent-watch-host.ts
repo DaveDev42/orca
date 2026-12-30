@@ -11,7 +11,9 @@ import { RuntimeClientError } from '../runtime/connection/types'
 export type AgentWatchHost = {
   id: string | null
   name: string
-  client: Pick<RuntimeClient, 'call'>
+  /** Called again after each failure: a client keeps the address it first resolved, and a host can
+   *  come back on another one. */
+  connect: () => Pick<RuntimeClient, 'call'>
 }
 
 /** The last reply can be long and private, and `agent list` has it. */
@@ -58,13 +60,14 @@ export async function watchAgentHost(
     emit({ at: Date.now(), host: { id: host.id, name: host.name }, ...body } as AgentWatchEvent)
   let known: Map<string, WatchedAgent> | null = null
   let cursor: string | undefined
+  let client = host.connect()
   let status: 'connected' | 'disconnected' | 'unsupported' | null = null
   let retryMs = RETRY_FIRST_MS
   while (!signal.aborted) {
     let waitMs: number
     try {
       const changes = (
-        await host.client.call(
+        await client.call(
           'agent.changes',
           { ...(cursor === undefined ? {} : { cursor }), timeoutMs: AGENT_CHANGES_MAX_MS },
           { timeoutMs: AGENT_CHANGES_MAX_MS + CHANGES_CLIENT_GRACE_MS, signal }
@@ -77,7 +80,7 @@ export async function watchAgentHost(
         if (signal.aborted) {
           return
         }
-        const list = (await host.client.call('agent.list', {}, { signal })).result
+        const list = (await client.call('agent.list', {}, { signal })).result
         // Taken before the listing, so a change during it answers the next wait at once.
         cursor = changes.cursor
         if (status !== 'connected') {
@@ -102,6 +105,7 @@ export async function watchAgentHost(
       }
       // Asks again without waiting, so a host that is back says so at once and is compared afresh.
       cursor = undefined
+      client = host.connect()
       const missing = isMethodMissing(error, HOSTS_BEFORE.v1_4_328)
       if (!missing && !(error instanceof RuntimeClientError)) {
         throw error
