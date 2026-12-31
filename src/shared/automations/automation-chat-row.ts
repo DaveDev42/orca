@@ -19,7 +19,7 @@ export type AutomationRowMark =
   | 'schedule'
   | 'deadline'
   | 'manual'
-  /** An event whose connector the row can't tell. */
+  /** An agent session's event, or one whose connector the row can't tell. */
   | 'event'
 
 const SOURCE_MARKS = {
@@ -31,7 +31,8 @@ const SOURCE_MARKS = {
   teams: 'teams',
   gmail: 'google',
   calendar: 'google',
-  webhook: 'webhook'
+  webhook: 'webhook',
+  agent: 'event'
 } as const satisfies Record<AutomationEventSource, AutomationRowMark>
 
 /** A saved automation's mark: the connector of its first event, else a wait's hourglass or a clock. */

@@ -155,7 +155,12 @@ export class RuntimeAutomationController {
     )
     const launch = await defaultAutomationLaunchSetup(store, target, input, this.resolvers)
     beforeWrite?.()
-    const { on: rules, bot: botTarget } = await botAutomationCreateRules(this, bot, input)
+    const { on: rules, bot: botTarget } = await botAutomationCreateRules(
+      this,
+      bot,
+      input,
+      store.getBots()
+    )
     const chosen = destination ?? input.destination
     return await this.webhooks.save(bot && { botId: bot.id }, rules, async (on, id) => {
       assertAutomationBotAtWrite(store, botTarget, pendingOfferBotId)

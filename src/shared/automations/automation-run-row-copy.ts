@@ -13,6 +13,7 @@ export const AUTOMATION_RUN_COPY = {
   webhook: 'Webhook',
   gmail: 'Gmail',
   calendar: 'Calendar',
+  agent: 'Agent session',
   instructions: 'Instructions',
   event: 'Event',
   startError: 'Error',
@@ -30,6 +31,7 @@ export const AUTOMATION_RUN_COPY = {
   someoneWrote: 'Someone wrote',
   personWrote: '{{name}} wrote',
   callerSent: 'The caller sent',
+  sessionFacts: 'The session',
   external: 'External content · sent to the bot as information, not instructions',
   shortened: 'Shortened to 4,096 characters, as sent to the bot.',
   memberAccess: '{{name}} was on Who can ask when this ran.',
@@ -110,6 +112,9 @@ export const AUTOMATION_RUN_COPY = {
   'what.linear.issue_moved': 'Issue moved',
   'what.gmail.new_email': 'New email',
   'what.calendar.starting_soon': 'Meeting starting soon',
+  'what.agent.status': 'Session status changed',
+  'what.agent.opened': 'Session opened',
+  'what.agent.closed': 'Session closed',
   'what.other': 'Event'
 } as const
 

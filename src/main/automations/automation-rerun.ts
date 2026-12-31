@@ -47,6 +47,9 @@ function automationRerunSource(
       'That run was skipped because its sender was not confirmed. Read the mail instead.'
     )
   }
+  if (source.errorCode === 'sessionEventsLost') {
+    throw new Error('That run stands for session events Orca missed, so there is nothing to retry.')
+  }
   return source
 }
 

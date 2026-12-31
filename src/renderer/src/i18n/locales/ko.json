@@ -24198,6 +24198,11 @@
           "teams": {
             "mentioned": "멘션",
             "message": "메시지"
+          },
+          "agent": {
+            "status": "세션 상태 변경",
+            "opened": "세션 열림",
+            "closed": "세션 닫힘"
           }
         },
         "afterThirtyDays": "30일 후",
@@ -24223,7 +24228,9 @@
         "waitsFor": "대기 대상",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "에이전트 세션",
+        "sessionFacts": "세션 정보"
       },
       "slackMirror": {
         "ownDm": "{{bot}}과(와)의 내 DM에도 게시",
@@ -31519,7 +31526,9 @@
       "agentUnconfirmedAfterRestart": "Orca가 재시작된 후 {{agent}}이(가) 이 실행을 확인하지 못했습니다. 다시 실행하기 전에 해당 워크스페이스를 여세요.",
       "agentStoppedReporting": "{{agent}}이(가) 이 실행의 결과 보고를 중단했습니다. 다시 실행하기 전에 채팅을 여세요.",
       "precheckExitLine": "종료 {{exitCode}} · {{line}}",
-      "agentStoppedOnError": "{{agent}}이(가) 이 실행을 마치기 전에 오류로 중지되었습니다."
+      "agentStoppedOnError": "{{agent}}이(가) 이 실행을 마치기 전에 오류로 중지되었습니다.",
+      "sessionEventsHourlyCap": "에이전트 세션 이벤트가 한 시간에 시작할 수 있는 실행 수를 이미 채워 Orca가 이번 실행을 건너뛰었습니다.",
+      "sessionEventsLost": "Orca가 이 호스트의 에이전트 세션 이벤트 일부를 놓쳐, 실행을 시작했어야 하는지 알 수 없었습니다."
     },
     "extraAgentArgs": {
       "errors": {
@@ -31678,7 +31687,10 @@
       "replaceDetails": "자동화 이름, 프롬프트, 일정 및 유예 시간이 바뀝니다.",
       "discardNamed": "“{{name}}”의 변경 사항이 사라집니다.",
       "discardDetails": "편집기를 닫으면 이 초안이 삭제됩니다."
-    }
+    },
+    "agentHostsOff": "{{hosts}}의 세션 이벤트를 받을 수 없습니다. 설정 → 원격 Orca 서버에서 켜세요.",
+    "agentHostsMissing": "{{hosts}}의 세션 이벤트를 받을 수 없습니다. 그 이름으로 저장된 서버를 하나로 정할 수 없습니다.",
+    "agentHostsTooOld": "{{hosts}}의 세션 이벤트를 받을 수 없습니다. 그쪽 Orca를 업데이트하세요."
   },
   "codeHost": {
     "errors": {
@@ -34317,7 +34329,10 @@
         "larkMessage": "Feishu / Lark 메시지가 올 때",
         "telegramMessage": "Telegram 메시지가 올 때",
         "teamsMentioned": "Microsoft Teams에서 나를 멘션할 때",
-        "teamsMessage": "Microsoft Teams 메시지가 올 때"
+        "teamsMessage": "Microsoft Teams 메시지가 올 때",
+        "agentStatus": "에이전트 세션의 상태가 바뀔 때",
+        "agentOpened": "에이전트 세션이 열릴 때",
+        "agentClosed": "에이전트 세션이 닫힐 때"
       },
       "google": {
         "minutesBefore": "{{count}}분 전",
@@ -34342,7 +34357,21 @@
       "nextAt": "다음 실행 {{time}}",
       "deleting": "삭제 중…",
       "deleteFailed": "{{name}}을(를) 삭제하지 못했습니다",
-      "deleteDescription": "실행 기록도 삭제됩니다."
+      "deleteDescription": "실행 기록도 삭제됩니다.",
+      "agent": {
+        "states": "30초 뒤에도 {{states}}",
+        "hosts": "{{hosts}}에서",
+        "thisComputer": "이 컴퓨터",
+        "projects": "프로젝트 {{projects}}",
+        "folders": "{{folders}} 아래",
+        "titles": "제목 {{titles}}",
+        "agents": "에이전트 {{agents}}",
+        "kinds": "유형 {{kinds}}",
+        "owners": "{{bots}}의 작업",
+        "items": "항목 {{items}}",
+        "except": "{{sessions}} 제외",
+        "itself": "이 봇"
+      }
     },
     "access": {
       "thisComputer": "이 컴퓨터",
@@ -35655,7 +35684,9 @@
       "webhookNeedsLook": "{{bot}}의 웹훅을 확인해야 합니다",
       "webhookRefusals": "\"{{automation}}\"이(가) 최근 10분 동안 호출 {{refused}}건을 거부했습니다. 예상하지 못한 호출이라면 일시 중지하세요.",
       "webhookHourlyCap": "\"{{automation}}\"이(가) 시간당 실행 한도 {{limit}}회에 도달해 이후 호출은 대기합니다. 멈추려면 일시 중지하세요.",
-      "notDelivered": "\"{{automation}}\"이(가) 결과를 전달하지 못했습니다."
+      "notDelivered": "\"{{automation}}\"이(가) 결과를 전달하지 못했습니다.",
+      "automationNeedsLook": "{{bot}}의 자동화를 확인하세요",
+      "sessionEventsHourlyCap": "\"{{automation}}\"이(가) 에이전트 세션 이벤트로 시간당 실행 한도 {{limit}}회에 도달해 이후 이벤트는 건너뜁니다. 멈추려면 일시 중지하세요."
     },
     "tools": {
       "pasteInvalid": "붙여 넣은 내용이 올바르지 않습니다.",

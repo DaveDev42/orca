@@ -19,14 +19,36 @@ import type { RuntimeOrchestrationSenderNames } from '../orchestration/mailbox/s
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import type { SavedSessionsPart } from '../workspaces/session-hosts/saved-sessions-part'
-import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
-import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
+import type { AgentStatusIpcPayload } from '#shared/agent-status/contracts/agent-status-ipc-payload'
+import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { splitWorktreeIdForFilesystem } from '#shared/worktree/id'
+import type { RuntimeParts } from '../parts/runtime-part-list'
 import type { RuntimeHostPart } from '../construction/runtime-host-part'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 
+// Listing reads every workspace's open agents, so no workspace page may hide one.
+const AGENT_LIST_WORKTREE_LIMIT = 10_000
+
+export async function listAgentConversations(
+  runtime: { parts: Pick<RuntimeParts, 'overview' | 'agents'> },
+  filter: { worktreeId?: string; state?: AgentStatusState } = {}
+): Promise<AgentListResult> {
+  return projectAgentConversationList(
+    await runtime.parts.overview.getWorktreePs(
+      AGENT_LIST_WORKTREE_LIMIT,
+      true,
+      false,
+      filter.worktreeId,
+      { agentInventory: true }
+    ),
+    filter,
+    (paneKey) =>
+      runtime.parts.agents.agentOrchestrationProjection.getForPaneKey(paneKey)?.dispatchId
+  )
+}
+
 /** `worktree.ps` agent rows as one flat list of chats and terminal agents, oldest state first. */
-export function projectAgentConversationList(
+function projectAgentConversationList(
   ps: RuntimeWorktreePsResult,
   filter: { worktreeId?: string; state?: AgentStatusState } = {},
   dispatchOf: (paneKey: string) => string | undefined = () => undefined

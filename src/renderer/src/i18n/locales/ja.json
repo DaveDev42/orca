@@ -24331,6 +24331,11 @@
           "teams": {
             "mentioned": "メンション",
             "message": "メッセージ"
+          },
+          "agent": {
+            "status": "セッションの状態が変化",
+            "opened": "セッションが開始",
+            "closed": "セッションが終了"
           }
         },
         "afterThirtyDays": "30 日後",
@@ -24356,7 +24361,9 @@
         "waitsFor": "待機対象",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "Agent セッション",
+        "sessionFacts": "セッション"
       },
       "slackMirror": {
         "ownDm": "{{bot}} とのあなたの DM にも投稿します",
@@ -31500,7 +31507,9 @@
       "agentNoResultWithin6h": "{{agent}} は 6 時間以内に結果を報告しませんでした。再実行する前にチャットを開いてください。",
       "agentUnconfirmedAfterRestart": "Orca の再起動後、{{agent}} はこの実行を確認できませんでした。再実行する前にワークスペースを開いてください。",
       "agentStoppedOnError": "{{agent}} はこの実行を完了する前にエラーで停止しました。",
-      "agentStoppedReporting": "{{agent}} はこの実行の結果報告を停止しました。再実行する前にチャットを開いてください。"
+      "agentStoppedReporting": "{{agent}} はこの実行の結果報告を停止しました。再実行する前にチャットを開いてください。",
+      "sessionEventsHourlyCap": "Agent セッションのイベントが 1 時間に開始できる実行数に達していたため、Orca はこの実行をスキップしました。",
+      "sessionEventsLost": "Orca はこのホストの Agent セッションのイベントの一部を取り逃したため、実行を開始すべきだったか判断できませんでした。"
     },
     "extraAgentArgs": {
       "errors": {
@@ -31659,7 +31668,10 @@
       "replaceDetails": "オートメーションの名前、プロンプト、スケジュール、実行漏れの猶予時間が置き換わります。",
       "discardNamed": "「{{name}}」への変更は失われます。",
       "discardDetails": "エディターを閉じると、この下書きは削除されます。"
-    }
+    },
+    "agentHostsOff": "{{hosts}} のセッションイベントを受け取れません。設定 → リモート Orca サーバーでオンにしてください。",
+    "agentHostsMissing": "{{hosts}} のセッションイベントを受け取れません。その名前の保存済みサーバーを 1 つに特定できません。",
+    "agentHostsTooOld": "{{hosts}} のセッションイベントを受け取れません。そちらの Orca を更新してください。"
   },
   "codeHost": {
     "errors": {
@@ -34358,7 +34370,10 @@
         "larkMessage": "Feishu / Lark のメッセージ受信時",
         "telegramMessage": "Telegram のメッセージ受信時",
         "teamsMentioned": "Microsoft Teams でメンションされたとき",
-        "teamsMessage": "Microsoft Teams のメッセージ受信時"
+        "teamsMessage": "Microsoft Teams のメッセージ受信時",
+        "agentStatus": "Agent セッションの状態が変わったとき",
+        "agentOpened": "Agent セッションが開いたとき",
+        "agentClosed": "Agent セッションが閉じたとき"
       },
       "google": {
         "minutesBefore": "{{count}} 分前",
@@ -34383,7 +34398,21 @@
       "nextAt": "次回 {{time}}",
       "deleting": "削除中…",
       "deleteFailed": "{{name}} を削除できませんでした",
-      "deleteDescription": "実行履歴も削除されます。"
+      "deleteDescription": "実行履歴も削除されます。",
+      "agent": {
+        "states": "30秒後も{{states}}",
+        "hosts": "{{hosts}}で",
+        "thisComputer": "このコンピューター",
+        "projects": "プロジェクト {{projects}}",
+        "folders": "{{folders}} 以下",
+        "titles": "タイトル {{titles}}",
+        "agents": "Agent {{agents}}",
+        "kinds": "種類 {{kinds}}",
+        "owners": "{{bots}} の作業",
+        "items": "項目 {{items}}",
+        "except": "{{sessions}} を除く",
+        "itself": "このボット"
+      }
     },
     "access": {
       "thisComputer": "このコンピュータ",
@@ -35696,7 +35725,9 @@
       "webhookNeedsLook": "{{bot}} の Webhook を確認してください",
       "webhookRefusals": "「{{automation}}」は直近 10 分間に {{refused}} 件の呼び出しを拒否しました。想定外であれば一時停止してください。",
       "webhookHourlyCap": "「{{automation}}」は 1 時間あたり {{limit}} 回の実行上限に達しました。以降の呼び出しは待機します。止めるには一時停止してください。",
-      "notDelivered": "「{{automation}}」は結果を配信できませんでした。"
+      "notDelivered": "「{{automation}}」は結果を配信できませんでした。",
+      "automationNeedsLook": "{{bot}} の自動化を確認してください",
+      "sessionEventsHourlyCap": "「{{automation}}」はAgent セッションのイベントによる 1 時間あたり {{limit}} 回の実行上限に達しました。以降はスキップします。止めるには一時停止してください。"
     },
     "tools": {
       "pasteInvalid": "貼り付けた内容が無効です。",

@@ -101,11 +101,11 @@ function readTools(
   })
 }
 
-// A copy's reader knows no Teams rules yet, nor this computer's own chat apps.
+// A copy's reader knows no Teams rules yet, nor this computer's own chat apps and agent sessions.
 const isLeftOutOfCopies = <Rule extends { source: string }>(
   rule: Rule
-): rule is Extract<Rule, { source: LocalChatEventSource | 'teams' }> =>
-  isLocalChatTrigger(rule) || rule.source === 'teams'
+): rule is Extract<Rule, { source: LocalChatEventSource | 'teams' | 'agent' }> =>
+  isLocalChatTrigger(rule) || rule.source === 'teams' || rule.source === 'agent'
 
 function readAutomations(
   bot: Bot,

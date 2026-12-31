@@ -5,6 +5,13 @@ import { assertAutomationOnce } from './automation-once'
 import { assertTriggerFilters } from './automation-trigger-filters'
 import { assertGitHubFilters, assertWorkflowWait } from './automation-github-triggers'
 import {
+  assertAgentTrigger,
+  isAgentTrigger,
+  type AgentEventSource,
+  type AutomationAgentTrigger,
+  type AutomationRunAgent
+} from './automation-agent-triggers'
+import {
   assertGoogleTrigger,
   isGoogleTrigger,
   type AutomationGoogleTrigger,
@@ -50,7 +57,9 @@ export const AUTOMATION_EVENT_KINDS = {
   webhook: ['call'],
   // Checked on the host that holds the Google sign-in; never sent to Orca Cloud.
   gmail: ['new_email'],
-  calendar: ['starting_soon']
+  calendar: ['starting_soon'],
+  // Read by the bot's host from its own record and its paired servers'; never sent to Orca Cloud.
+  agent: ['status', 'opened', 'closed']
 } as const
 
 /**
@@ -89,7 +98,10 @@ export function automationEventKind(source: string, event: string): AutomationEv
 }
 
 /** A connected app's events. */
-export type ConnectorEventSource = Exclude<AutomationEventSource, 'webhook' | GoogleEventSource>
+export type ConnectorEventSource = Exclude<
+  AutomationEventSource,
+  'webhook' | GoogleEventSource | AgentEventSource
+>
 /** The apps this host is connected to itself, so it matches their rules. */
 export type LocalChatEventSource = 'lark' | 'telegram'
 /** The apps whose events come through Orca Cloud. */
@@ -100,16 +112,17 @@ export type AutomationEventTrigger =
   | AutomationConnectorEventTrigger
   | AutomationWebhookTrigger
   | AutomationGoogleTrigger
+  | AutomationAgentTrigger
 
 export function isConnectorSource(source: AutomationEventSource): source is ConnectorEventSource {
-  return source !== 'webhook' && !isGoogleTrigger({ source })
+  return source !== 'webhook' && !isGoogleTrigger({ source }) && !isAgentTrigger({ source })
 }
 
 /** A connected app's rule. */
 export function isConnectorTrigger(
   trigger: AutomationEventTrigger
 ): trigger is AutomationConnectorEventTrigger {
-  return !isWebhookTrigger(trigger) && !isGoogleTrigger(trigger)
+  return !isWebhookTrigger(trigger) && !isGoogleTrigger(trigger) && !isAgentTrigger(trigger)
 }
 
 export type AutomationLocalChatTrigger = Extract<
@@ -240,6 +253,8 @@ export type AutomationRunEvent = {
   webhook?: AutomationRunWebhookCall
   /** A Gmail or Calendar event: the account it came on and Orca's ref for the mail or event. */
   google?: { account: string; ref: string }
+  /** A session event: where the session runs and how the run reads it. */
+  agent?: AutomationRunAgent
   /** The cloud conversation the event came in; a run that answers in the thread links to it. */
   conversation?: { source: AutomationConnectorEventTrigger['source']; externalId: string }
   /** The Orca account whose cloud brought that conversation. */
@@ -323,6 +338,9 @@ function assertThreadResults(automation: Automation): void {
   if (triggers.some((trigger) => isGoogleTrigger(trigger))) {
     throw refuse('A Gmail or Calendar event has no thread; send its results somewhere else.')
   }
+  if (triggers.some((trigger) => isAgentTrigger(trigger))) {
+    throw refuse('A session event has no thread; send its results somewhere else.')
+  }
   if (automation.bot?.runsIn !== 'new') {
     throw refuse(
       "A run that answers in the event's thread needs its own conversation (--runs-in new); --runs-in chat:<id> answers in that chat's own thread."
@@ -365,6 +383,10 @@ export function assertAutomationEventTriggers(automation: Automation): void {
     }
     if (isGoogleTrigger(trigger)) {
       assertGoogleTrigger(trigger)
+      continue
+    }
+    if (isAgentTrigger(trigger)) {
+      assertAgentTrigger(trigger)
       continue
     }
     assertTriggerFilters(trigger)

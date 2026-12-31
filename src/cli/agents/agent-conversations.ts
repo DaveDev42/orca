@@ -26,7 +26,8 @@ import {
   type AgentShowResult
 } from '#shared/agent-conversations/agent-conversation-contracts'
 import { agentMatchesFilter } from '#shared/agent-conversations/events/agent-event-filter'
-import { agentEventFilter, withWorkspacePath } from './agent-event-filter-flags'
+import { withWorkspacePath } from '#shared/agent-conversations/events/agent-event-listing'
+import { agentEventFilter } from './agent-event-filter-flags'
 import { agentOwnershipReader } from './agent-event-ownership'
 import { localEventClient, worktreeIds } from './agent-event-request'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '#shared/agent-session/identity/orca-session-address-prefix'

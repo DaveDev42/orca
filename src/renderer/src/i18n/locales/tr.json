@@ -25492,6 +25492,11 @@
           "teams": {
             "mentioned": "Bahsetme",
             "message": "Mesaj"
+          },
+          "agent": {
+            "status": "Oturum durumu değişti",
+            "opened": "Oturum açıldı",
+            "closed": "Oturum kapandı"
           }
         },
         "afterThirtyDays": "30 gün sonra",
@@ -25517,7 +25522,9 @@
         "waitsFor": "Şunu bekler",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "Ajan oturumu",
+        "sessionFacts": "Oturum"
       },
       "slackMirror": {
         "ownDm": "{{bot}} ile özel yazışmanıza da gönderilir",
@@ -31356,7 +31363,9 @@
       "agentNoResultWithin6h": "{{agent}} 6 saat içinde bir sonuç bildirmedi. Tekrar çalıştırmadan önce sohbeti açın.",
       "agentUnconfirmedAfterRestart": "Orca yeniden başlatıldıktan sonra {{agent}} bu çalıştırmayı doğrulayamadı. Tekrar çalıştırmadan önce çalışma alanını açın.",
       "agentStoppedOnError": "{{agent}}, bu çalıştırmayı tamamlamadan bir hata nedeniyle durdu.",
-      "agentStoppedReporting": "{{agent}} bu çalıştırmanın sonucunu bildirmeyi durdurdu. Tekrar çalıştırmadan önce sohbeti açın."
+      "agentStoppedReporting": "{{agent}} bu çalıştırmanın sonucunu bildirmeyi durdurdu. Tekrar çalıştırmadan önce sohbeti açın.",
+      "sessionEventsHourlyCap": "Ajan oturumu olayları bir saatte başlatabilecekleri kadar çalıştırmayı zaten başlatmıştı, bu yüzden Orca bunu atladı.",
+      "sessionEventsLost": "Orca bu ana makinedeki bazı ajan oturumu olaylarını kaçırdı, bu yüzden bir çalıştırma başlatmaları gerekip gerekmediğini anlayamadı."
     },
     "extraAgentArgs": {
       "errors": {
@@ -31515,7 +31524,10 @@
       "replaceDetails": "Otomasyonun adı, istemi, zamanlaması ve tolerans süresi değiştirilecek.",
       "discardNamed": "“{{name}}” üzerinde yaptığınız değişiklikler kaybolacak.",
       "discardDetails": "Düzenleyiciyi kapatırsanız bu taslak silinecek."
-    }
+    },
+    "agentHostsOff": "{{hosts}} oturum olayları alınamıyor. Ayarlar → Uzak Orca Sunucuları bölümünden açın.",
+    "agentHostsMissing": "{{hosts}} oturum olayları alınamıyor: bu ada sahip tek bir kayıtlı sunucu yok.",
+    "agentHostsTooOld": "{{hosts}} oturum olayları alınamıyor. Oradaki Orca’yı güncelleyin."
   },
   "codeHost": {
     "errors": {
@@ -33371,7 +33383,10 @@
         "larkMessage": "Bir Feishu / Lark mesajı geldiğinde",
         "telegramMessage": "Bir Telegram mesajı geldiğinde",
         "teamsMentioned": "Microsoft Teams’te sizden bahsedildiğinde",
-        "teamsMessage": "Bir Microsoft Teams mesajı geldiğinde"
+        "teamsMessage": "Bir Microsoft Teams mesajı geldiğinde",
+        "agentStatus": "Bir ajan oturumunun durumu değiştiğinde",
+        "agentOpened": "Bir ajan oturumu açıldığında",
+        "agentClosed": "Bir ajan oturumu kapandığında"
       },
       "google": {
         "minutesBefore": "{{count}} dakika önce",
@@ -33388,7 +33403,21 @@
       "pausedCount": "{{count}} tanesi duraklatıldı",
       "deleting": "Siliniyor…",
       "deleteFailed": "{{name}} silinemedi",
-      "deleteDescription": "Çalıştırma geçmişi de silinir."
+      "deleteDescription": "Çalıştırma geçmişi de silinir.",
+      "agent": {
+        "states": "30 saniye sonra hâlâ {{states}}",
+        "hosts": "{{hosts}} üzerinde",
+        "thisComputer": "bu bilgisayar",
+        "projects": "{{projects}} projesinde",
+        "folders": "{{folders}} altında",
+        "titles": "başlığı {{titles}}",
+        "agents": "ajan {{agents}}",
+        "kinds": "tür {{kinds}}",
+        "owners": "{{bots}} için çalışan",
+        "items": "{{items}} öğesinde",
+        "except": "{{sessions}} hariç",
+        "itself": "bu bot"
+      }
     },
     "cloudSignIn": {
       "eventsHostChat": "{{source}} olayları için {{host}} üzerinde Orca Cloud oturumu açılması gerekiyor. Oturum açıldığında bu kuralı kaydedeceğim.",
@@ -34478,7 +34507,9 @@
       "webhookNeedsLook": "{{bot}} webhook’unun kontrol edilmesi gerekiyor",
       "webhookRefusals": "\"{{automation}}\" son 10 dakikada {{refused}} çağrıyı reddetti. Beklemiyorsanız duraklatın.",
       "webhookHourlyCap": "\"{{automation}}\" saatte {{limit}} çalıştırma sınırına ulaştı; diğer çağrılar bekliyor. Durdurmak için duraklatın.",
-      "notDelivered": "\"{{automation}}\" sonucunu iletemedi."
+      "notDelivered": "\"{{automation}}\" sonucunu iletemedi.",
+      "automationNeedsLook": "{{bot}} otomasyonuna bakın",
+      "sessionEventsHourlyCap": "\"{{automation}}\" ajan oturumu olaylarıyla saatlik {{limit}} çalıştırma sınırına ulaştı; sonrakiler atlanıyor. Durdurmak için duraklatın."
     },
     "tools": {
       "pasteInvalid": "Yapıştırılan içerik geçersiz.",

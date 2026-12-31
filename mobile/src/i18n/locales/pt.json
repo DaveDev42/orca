@@ -7330,7 +7330,9 @@
         "prompt": "O agente parou em um prompt que precisa da sua resposta."
       },
       "precheckExitLine": "Saída {{exitCode}} · {{line}}",
-      "agentStoppedOnError": "{{agent}} parou com um erro antes de concluir esta execução."
+      "agentStoppedOnError": "{{agent}} parou com um erro antes de concluir esta execução.",
+      "sessionEventsHourlyCap": "Os eventos de sessões de agentes já tinham iniciado todas as execuções permitidas numa hora, por isso o Orca ignorou esta.",
+      "sessionEventsLost": "O Orca perdeu alguns eventos de sessões de agentes neste anfitrião, por isso não soube se deviam ter iniciado uma execução."
     },
     "botTarget": {
       "fieldLabel": "Bot ou projeto",
@@ -9422,6 +9424,11 @@
       "teams": {
         "mentioned": "Quando você for mencionado no Microsoft Teams",
         "message": "Em uma mensagem do Microsoft Teams"
+      },
+      "agent": {
+        "status": "Quando uma sessão de agente muda de estado",
+        "opened": "Quando uma sessão de agente é aberta",
+        "closed": "Quando uma sessão de agente é fechada"
       }
     },
     "chatStartFailed": "Não foi possível iniciar o chat",

@@ -105,7 +105,13 @@ export type Automation = {
   createdAt: number
   updatedAt: number
   createdBy?: AutomationCreator
+  /** Set as the host lists it, never stored: servers its session event rules can't hear now. */
+  agentEventHostProblems?: AgentEventHostProblem[]
 }
+
+/** `off`: a person turned its session events off here; `missing`: no saved server is named that;
+ *  `too-old`: its Orca keeps no record of session events. */
+export type AgentEventHostProblem = { host: string; why: 'off' | 'missing' | 'too-old' }
 
 /** What this version stores and sends, with the fields older hosts omit. */
 export type SentAutomation = Automation & Required<Pick<Automation, 'precheck' | 'reuseSession'>>

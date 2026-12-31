@@ -1,6 +1,7 @@
 // A bot automation's target and event rules, as automation.create and automation.update take them.
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { AGENT_STATUS_STATES } from '../agent-status/contracts/agent-status-types'
 import { AUTOMATION_EVENT_KINDS } from '../automation-event-triggers'
 import { WEBHOOK_WHERE_OPS } from '../connector-webhook-contract'
 import { requiredString } from './rpc-param-primitives'
@@ -127,6 +128,24 @@ export const AutomationEventTriggers = lazyZodSchema(() => {
             account: FilterText.optional(),
             calendar: FilterText.optional(),
             minutesBefore: z.number().int().nonnegative()
+          })
+          .strict(),
+        // Matched on this host only; the store checks sizes, the host which servers it may name.
+        z
+          .object({
+            id: FilterText,
+            source: z.literal('agent'),
+            event: z.enum(AUTOMATION_EVENT_KINDS.agent),
+            hosts: z.array(FilterText).optional(),
+            states: z.array(z.enum(AGENT_STATUS_STATES)).optional(),
+            projects: z.array(FilterText).optional(),
+            paths: z.array(FilterText).optional(),
+            titles: z.array(FilterText).optional(),
+            agents: z.array(FilterText).optional(),
+            kinds: z.array(z.enum(['chat', 'terminal'])).optional(),
+            owners: z.array(FilterText).optional(),
+            items: z.array(z.number().int().positive()).optional(),
+            except: z.array(FilterText).optional()
           })
           .strict(),
         // id '' and rev 0 ask the host to make the hook; the store checks paths and sizes.

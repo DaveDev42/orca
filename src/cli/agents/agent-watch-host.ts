@@ -3,6 +3,7 @@ import { delayUnlessAborted } from '#shared/concurrency/abort-aware-delay'
 import {
   AGENT_EVENTS_PAGE_MAX,
   AGENT_EVENTS_WAIT_MAX_MS,
+  EVENT_WAIT_CLIENT_GRACE_MS,
   type AgentEvent,
   type AgentEventAgent,
   type AgentEventPosition
@@ -17,11 +18,7 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import type { AgentEventHost } from './agent-event-hosts'
 import { changeOf, type AgentEventHostLine } from './agent-event-lines'
 import type { AgentOwnershipReader } from './agent-event-ownership'
-import {
-  AgentListComparison,
-  EVENT_WAIT_CLIENT_GRACE_MS,
-  listHostAgents
-} from './agent-watch-compare'
+import { AgentListComparison, listHostAgents } from './agent-watch-compare'
 
 const RETRY_FIRST_MS = 2_000
 const RETRY_MAX_MS = 60_000

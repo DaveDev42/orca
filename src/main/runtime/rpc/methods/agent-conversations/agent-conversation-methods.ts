@@ -20,12 +20,12 @@ import type {
 import type {
   AgentEventsResult,
   AgentOwnersResult
-} from '../../../../../shared/agent-conversations/events/agent-event-contracts'
+} from '#shared/agent-conversations/events/agent-event-contracts'
 import { agentOwners } from '../../../agent-conversations/events/agent-event-owners'
 import { readAgentEvents } from '../../../agent-conversations/events/agent-events-read'
 import {
   agentConversationPlaces,
-  projectAgentConversationList
+  listAgentConversations
 } from '../../../agent-conversations/agent-conversation-list'
 import { resolveAgentConversation } from '../../../agent-conversations/agent-conversation-address'
 import { readAgentConversation } from '../../../agent-conversations/agent-conversation-read'
@@ -33,9 +33,6 @@ import { sendToAgentConversation } from '../../../agent-conversations/agent-conv
 import { waitForAgentStatusChange } from '../../../agent-conversations/agent-status-changes'
 import { waitForAgentSend } from '../../../agent-conversations/agent-conversation-wait'
 import { MEMBER_FILTERED } from '../../callers/rpc-method-callers'
-
-// Listing reads every workspace's open agents, so no workspace page may hide one.
-const AGENT_LIST_WORKTREE_LIMIT = 10_000
 
 /** `orca agent list/watch/events/show/read/send/wait`: agents by their Orca session ID. Only `send` writes: one
  *  message into a chat, kept under its request ID; the rest never send to, start or wake an agent. */
@@ -48,20 +45,7 @@ export const AGENT_CONVERSATION_METHODS = [
     callers: { phone: 'execution-host', teammate: MEMBER_FILTERED },
     params: AgentListParams,
     handler: async (params, { runtime }): Promise<AgentListResult> =>
-      projectAgentConversationList(
-        await runtime.parts.overview.getWorktreePs(
-          AGENT_LIST_WORKTREE_LIMIT,
-          true,
-          false,
-          params.worktreeId,
-          {
-            agentInventory: true
-          }
-        ),
-        params,
-        (paneKey) =>
-          runtime.parts.agents.agentOrchestrationProjection.getForPaneKey(paneKey)?.dispatchId
-      )
+      listAgentConversations(runtime, params)
   }),
   defineMethod({
     name: 'agent.events',

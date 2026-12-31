@@ -1,4 +1,5 @@
 import { getIntlLocale, translate } from '@/i18n/i18n'
+import type { AgentEventHostProblem, Automation } from '#shared/automations/automation-definition'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
   automationUnheardSources,
@@ -22,7 +23,8 @@ type ListedBot = BotConnectors & Pick<Bot, 'id'> & { hostId?: ExecutionHostId }
  *  says nothing, and then its webhooks are taken to fire. `signedOut`: this computer is signed out
  *  of Orca, so its bots hear nothing through Orca Cloud. */
 export function automationWontFire<B extends ListedBot>(
-  automation: Parameters<typeof automationUnheardSources>[0],
+  automation: Parameters<typeof automationUnheardSources>[0] &
+    Partial<Pick<Automation, 'agentEventHostProblems'>>,
   bots: readonly B[],
   webhooks?: boolean,
   signedOut = false
@@ -48,7 +50,8 @@ export function automationWontFire<B extends ListedBot>(
     webhooks === undefined ? bots : bots.map((bot) => ({ ...bot, webhooks }))
   )
   if (!unheard) {
-    return null
+    const label = owner && unheardAgentHosts(automation.agentEventHostProblems ?? [])
+    return label ? { bot: owner, label, needsConnector: false } : null
   }
   const { sources, scheduled } = unheard
   // The caller's own bot, not the copy carrying the host's word.
@@ -86,4 +89,35 @@ export function automationWontFire<B extends ListedBot>(
         connectors
       })
   return { bot, label, needsConnector: true }
+}
+
+/** The servers its session event rules can't hear, by the first reason: the rest still fire. */
+function unheardAgentHosts(problems: readonly AgentEventHostProblem[]): string | null {
+  const why = problems[0]?.why
+  if (!why) {
+    return null
+  }
+  const hosts = new Intl.ListFormat(getIntlLocale(), { type: 'conjunction' }).format(
+    problems.filter((problem) => problem.why === why).map(({ host }) => host)
+  )
+  switch (why) {
+    case 'off':
+      return translate(
+        'automations.agentHostsOff',
+        'Can’t hear session events from {{hosts}}. Turn them on in Settings → Remote Orca Servers.',
+        { hosts }
+      )
+    case 'missing':
+      return translate(
+        'automations.agentHostsMissing',
+        'Can’t hear session events from {{hosts}}: no one saved server has that name.',
+        { hosts }
+      )
+    case 'too-old':
+      return translate(
+        'automations.agentHostsTooOld',
+        'Can’t hear session events from {{hosts}}. Update Orca there.',
+        { hosts }
+      )
+  }
 }

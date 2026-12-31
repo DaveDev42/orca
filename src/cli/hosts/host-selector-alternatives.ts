@@ -1,8 +1,18 @@
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import {
+  findEnvironmentByName,
+  type EnvironmentSummary
+} from '#shared/remote-runtime/host-catalog/environment-names'
 import type { RuntimeClient } from '../runtime/client'
 import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
 import { quoteCliCommandArgument } from '../arguments/shell-command-quote'
 import { isLocalEnvironmentSelector } from './local-environment-selector'
+
+export {
+  ambiguousEnvironments,
+  findEnvironmentByName,
+  type EnvironmentSummary
+} from '#shared/remote-runtime/host-catalog/environment-names'
 
 export type SshTargetSummary = {
   id: string
@@ -11,7 +21,6 @@ export type SshTargetSummary = {
   connected?: boolean
   connectionStatus?: string
 }
-export type EnvironmentSummary = { id: string; name: string }
 
 // Characters cmd, PowerShell and Git Bash do not all read literally inside double quotes.
 const WINDOWS_SHELL_SPECIFIC = /[$`"\u201C-\u201E%!&|<>^\\\r\n]/
@@ -56,34 +65,6 @@ export function ambiguousSshTargets(
 ): SshTargetSummary[] {
   const byLabel = matchesByLabel(targets, name)
   return byLabel.length > 1 ? byLabel : []
-}
-
-export function findEnvironmentByName(
-  environments: readonly EnvironmentSummary[],
-  name: string
-): EnvironmentSummary | undefined {
-  const byId = environments.find((environment) => environment.id === name)
-  if (byId) {
-    return byId
-  }
-  const byName = matchesByEnvironmentName(environments, name)
-  return byName.length === 1 ? byName[0] : undefined
-}
-
-function matchesByEnvironmentName(
-  environments: readonly EnvironmentSummary[],
-  name: string
-): EnvironmentSummary[] {
-  const wanted = normalizeTypedName(name)
-  return environments.filter((environment) => normalizeTypedName(environment.name) === wanted)
-}
-
-export function ambiguousEnvironments(
-  environments: readonly EnvironmentSummary[],
-  name: string
-): EnvironmentSummary[] {
-  const byName = matchesByEnvironmentName(environments, name)
-  return byName.length > 1 ? byName : []
 }
 
 export function crossKindNextSteps(

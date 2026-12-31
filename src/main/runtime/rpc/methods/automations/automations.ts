@@ -1,5 +1,6 @@
 import { AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY } from '../../../../../shared/automations/automation-runtime-capabilities'
 import type { AutomationListResult } from '#shared/automations/ownership/automation-list-scope'
+import type { Automation } from '#shared/automations/automation-definition'
 import type { AutomationOwnerPrecondition } from '../../../../../shared/automations/ownership/automation-owner-precondition'
 import { remoteRpcContentBudget } from '../../../../../shared/remote-runtime/rpc/remote-rpc-content-budget'
 import { defineMethod, type RpcContext, InvalidArgumentError } from '../../core'
@@ -20,6 +21,8 @@ import {
 } from '../../../../../shared/rpc-contract/automations/automation-params'
 import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { withAgentEventHostProblems } from '../../../../automations/agent-triggers/agent-trigger-listeners'
+import { agentTriggerHostTooOld } from '../../../../automations/agent-triggers/agent-trigger-runtime'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/automations/bot-wait-cancel'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
@@ -46,6 +49,11 @@ import {
 } from '../../../../persistence/moving-wsl-projects/quiescence/wsl-move-host-held-automations'
 
 const userDataPath = (): string => getAppEnvironment().getPath('userData')
+
+const withEventHostProblems = (
+  automations: readonly Automation[],
+  { runtime }: Pick<RpcContext, 'runtime'>
+) => withAgentEventHostProblems(automations, userDataPath(), agentTriggerHostTooOld(runtime))
 
 function mutationOwner(
   id: string,
@@ -106,7 +114,7 @@ export const AUTOMATION_METHODS = [
       return {
         ...listed,
         ...(await triggerOmissions(context, listed.automations, fired)),
-        automations: listed.automations.map((entry) =>
+        automations: (await withEventHostProblems(listed.automations, context)).map((entry) =>
           automationForClient(withLiveBotChatTitle(entry, context.runtime), context)
         ),
         ...(fired.length > 0
@@ -128,7 +136,8 @@ export const AUTOMATION_METHODS = [
     handler: async (params, context): Promise<RpcResultByMethod['automation.show']> => {
       const { runtime } = context
       const stored = runtime.parts.commands.automations.show(params.id, params.expectedOwner)
-      const automation = automationForClient(withLiveBotChatTitle(stored, runtime), context)
+      const [listed = stored] = await withEventHostProblems([stored], context)
+      const automation = automationForClient(withLiveBotChatTitle(listed, runtime), context)
       const owner = runtime.parts.commands.automations.ownerPrecondition(params.id)
       return {
         automation,

@@ -1656,6 +1656,8 @@
       "repoUnavailable": "Repository for the selected automation host is no longer available.",
       "runCancelled": "Cancelled before Orca saw it finish.",
       "sessionBusy": "Session busy",
+      "sessionEventsHourlyCap": "Agent session events had already started as many runs as they may in an hour, so Orca skipped this one.",
+      "sessionEventsLost": "Orca missed some agent session events on this host, so it could not tell whether they should have started a run.",
       "targetMissing": "The automation host is no longer registered, so this automation has nowhere to run.",
       "targetReplaced": "The automation host was removed and re-registered, so this automation must be re-adopted before it can run.",
       "targetSetupMismatch": "Automation run target no longer matches the selected project host setup.",
@@ -2040,11 +2042,13 @@
       "answerTooOld": "{{app}} did not take it within a day. The answer is in Orca.",
       "answerUnsure": "{{app}} did not confirm this part:",
       "askedYou": "{{bot}} asked you",
+      "automationNeedsLook": "{{bot}}'s automation needs a look",
       "chatClosed": "Somebody joined it, so the bot no longer reads or writes there. To go on together, make a new group with the bot.",
       "chatStopped": "{{bot}} stopped in a direct chat in {{app}}",
       "couldNotFinish": "{{bot}} couldn't finish",
       "folderMissing": "\"{{automation}}\" couldn't start because the bot's folder is missing.",
       "notDelivered": "\"{{automation}}\" couldn't deliver its result.",
+      "sessionEventsHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour on agent session events; more are skipped. To stop them, pause it.",
       "sessionRefused": "\"{{automation}}\" couldn't start.",
       "turnEnded": "\"{{automation}}\" ended before it finished.",
       "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
@@ -2449,6 +2453,7 @@
         "accessibleNameNoReason": "Automation run. {{label}}: {{name}}.",
         "accessibleNameNoReasonAt": "Automation run. {{label}}: {{name}}. {{time}}.",
         "afterThirtyDays": "After 30 days",
+        "agent": "Agent session",
         "calendar": "Calendar",
         "callerSent": "The caller sent",
         "cancel": "Cancel",
@@ -2495,6 +2500,7 @@
         "scheduled": "Scheduled",
         "sendAgain": "Send again",
         "sentAgain": "Sent again",
+        "sessionFacts": "The session",
         "shortened": "Shortened to 4,096 characters, as sent to the bot.",
         "showAll": "Show all",
         "showLess": "Show less",
@@ -2515,6 +2521,11 @@
         "webhook": "Webhook",
         "webhookCall": "Webhook call",
         "what": {
+          "agent": {
+            "closed": "Session closed",
+            "opened": "Session opened",
+            "status": "Session status changed"
+          },
           "calendar": {
             "starting_soon": "Meeting starting soon"
           },

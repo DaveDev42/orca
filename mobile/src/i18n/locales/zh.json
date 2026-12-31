@@ -7083,7 +7083,9 @@
         "approval": "智能体正在等待你批准一项操作",
         "signIn": "智能体正在等待你登录",
         "prompt": "智能体停在了一个需要你回答的提示处"
-      }
+      },
+      "sessionEventsHourlyCap": "智能体会话事件在一小时内启动的运行次数已达上限，因此 Orca 跳过了这次运行。",
+      "sessionEventsLost": "Orca 错过了此主机上的部分智能体会话事件，因此无法判断它们是否应启动运行。"
     },
     "botTarget": {
       "fieldLabel": "Bot 或项目",
@@ -10031,6 +10033,11 @@
       "teams": {
         "mentioned": "在 Microsoft Teams 中被提及时",
         "message": "收到 Microsoft Teams 消息时"
+      },
+      "agent": {
+        "status": "当智能体会话的状态改变时",
+        "opened": "当智能体会话打开时",
+        "closed": "当智能体会话关闭时"
       }
     },
     "chatStartFailed": "无法开始聊天",

@@ -8,6 +8,8 @@ import type {
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { botAutomationSetup } from '../../../../shared/bots/settings/bot-agent-setup'
 import { resultPlaceApp } from '../../../bots/runs/bot-result-place'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { assertAgentTriggersHeard } from '../../../automations/agent-triggers/agent-trigger-listeners'
 import { withPatchPlaceRefs } from '../../../automations/bot-automation-place-refs'
 import {
   assertCloudTakesTriggers,
@@ -58,7 +60,8 @@ type BotAutomationLookups = Pick<
 export async function botAutomationCreateRules(
   lookups: BotAutomationLookups,
   bot: Bot | null,
-  input: RuntimeAutomationCreateInput
+  input: RuntimeAutomationCreateInput,
+  bots: readonly Bot[]
 ) {
   // Only a bot automation can take rules its owner's own pull requests start.
   assertCloudTakesTriggers(
@@ -74,6 +77,7 @@ export async function botAutomationCreateRules(
         },
     input.on
   )
+  await assertAgentTriggersHeard(input.on, bots, getAppEnvironment().getPath('userData'))
   const people = bot ? await withTriggerPeople(lookups.triggerPeople(bot), input.on) : input.on
   const rules = bot && people ? await lookups.localTriggerRefs(bot, people) : people
   const inChat = await withCheckedBotChat(input.bot, bot, lookups.botChat)
@@ -120,6 +124,12 @@ export async function patchBotAutomationUpdate(
     patch.workspaceId = botAutomationTarget(bot).workspaceId
     if (patch.on) {
       assertCloudTakesTriggers(lookups.cloudTriggers(), patch.on, current.on)
+      await assertAgentTriggersHeard(
+        patch.on,
+        store.getBots(),
+        getAppEnvironment().getPath('userData'),
+        current.on
+      )
       const people = await withTriggerPeople(lookups.triggerPeople(bot), patch.on, current.on)
       patch.on = people && (await lookups.localTriggerRefs(bot, people, current.on))
     }

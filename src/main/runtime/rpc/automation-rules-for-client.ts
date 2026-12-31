@@ -1,10 +1,12 @@
 // A client from before a rule's source counts it as a missing connector and throws naming it, so it
 // gets each automation without those rules. Local callers and newer clients see all.
 import { isDeepStrictEqual } from 'node:util'
+import { isAgentTrigger } from '#shared/automation-agent-triggers'
 import { isGoogleTrigger } from '#shared/automation-google-triggers'
 import type { Automation, AutomationUpdateInput } from '#shared/automations/automation-definition'
 import type { BotActivityRead } from '#shared/bots/work/bot-activity-schema'
 import {
+  AUTOMATION_AGENT_EVENTS_RUNTIME_CAPABILITY,
   AUTOMATION_CHAT_APP_MESSAGES_RUNTIME_CAPABILITY,
   AUTOMATION_TEAMS_MESSAGES_RUNTIME_CAPABILITY,
   AUTOMATION_TELEGRAM_MESSAGES_RUNTIME_CAPABILITY
@@ -25,7 +27,8 @@ export function automationForClient<A extends { on?: readonly { source: string }
     (isGoogleTrigger(rule) && !reads(GOOGLE_TRIGGERS_RUNTIME_CAPABILITY)) ||
     (rule.source === 'lark' && !reads(AUTOMATION_CHAT_APP_MESSAGES_RUNTIME_CAPABILITY)) ||
     (rule.source === 'telegram' && !reads(AUTOMATION_TELEGRAM_MESSAGES_RUNTIME_CAPABILITY)) ||
-    (rule.source === 'teams' && !reads(AUTOMATION_TEAMS_MESSAGES_RUNTIME_CAPABILITY))
+    (rule.source === 'teams' && !reads(AUTOMATION_TEAMS_MESSAGES_RUNTIME_CAPABILITY)) ||
+    (isAgentTrigger(rule) && !reads(AUTOMATION_AGENT_EVENTS_RUNTIME_CAPABILITY))
   const on = automation.on.filter((rule) => !hidden(rule))
   return on.length === automation.on.length ? automation : { ...automation, on }
 }

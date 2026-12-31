@@ -8,6 +8,7 @@ import {
   type AutomationEventTrigger
 } from '../../../../../shared/automation-event-triggers'
 import { isGoogleTrigger } from '../../../../../shared/automation-google-triggers'
+import { isAgentTrigger } from '#shared/automation-agent-triggers'
 import { eventLabel } from '../../bots/automations/bot-automation-when'
 import {
   googleTriggerPhrases,
@@ -17,6 +18,7 @@ import {
   projectPhrase,
   subjectPhrase
 } from '../../bots/automations/bot-automation-event-places'
+import { agentTriggerPhrases } from '../../bots/automations/agent-trigger-phrases'
 import { AUTOMATION_EDITOR_SECTION_LABEL_CLASS, Field } from '../automation-page-parts'
 
 /** "On a Slack message · in a thread in #orca · from Nora · containing “deploy”": one event, by name. */
@@ -42,6 +44,7 @@ export function eventTriggerLine(trigger: AutomationEventTrigger): string {
           ]
         : []),
     ...(isGoogleTrigger(trigger) ? googleTriggerPhrases(trigger) : []),
+    ...(isAgentTrigger(trigger) ? agentTriggerPhrases(trigger) : []),
     ...(rule?.onOwnerMessage
       ? [translate('automations.botEvents.onOwnerMessage', 'on your messages')]
       : []),

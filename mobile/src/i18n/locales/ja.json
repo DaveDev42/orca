@@ -7152,7 +7152,9 @@
         "approval": "Agent は操作の承認を待っています。",
         "signIn": "Agent はサインインを待っています。",
         "prompt": "Agent は応答が必要なプロンプトで停止しました。"
-      }
+      },
+      "sessionEventsHourlyCap": "Agent セッションのイベントが 1 時間に開始できる実行数に達していたため、Orca はこの実行をスキップしました。",
+      "sessionEventsLost": "Orca はこのホストの Agent セッションのイベントの一部を取り逃したため、実行を開始すべきだったか判断できませんでした。"
     },
     "botTarget": {
       "fieldLabel": "ボットまたはプロジェクト",
@@ -9211,6 +9213,11 @@
       "teams": {
         "mentioned": "Microsoft Teams でメンションされたとき",
         "message": "Microsoft Teams のメッセージ受信時"
+      },
+      "agent": {
+        "status": "Agent セッションの状態が変わったとき",
+        "opened": "Agent セッションが開いたとき",
+        "closed": "Agent セッションが閉じたとき"
       }
     },
     "chatStartFailed": "チャットを開始できませんでした",

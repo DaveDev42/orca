@@ -38,6 +38,8 @@ export type AgentEventsResult = {
 
 export const AGENT_EVENTS_PAGE_MAX = 500
 export const AGENT_EVENTS_WAIT_MAX_MS = 60_000
+/** A host answers a wait just after its deadline; a socket lost in sleep is noticed this much later. */
+export const EVENT_WAIT_CLIENT_GRACE_MS = 15_000
 
 /** What the bots' computer knows about a session: the bot it works for and that bot's items. */
 export type AgentEventOwnership = { owner?: { id: string; name: string }; items?: number[] }

@@ -1,46 +1,26 @@
 import { delayUnlessAborted } from '#shared/concurrency/abort-aware-delay'
+import { AGENT_CHANGES_MAX_MS } from '#shared/agent-conversations/agent-conversation-contracts'
 import {
-  AGENT_CHANGES_MAX_MS,
-  type AgentConversationRow,
-  type AgentListResult
-} from '#shared/agent-conversations/agent-conversation-contracts'
-import type {
-  AgentEvent,
-  AgentEventAgent
+  EVENT_WAIT_CLIENT_GRACE_MS,
+  type AgentEvent,
+  type AgentEventAgent
 } from '#shared/agent-conversations/events/agent-event-contracts'
-import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import {
+  ownListedAgents,
+  type AgentEventListing
+} from '#shared/agent-conversations/events/agent-event-listing'
 import type { RuntimeClient } from '../runtime/client'
-import { withWorkspacePath } from './agent-event-filter-flags'
 
-/** The host answers just after its own deadline; a socket lost in sleep is noticed this much later. */
-export const EVENT_WAIT_CLIENT_GRACE_MS = 15_000
 /** Lets the rows one turn end touches settle into one listing. */
 const SETTLE_MS = 300
 
 export type ComparedChange = Pick<AgentEvent, 'kind' | 'previousState' | 'entered' | 'agent'>
 
-type Listing = { agents: AgentEventAgent[]; truncated: boolean }
-
-/** The agents a host runs itself; one it reaches over SSH belongs to that machine. */
 export async function listHostAgents(
   client: Pick<RuntimeClient, 'call'>,
   signal?: AbortSignal
-): Promise<Listing> {
-  const list: AgentListResult = (await client.call('agent.list', {}, { signal })).result
-  return {
-    agents: list.agents
-      .filter(({ hostId }) => hostId === undefined || hostId === LOCAL_EXECUTION_HOST_ID)
-      .map((row) => withWorkspacePath(eventAgent(row))),
-    truncated: list.truncated
-  }
-}
-
-function eventAgent({
-  lastAssistantMessage: _lastReply,
-  hostId: _itsOwn,
-  ...row
-}: AgentConversationRow): AgentEventAgent {
-  return row
+): Promise<AgentEventListing> {
+  return ownListedAgents((await client.call('agent.list', {}, { signal })).result)
 }
 
 /** Follows a host that keeps no record of its events, by comparing its listings. */
@@ -52,7 +32,7 @@ export class AgentListComparison {
   async next(
     client: Pick<RuntimeClient, 'call'>,
     signal: AbortSignal
-  ): Promise<{ listing: Listing } | { changes: ComparedChange[] } | null> {
+  ): Promise<{ listing: AgentEventListing } | { changes: ComparedChange[] } | null> {
     const { cursor, known } = this
     const changes = (
       await client.call(

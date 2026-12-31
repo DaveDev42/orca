@@ -12,7 +12,9 @@ import { automationWontFire } from './automation-wont-fire'
 import { AttentionDot } from '@/components/bots/needs-you/AttentionDot'
 import { useOrcaCloudSignedOut } from '../../bots/connectors/orca-cloud-signed-out'
 
-type WontFireProps = { automation: Pick<Automation, 'bot' | 'on' | 'dtstart'> }
+type WontFireProps = {
+  automation: Pick<Automation, 'bot' | 'on' | 'dtstart' | 'agentEventHostProblems'>
+}
 
 /** The host of the automation's bot, whose Orca Cloud says whether webhooks run. */
 function automationBotHost(

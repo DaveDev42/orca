@@ -25464,6 +25464,11 @@
           "teams": {
             "mentioned": "提及",
             "message": "訊息"
+          },
+          "agent": {
+            "status": "工作階段狀態已變更",
+            "opened": "工作階段已開啟",
+            "closed": "工作階段已關閉"
           }
         },
         "afterThirtyDays": "30 天後",
@@ -25489,7 +25494,9 @@
         "waitsFor": "等待",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "代理工作階段",
+        "sessionFacts": "工作階段資訊"
       },
       "slackMirror": {
         "ownDm": "同時張貼到你與 {{bot}} 的私訊",
@@ -31456,7 +31463,9 @@
       "agentNoResultWithin6h": "{{agent}} 未在 6 小時內回報結果。請先開啟聊天，再重新執行。",
       "agentUnconfirmedAfterRestart": "Orca 重新啟動後，{{agent}} 無法確認此次執行。請先開啟其工作區，再重新執行。",
       "agentStoppedOnError": "{{agent}} 因錯誤而停止，未完成此次執行。",
-      "agentStoppedReporting": "{{agent}} 已停止回報此次執行的結果。請先開啟聊天，再重新執行。"
+      "agentStoppedReporting": "{{agent}} 已停止回報此次執行的結果。請先開啟聊天，再重新執行。",
+      "sessionEventsHourlyCap": "代理工作階段事件在一小時內啟動的執行次數已達上限，因此 Orca 略過了這次執行。",
+      "sessionEventsLost": "Orca 錯過了此主機上的部分代理工作階段事件，因此無法判斷它們是否應啟動執行。"
     },
     "extraAgentArgs": {
       "errors": {
@@ -31611,7 +31620,10 @@
       "replaceDetails": "這會取代此自動化的名稱、提示詞、排程和寬限期。",
       "discardNamed": "對「{{name}}」所做的變更將會遺失。",
       "discardDetails": "關閉編輯器會刪除這份草稿。"
-    }
+    },
+    "agentHostsOff": "無法接收來自 {{hosts}} 的工作階段事件。請在「設定 → 遠端 Orca 伺服器」中開啟。",
+    "agentHostsMissing": "無法接收來自 {{hosts}} 的工作階段事件：沒有唯一使用該名稱的已儲存伺服器。",
+    "agentHostsTooOld": "無法接收來自 {{hosts}} 的工作階段事件。請更新該處的 Orca。"
   },
   "codeHost": {
     "errors": {
@@ -34074,7 +34086,10 @@
         "larkMessage": "收到 Feishu / Lark 訊息時",
         "telegramMessage": "收到 Telegram 訊息時",
         "teamsMentioned": "當你在 Microsoft Teams 被提及時",
-        "teamsMessage": "收到 Microsoft Teams 訊息時"
+        "teamsMessage": "收到 Microsoft Teams 訊息時",
+        "agentStatus": "當代理工作階段的狀態改變時",
+        "agentOpened": "當代理工作階段開啟時",
+        "agentClosed": "當代理工作階段關閉時"
       },
       "google": {
         "minutesBefore": "提前 {{count}} 分鐘",
@@ -34099,7 +34114,21 @@
       "nextAt": "下次 {{time}}",
       "deleting": "正在刪除…",
       "deleteFailed": "無法刪除 {{name}}",
-      "deleteDescription": "其執行歷程也會刪除。"
+      "deleteDescription": "其執行歷程也會刪除。",
+      "agent": {
+        "states": "30 秒後仍為{{states}}",
+        "hosts": "在 {{hosts}} 上",
+        "thisComputer": "此電腦",
+        "projects": "專案 {{projects}}",
+        "folders": "位於 {{folders}} 下",
+        "titles": "標題為 {{titles}}",
+        "agents": "代理 {{agents}}",
+        "kinds": "類型 {{kinds}}",
+        "owners": "為 {{bots}} 工作",
+        "items": "項目 {{items}}",
+        "except": "{{sessions}} 除外",
+        "itself": "此機器人"
+      }
     },
     "access": {
       "thisComputer": "此電腦",
@@ -35486,7 +35515,9 @@
       "webhookNeedsLook": "{{bot}} 的 Webhook 需要查看",
       "webhookRefusals": "「{{automation}}」在過去 10 分鐘內拒絕了 {{refused}} 次呼叫。如果這些呼叫不在預期內，請暫停它。",
       "webhookHourlyCap": "「{{automation}}」已達到每小時 {{limit}} 次執行的上限，其餘呼叫會排隊等待。要停止它們，請暫停它。",
-      "notDelivered": "「{{automation}}」無法送達結果。"
+      "notDelivered": "「{{automation}}」無法送達結果。",
+      "automationNeedsLook": "請查看 {{bot}} 的自動化",
+      "sessionEventsHourlyCap": "「{{automation}}」因代理工作階段事件已達每小時 {{limit}} 次執行的上限，後續事件將被略過。要停止，請將其暫停。"
     },
     "tools": {
       "pasteInvalid": "貼上的內容無效。",

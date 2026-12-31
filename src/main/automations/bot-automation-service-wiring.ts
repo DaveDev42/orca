@@ -10,6 +10,7 @@ import {
 import { recordedAutomationHome } from '../bots/access/bot-conversation-acts-for'
 import { bindLookAroundToAutomations } from '../bots/look-around/bot-look-around-runtime'
 import { bindGoogleTriggersToAutomations } from '../google/google-trigger-runtime'
+import { bindAgentTriggersToAutomations } from './agent-triggers/agent-trigger-runtime'
 import { runtimeBotRunResults } from '../bots/runs/bot-run-results'
 import {
   runtimeBotRunRefusals,
@@ -101,7 +102,7 @@ export function botAutomationServiceOptions(runtime: OrcaRuntimeService) {
   }
 }
 
-/** Bots' waits, Look around and Google triggers, on the runtime's scheduler. */
+/** Bots' waits, Look around, Google and agent session triggers, on the runtime's scheduler. */
 export function bindBotAutomations(
   service: AutomationService,
   store: Store,
@@ -112,4 +113,5 @@ export function bindBotAutomations(
     service.runAutomationRemoval(automationId, operation)
   bindLookAroundToAutomations(service, runtime)
   bindGoogleTriggersToAutomations(service, store, runtime)
+  bindAgentTriggersToAutomations(service, store, runtime)
 }

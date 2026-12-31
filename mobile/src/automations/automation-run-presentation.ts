@@ -245,6 +245,10 @@ const COPY: Record<
     t('automations.runFailures.earlierRunQueued', EN.earlierRunQueued),
   mailSenderNotConfirmed: (_params, t) =>
     t('automations.runFailures.mailSenderNotConfirmed', EN.mailSenderNotConfirmed),
+  sessionEventsHourlyCap: (_params, t) =>
+    t('automations.runFailures.sessionEventsHourlyCap', EN.sessionEventsHourlyCap),
+  sessionEventsLost: (_params, t) =>
+    t('automations.runFailures.sessionEventsLost', EN.sessionEventsLost),
   sessionBusy: (_params, t) => t('automations.runFailures.sessionBusy', EN.sessionBusy),
   precheckDidNotExit: (params, t) =>
     withSeconds(params, (seconds) =>

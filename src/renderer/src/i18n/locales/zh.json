@@ -24289,6 +24289,11 @@
           "teams": {
             "mentioned": "提及",
             "message": "消息"
+          },
+          "agent": {
+            "status": "会话状态已更改",
+            "opened": "会话已打开",
+            "closed": "会话已关闭"
           }
         },
         "afterThirtyDays": "已过 30 天",
@@ -24314,7 +24319,9 @@
         "waitsFor": "等待条件",
         "lark": "飞书 / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "智能体会话",
+        "sessionFacts": "会话信息"
       },
       "slackMirror": {
         "ownDm": "同时发布到你与 {{bot}} 的私信",
@@ -31417,7 +31424,9 @@
       "agentNoResultWithin6h": "{{agent}} 在 6 小时内未返回结果。请先打开聊天，再重新运行。",
       "agentUnconfirmedAfterRestart": "Orca 重启后，{{agent}} 无法确认此次运行。请先打开其工作区，再重新运行。",
       "agentStoppedOnError": "{{agent}} 在完成此次运行前因出错而停止",
-      "agentStoppedReporting": "{{agent}} 已停止上报此次运行的结果。请先打开聊天，再重新运行。"
+      "agentStoppedReporting": "{{agent}} 已停止上报此次运行的结果。请先打开聊天，再重新运行。",
+      "sessionEventsHourlyCap": "智能体会话事件在一小时内启动的运行次数已达上限，因此 Orca 跳过了这次运行。",
+      "sessionEventsLost": "Orca 错过了此主机上的部分智能体会话事件，因此无法判断它们是否应启动运行。"
     },
     "extraAgentArgs": {
       "errors": {
@@ -31576,7 +31585,10 @@
       "replaceDetails": "这将替换自动化的名称、提示词、运行计划和宽限期。",
       "discardNamed": "对“{{name}}”的更改将丢失。",
       "discardDetails": "关闭编辑器将删除此草稿。"
-    }
+    },
+    "agentHostsOff": "无法接收来自 {{hosts}} 的会话事件。请在“设置 → 远程 Orca 服务器”中开启。",
+    "agentHostsMissing": "无法接收来自 {{hosts}} 的会话事件：没有唯一使用该名称的已保存服务器。",
+    "agentHostsTooOld": "无法接收来自 {{hosts}} 的会话事件。请更新那里的 Orca。"
   },
   "codeHost": {
     "errors": {
@@ -34137,7 +34149,10 @@
         "larkMessage": "收到飞书 / Lark 消息时",
         "telegramMessage": "收到 Telegram 消息时",
         "teamsMentioned": "在 Microsoft Teams 中被提及时",
-        "teamsMessage": "收到 Microsoft Teams 消息时"
+        "teamsMessage": "收到 Microsoft Teams 消息时",
+        "agentStatus": "当智能体会话的状态改变时",
+        "agentOpened": "当智能体会话打开时",
+        "agentClosed": "当智能体会话关闭时"
       },
       "google": {
         "minutesBefore": "提前 {{count}} 分钟",
@@ -34162,7 +34177,21 @@
       "deleting": "正在删除…",
       "deleteFailed": "无法删除 {{name}}",
       "deleteDescription": "其运行历史也会被删除。",
-      "nextAt": "下次 {{time}}"
+      "nextAt": "下次 {{time}}",
+      "agent": {
+        "states": "30 秒后仍为{{states}}",
+        "hosts": "在 {{hosts}} 上",
+        "thisComputer": "此计算机",
+        "projects": "项目 {{projects}}",
+        "folders": "位于 {{folders}} 下",
+        "titles": "标题为 {{titles}}",
+        "agents": "智能体 {{agents}}",
+        "kinds": "类型 {{kinds}}",
+        "owners": "为 {{bots}} 工作",
+        "items": "事项 {{items}}",
+        "except": "{{sessions}} 除外",
+        "itself": "此机器人"
+      }
     },
     "host": {
       "errors": {
@@ -35570,7 +35599,9 @@
       "webhookNeedsLook": "{{bot}} 的 Webhook 需要查看",
       "webhookRefusals": "“{{automation}}”在过去 10 分钟内拒绝了 {{refused}} 次调用。如果这些调用不在预期内，请暂停它",
       "webhookHourlyCap": "“{{automation}}”已达到每小时 {{limit}} 次运行的上限，其余调用会排队等待。要停止它们，请暂停它",
-      "notDelivered": "“{{automation}}”未能送达结果"
+      "notDelivered": "“{{automation}}”未能送达结果",
+      "automationNeedsLook": "请查看 {{bot}} 的自动化",
+      "sessionEventsHourlyCap": "“{{automation}}”因智能体会话事件已达到每小时 {{limit}} 次运行的上限，后续事件将被跳过。要停止，请将其暂停。"
     },
     "tools": {
       "pasteInvalid": "粘贴的内容无效",

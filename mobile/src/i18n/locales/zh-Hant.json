@@ -7083,7 +7083,9 @@
         "approval": "代理程式正在等待你核准一項操作。",
         "signIn": "代理程式正在等待你登入。",
         "prompt": "代理程式停在一個需要你回答的提示上。"
-      }
+      },
+      "sessionEventsHourlyCap": "代理工作階段事件在一小時內啟動的執行次數已達上限，因此 Orca 略過了這次執行。",
+      "sessionEventsLost": "Orca 錯過了此主機上的部分代理工作階段事件，因此無法判斷它們是否應啟動執行。"
     },
     "botTarget": {
       "fieldLabel": "Bot 或專案",
@@ -9359,6 +9361,11 @@
       "teams": {
         "mentioned": "當你在 Microsoft Teams 被提及時",
         "message": "收到 Microsoft Teams 訊息時"
+      },
+      "agent": {
+        "status": "當代理工作階段的狀態改變時",
+        "opened": "當代理工作階段開啟時",
+        "closed": "當代理工作階段關閉時"
       }
     },
     "chatStartFailed": "無法開始聊天",

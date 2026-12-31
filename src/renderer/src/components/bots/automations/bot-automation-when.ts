@@ -23,6 +23,7 @@ function isConnectorTriggerFacts(trigger: BotAutomationTrigger): trigger is Conn
 
 type SlackTrigger = Extract<AutomationEventTrigger, { source: 'slack' }>
 type GitHubTrigger = Extract<AutomationEventTrigger, { source: 'github' }>
+type AgentTrigger = Extract<AutomationEventTrigger, { source: 'agent' }>
 type LinearTrigger = Extract<AutomationEventTrigger, { source: 'linear' }>
 
 function slackLabel(event: SlackTrigger['event']): string {
@@ -89,6 +90,17 @@ function githubLabel(event: GitHubTrigger['event']): string {
   }
 }
 
+function agentLabel(event: AgentTrigger['event']): string {
+  switch (event) {
+    case 'status':
+      return translate('bots.automations.on.agentStatus', 'When an agent session changes status')
+    case 'opened':
+      return translate('bots.automations.on.agentOpened', 'When an agent session opens')
+    case 'closed':
+      return translate('bots.automations.on.agentClosed', 'When an agent session closes')
+  }
+}
+
 function linearLabel(event: LinearTrigger['event']): string {
   switch (event) {
     case 'assigned':
@@ -127,6 +139,8 @@ export function eventLabel(trigger: AutomationEventKind): string {
       return translate('bots.automations.on.gmailNewEmail', 'On a new email')
     case 'calendar':
       return translate('bots.automations.on.calendarStartingSoon', 'Before a meeting starts')
+    case 'agent':
+      return agentLabel(trigger.event)
   }
 }
 

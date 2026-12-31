@@ -25263,6 +25263,11 @@
           "teams": {
             "mentioned": "Mention",
             "message": "Message"
+          },
+          "agent": {
+            "status": "État de session modifié",
+            "opened": "Session ouverte",
+            "closed": "Session fermée"
           }
         },
         "afterThirtyDays": "Après 30 jours",
@@ -25288,7 +25293,9 @@
         "waitsFor": "Attend",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "Session d’agent",
+        "sessionFacts": "La session"
       },
       "slackMirror": {
         "ownDm": "Publie aussi dans votre DM avec {{bot}}",
@@ -32117,7 +32124,9 @@
       "agentNoResultWithin6h": "{{agent}} n'a signalé aucun résultat en 6 heures. Ouvrez le chat avant de relancer.",
       "agentUnconfirmedAfterRestart": "{{agent}} n'a pas pu confirmer cette exécution après le redémarrage d'Orca. Ouvrez son espace de travail avant de relancer.",
       "agentStoppedOnError": "{{agent}} s'est arrêté à cause d'une erreur avant de terminer cette exécution.",
-      "agentStoppedReporting": "{{agent}} a cessé de signaler le résultat de cette exécution. Ouvrez le chat avant de relancer."
+      "agentStoppedReporting": "{{agent}} a cessé de signaler le résultat de cette exécution. Ouvrez le chat avant de relancer.",
+      "sessionEventsHourlyCap": "Les événements de sessions d’agents avaient déjà lancé autant d’exécutions que permis en une heure ; Orca a donc ignoré celle-ci.",
+      "sessionEventsLost": "Orca a manqué certains événements de sessions d’agents sur cet hôte et n’a pas pu savoir s’ils devaient lancer une exécution."
     },
     "extraAgentArgs": {
       "errors": {
@@ -32290,7 +32299,10 @@
       "replaceDetails": "Le nom, le prompt, la planification et le délai de grâce de l’automatisation seront remplacés.",
       "discardNamed": "Les modifications apportées à « {{name}} » seront perdues.",
       "discardDetails": "La fermeture de l’éditeur supprimera ce brouillon."
-    }
+    },
+    "agentHostsOff": "Les événements de session de {{hosts}} ne sont pas reçus. Activez-les dans Réglages → Serveurs Orca distants.",
+    "agentHostsMissing": "Les événements de session de {{hosts}} ne sont pas reçus : aucun serveur enregistré unique ne porte ce nom.",
+    "agentHostsTooOld": "Les événements de session de {{hosts}} ne sont pas reçus. Mettez-y Orca à jour."
   },
   "codeHost": {
     "errors": {
@@ -34490,7 +34502,10 @@
         "larkMessage": "À chaque message Feishu / Lark",
         "telegramMessage": "À chaque message Telegram",
         "teamsMentioned": "Quand vous êtes mentionné dans Microsoft Teams",
-        "teamsMessage": "À chaque message Microsoft Teams"
+        "teamsMessage": "À chaque message Microsoft Teams",
+        "agentStatus": "Quand une session d’agent change d’état",
+        "agentOpened": "Quand une session d’agent s’ouvre",
+        "agentClosed": "Quand une session d’agent se ferme"
       },
       "google": {
         "minutesBefore": "{{count}} min avant",
@@ -34503,7 +34518,21 @@
       "title": "Automatisations",
       "ranAt": "Dernière exécution : {{time}}",
       "ranYesterday": "Exécutée hier",
-      "nextAt": "prochaine exécution : {{time}}"
+      "nextAt": "prochaine exécution : {{time}}",
+      "agent": {
+        "states": "toujours {{states}} après 30 secondes",
+        "hosts": "sur {{hosts}}",
+        "thisComputer": "cet ordinateur",
+        "projects": "dans le projet {{projects}}",
+        "folders": "sous {{folders}}",
+        "titles": "intitulée {{titles}}",
+        "agents": "avec {{agents}}",
+        "kinds": "type {{kinds}}",
+        "owners": "travaillant pour {{bots}}",
+        "items": "sur l’élément {{items}}",
+        "except": "sauf {{sessions}}",
+        "itself": "ce bot"
+      }
     },
     "access": {
       "thisComputer": "cet ordinateur",
@@ -35646,7 +35675,9 @@
       "webhookNeedsLook": "Le webhook de {{bot}} demande votre attention",
       "webhookRefusals": "« {{automation}} » a refusé {{refused}} appels au cours des 10 dernières minutes. Si vous ne les attendez pas, mettez-la en pause.",
       "webhookHourlyCap": "« {{automation}} » a atteint sa limite de {{limit}} exécutions par heure ; les autres appels attendent. Pour les arrêter, mettez-la en pause.",
-      "notDelivered": "« {{automation}} » n’a pas pu livrer son résultat."
+      "notDelivered": "« {{automation}} » n’a pas pu livrer son résultat.",
+      "automationNeedsLook": "L’automatisation de {{bot}} demande votre attention",
+      "sessionEventsHourlyCap": "« {{automation}} » a atteint ses {{limit}} exécutions par heure sur des événements de sessions d’agents ; les suivantes sont ignorées. Pour les arrêter, mettez-la en pause."
     },
     "tools": {
       "pasteInvalid": "Le contenu collé n’est pas valide.",

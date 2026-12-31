@@ -53,7 +53,11 @@ export function pruneAutomationRuns(
       if (nonProtectedKept >= remaining) {
         break
       }
-      if (run.status === 'skipped_precheck' || run.errorCode === 'mailSenderNotConfirmed') {
+      if (
+        run.status === 'skipped_precheck' ||
+        run.errorCode === 'mailSenderNotConfirmed' ||
+        run.errorCode === 'sessionEventsHourlyCap'
+      ) {
         if (skippedKept >= MAX_FREQUENT_SKIPS_PER_AUTOMATION) {
           continue
         }

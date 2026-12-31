@@ -111,6 +111,8 @@
       "repoUnavailable": "Repository for the selected automation host is no longer available.",
       "runCancelled": "Cancelled before Orca saw it finish.",
       "sessionBusy": "Session busy",
+      "sessionEventsHourlyCap": "Agent session events had already started as many runs as they may in an hour, so Orca skipped this one.",
+      "sessionEventsLost": "Orca missed some agent session events on this host, so it could not tell whether they should have started a run.",
       "targetMissing": "The automation host is no longer registered, so this automation has nowhere to run.",
       "targetReplaced": "The automation host was removed and re-registered, so this automation must be re-adopted before it can run.",
       "targetSetupMismatch": "Automation run target no longer matches the selected project host setup.",

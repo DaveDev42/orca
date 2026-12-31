@@ -7159,7 +7159,9 @@
         "approval": "Der Agent wartet darauf, dass du eine Aktion genehmigst.",
         "signIn": "Der Agent wartet darauf, dass du dich anmeldest.",
         "prompt": "Der Agent wurde an einer Abfrage angehalten, die deine Antwort braucht."
-      }
+      },
+      "sessionEventsHourlyCap": "Ereignisse von Agentensitzungen hatten bereits so viele Ausführungen gestartet, wie pro Stunde erlaubt sind. Deshalb hat Orca diese übersprungen.",
+      "sessionEventsLost": "Orca hat auf diesem Host einige Ereignisse von Agentensitzungen verpasst und konnte nicht feststellen, ob sie eine Ausführung hätten starten sollen."
     },
     "botTarget": {
       "fieldLabel": "Bot oder Projekt",
@@ -9221,6 +9223,11 @@
       "teams": {
         "mentioned": "Wenn du in Microsoft Teams erwähnt wirst",
         "message": "Bei einer Microsoft Teams-Nachricht"
+      },
+      "agent": {
+        "status": "Wenn eine Agentensitzung ihren Status ändert",
+        "opened": "Wenn eine Agentensitzung geöffnet wird",
+        "closed": "Wenn eine Agentensitzung geschlossen wird"
       }
     },
     "chatStartFailed": "Chat konnte nicht gestartet werden",

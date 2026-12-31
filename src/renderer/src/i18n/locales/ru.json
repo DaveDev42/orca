@@ -26320,6 +26320,11 @@
           "teams": {
             "mentioned": "Упоминание",
             "message": "Сообщение"
+          },
+          "agent": {
+            "status": "Состояние сеанса изменилось",
+            "opened": "Сеанс открыт",
+            "closed": "Сеанс закрыт"
           }
         },
         "afterThirtyDays": "Через 30 дней",
@@ -26345,7 +26350,9 @@
         "waitsFor": "Ожидает",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "Сеанс агента",
+        "sessionFacts": "Сеанс"
       },
       "slackMirror": {
         "ownDm": "Также публикуется в ваших личных сообщениях с {{bot}}",
@@ -32631,7 +32638,9 @@
       "agentNoResultWithin6h": "{{agent}} не сообщил результат в течение 6 часов. Откройте чат перед повторным запуском.",
       "agentUnconfirmedAfterRestart": "{{agent}} не смог подтвердить этот запуск после перезапуска Orca. Откройте его рабочую область перед повторным запуском.",
       "agentStoppedReporting": "{{agent}} перестал сообщать результат этого запуска. Откройте чат перед повторным запуском.",
-      "agentStoppedOnError": "{{agent}} остановился с ошибкой до завершения этого запуска."
+      "agentStoppedOnError": "{{agent}} остановился с ошибкой до завершения этого запуска.",
+      "sessionEventsHourlyCap": "События сеансов агентов уже запустили максимум разрешённых за час выполнений, поэтому Orca пропустила это.",
+      "sessionEventsLost": "Orca пропустила часть событий сеансов агентов на этом хосте и не смогла определить, должны ли они были запустить выполнение."
     },
     "extraAgentArgs": {
       "errors": {
@@ -32818,7 +32827,10 @@
       "replaceDetails": "Будут заменены название автоматизации, запрос, расписание и допустимая задержка запуска.",
       "discardNamed": "Изменения в «{{name}}» будут потеряны.",
       "discardDetails": "При закрытии редактора этот черновик будет удалён."
-    }
+    },
+    "agentHostsOff": "События сеансов с {{hosts}} не принимаются. Включите их в разделе «Настройки» → «Удалённые серверы Orca».",
+    "agentHostsMissing": "События сеансов с {{hosts}} не принимаются: нет единственного сохранённого сервера с таким именем.",
+    "agentHostsTooOld": "События сеансов с {{hosts}} не принимаются. Обновите там Orca."
   },
   "codeHost": {
     "errors": {
@@ -34710,7 +34722,10 @@
         "larkMessage": "При сообщении в Feishu / Lark",
         "telegramMessage": "При сообщении в Telegram",
         "teamsMentioned": "Когда вас упоминают в Microsoft Teams",
-        "teamsMessage": "При сообщении в Microsoft Teams"
+        "teamsMessage": "При сообщении в Microsoft Teams",
+        "agentStatus": "Когда меняется состояние сеанса агента",
+        "agentOpened": "Когда открывается сеанс агента",
+        "agentClosed": "Когда закрывается сеанс агента"
       },
       "google": {
         "minutesBefore": "за {{count}} мин",
@@ -34731,7 +34746,21 @@
       "nextAt": "следующий запуск: {{time}}",
       "deleting": "Удаление…",
       "deleteFailed": "Не удалось удалить {{name}}",
-      "deleteDescription": "История запусков тоже будет удалена."
+      "deleteDescription": "История запусков тоже будет удалена.",
+      "agent": {
+        "states": "через 30 секунд всё ещё {{states}}",
+        "hosts": "на {{hosts}}",
+        "thisComputer": "этом компьютере",
+        "projects": "в проекте {{projects}}",
+        "folders": "внутри {{folders}}",
+        "titles": "с названием {{titles}}",
+        "agents": "агент {{agents}}",
+        "kinds": "тип {{kinds}}",
+        "owners": "работает на {{bots}}",
+        "items": "по элементу {{items}}",
+        "except": "кроме {{sessions}}",
+        "itself": "этого бота"
+      }
     },
     "cloudSignIn": {
       "automationScheduledOnly": "Работает только по расписанию: события приостановлены, пока вы не войдёте в Orca",
@@ -36726,7 +36755,9 @@
       "webhookNeedsLook": "Вебхук {{bot}} требует внимания",
       "webhookRefusals": "«{{automation}}» отклонила вызовы ({{refused}}) за последние 10 минут. Если вы их не ждёте, приостановите её.",
       "webhookHourlyCap": "«{{automation}}» достигла предела в {{limit}} запусков в час; остальные вызовы ждут. Чтобы остановить их, приостановите её.",
-      "notDelivered": "«{{automation}}» не удалось доставить результат."
+      "notDelivered": "«{{automation}}» не удалось доставить результат.",
+      "automationNeedsLook": "Проверьте автоматизацию {{bot}}",
+      "sessionEventsHourlyCap": "«{{automation}}» достигла {{limit}} выполнений в час по событиям сеансов агентов; остальные пропускаются. Чтобы остановить их, приостановите её."
     },
     "tools": {
       "pasteInvalid": "Вставленный текст недействителен.",

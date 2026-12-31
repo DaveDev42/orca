@@ -364,7 +364,11 @@ export function latestAutomationEvent(
   // A run's event is the latest one folded into it, so pick by when events happened.
   return store
     .listAutomationRuns(automation.id)
-    .map((run) => (run.errorCode === 'mailSenderNotConfirmed' ? undefined : run.event))
+    .map((run) =>
+      run.errorCode === 'mailSenderNotConfirmed' || run.errorCode === 'sessionEventsLost'
+        ? undefined
+        : run.event
+    )
     .reduce<AutomationRunEvent | undefined>(
       (latest, event) =>
         event && (!latest || event.occurredAt > latest.occurredAt) ? event : latest,

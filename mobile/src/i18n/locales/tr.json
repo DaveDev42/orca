@@ -7087,7 +7087,9 @@
         "approval": "Ajan bir işlemi onaylamanızı bekliyor.",
         "signIn": "Ajan oturum açmanızı bekliyor.",
         "prompt": "Ajan, yanıtınızı gerektiren bir soruda durdu."
-      }
+      },
+      "sessionEventsHourlyCap": "Ajan oturumu olayları bir saatte başlatabilecekleri kadar çalıştırmayı zaten başlatmıştı, bu yüzden Orca bunu atladı.",
+      "sessionEventsLost": "Orca bu ana makinedeki bazı ajan oturumu olaylarını kaçırdı, bu yüzden bir çalıştırma başlatmaları gerekip gerekmediğini anlayamadı."
     },
     "eventsWontFire": "Yalnızca zamanlamasına göre çalışır: {{connectors}} bağlayıcısı gerekiyor",
     "wontFire": "Çalışmayacak: {{connectors}} bağlayıcısı gerekiyor",
@@ -10071,6 +10073,11 @@
       "teams": {
         "mentioned": "Microsoft Teams’te sizden bahsedildiğinde",
         "message": "Bir Microsoft Teams mesajı geldiğinde"
+      },
+      "agent": {
+        "status": "Bir ajan oturumunun durumu değiştiğinde",
+        "opened": "Bir ajan oturumu açıldığında",
+        "closed": "Bir ajan oturumu kapandığında"
       }
     },
     "chatStartFailed": "Sohbet başlatılamadı",

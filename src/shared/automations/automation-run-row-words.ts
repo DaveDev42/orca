@@ -29,7 +29,8 @@ const SOURCE_LABELS = {
   teams: 'teams',
   webhook: 'webhook',
   gmail: 'gmail',
-  calendar: 'calendar'
+  calendar: 'calendar',
+  agent: 'agent'
 } as const satisfies Record<AutomationRunMessageEvent['source'], AutomationRunCopyKey>
 
 function isLabeledSource(source: string): source is keyof typeof SOURCE_LABELS {
@@ -198,13 +199,17 @@ export function automationRunEventLink(
   return { url: url.toString(), label }
 }
 
-/** Who wrote the quoted text: the person, the caller of a webhook, or someone Orca can't name. */
+/** Who wrote the quoted text: the person, the caller of a webhook, a session, or someone Orca can't
+ *  name. */
 export function automationRunQuoteAuthor(
   event: AutomationRunMessageEvent,
   say: SayAutomationRun
 ): string {
   if (event.source === 'webhook') {
     return say('callerSent')
+  }
+  if (event.source === 'agent') {
+    return say('sessionFacts')
   }
   return event.actor ? say('personWrote', { name: event.actor }) : say('someoneWrote')
 }

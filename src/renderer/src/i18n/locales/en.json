@@ -25671,6 +25671,11 @@
           "teams": {
             "mentioned": "Mention",
             "message": "Message"
+          },
+          "agent": {
+            "status": "Session status changed",
+            "opened": "Session opened",
+            "closed": "Session closed"
           }
         },
         "afterThirtyDays": "After 30 days",
@@ -25696,7 +25701,9 @@
         "waitsFor": "Waits for",
         "lark": "Feishu / Lark",
         "telegram": "Telegram",
-        "teams": "Microsoft Teams"
+        "teams": "Microsoft Teams",
+        "agent": "Agent session",
+        "sessionFacts": "The session"
       },
       "slackMirror": {
         "ownDm": "Also posts to your DM with {{bot}}",
@@ -31563,7 +31570,9 @@
       "agentNoResultWithin6h": "{{agent}} did not report a result within 6 hours. Open the chat before running again.",
       "agentUnconfirmedAfterRestart": "{{agent}} could not confirm this run after Orca restarted. Open its workspace before running again.",
       "agentStoppedOnError": "{{agent}} stopped on an error before it finished this run.",
-      "agentStoppedReporting": "{{agent}} stopped reporting this run's result. Open the chat before running again."
+      "agentStoppedReporting": "{{agent}} stopped reporting this run's result. Open the chat before running again.",
+      "sessionEventsHourlyCap": "Agent session events had already started as many runs as they may in an hour, so Orca skipped this one.",
+      "sessionEventsLost": "Orca missed some agent session events on this host, so it could not tell whether they should have started a run."
     },
     "extraAgentArgs": {
       "errors": {
@@ -31718,7 +31727,10 @@
       "replaceDetails": "This replaces the automation’s name, prompt, schedule and grace period.",
       "discardNamed": "Changes to “{{name}}” will be lost.",
       "discardDetails": "Closing the editor will delete this draft."
-    }
+    },
+    "agentHostsOff": "Can’t hear session events from {{hosts}}. Turn them on in Settings → Remote Orca Servers.",
+    "agentHostsMissing": "Can’t hear session events from {{hosts}}: no one saved server has that name.",
+    "agentHostsTooOld": "Can’t hear session events from {{hosts}}. Update Orca there."
   },
   "codeHost": {
     "errors": {
@@ -32976,7 +32988,10 @@
         "larkMessage": "On a Feishu / Lark message",
         "telegramMessage": "On a Telegram message",
         "teamsMentioned": "When you’re mentioned in Microsoft Teams",
-        "teamsMessage": "On a Microsoft Teams message"
+        "teamsMessage": "On a Microsoft Teams message",
+        "agentStatus": "When an agent session changes status",
+        "agentOpened": "When an agent session opens",
+        "agentClosed": "When an agent session closes"
       },
       "google": {
         "minutesBefore": "{{count}} min before",
@@ -33001,7 +33016,21 @@
       "nextAt": "next {{time}}",
       "deleting": "Deleting…",
       "deleteFailed": "Couldn’t delete {{name}}",
-      "deleteDescription": "Deletes its run history."
+      "deleteDescription": "Deletes its run history.",
+      "agent": {
+        "states": "still {{states}} after 30 seconds",
+        "hosts": "on {{hosts}}",
+        "thisComputer": "this computer",
+        "projects": "in project {{projects}}",
+        "folders": "under {{folders}}",
+        "titles": "titled {{titles}}",
+        "agents": "running {{agents}}",
+        "kinds": "type {{kinds}}",
+        "owners": "working for {{bots}}",
+        "items": "on item {{items}}",
+        "except": "except {{sessions}}",
+        "itself": "this bot"
+      }
     },
     "access": {
       "thisComputer": "this computer",
@@ -35635,7 +35664,9 @@
       "chatStopped": "{{bot}} stopped in a direct chat in {{app}}",
       "webhookNeedsLook": "{{bot}}'s webhook needs a look",
       "webhookRefusals": "\"{{automation}}\" refused {{refused}} calls in the last 10 minutes. If you don't expect them, pause it.",
-      "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it."
+      "webhookHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour; more calls wait. To stop them, pause it.",
+      "automationNeedsLook": "{{bot}}'s automation needs a look",
+      "sessionEventsHourlyCap": "\"{{automation}}\" reached its {{limit}} runs an hour on agent session events; more are skipped. To stop them, pause it."
     },
     "tools": {
       "pasteInvalid": "The paste is invalid.",

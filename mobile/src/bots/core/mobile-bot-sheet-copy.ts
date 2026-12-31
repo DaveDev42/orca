@@ -68,6 +68,11 @@ const EVENT_LABELS: Partial<Record<string, Partial<Record<string, (t: Translate)
   teams: {
     mentioned: (t) => t('bots.events.teams.mentioned', 'When you’re mentioned in Microsoft Teams'),
     message: (t) => t('bots.events.teams.message', 'On a Microsoft Teams message')
+  },
+  agent: {
+    status: (t) => t('bots.events.agent.status', 'When an agent session changes status'),
+    opened: (t) => t('bots.events.agent.opened', 'When an agent session opens'),
+    closed: (t) => t('bots.events.agent.closed', 'When an agent session closes')
   }
 }
 

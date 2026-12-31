@@ -7330,7 +7330,9 @@
         "approval": "El agente está esperando a que apruebes una acción.",
         "signIn": "El agente está esperando a que inicies sesión.",
         "prompt": "El agente se detuvo en un aviso que necesita tu respuesta."
-      }
+      },
+      "sessionEventsHourlyCap": "Los eventos de sesiones de agente ya habían iniciado todas las ejecuciones permitidas en una hora, así que Orca omitió esta.",
+      "sessionEventsLost": "Orca perdió algunos eventos de sesiones de agente en este host, así que no pudo saber si debían iniciar una ejecución."
     },
     "botTarget": {
       "fieldLabel": "Bot o proyecto",
@@ -9422,6 +9424,11 @@
       "teams": {
         "mentioned": "Cuando te mencionan en Microsoft Teams",
         "message": "Al recibir un mensaje de Microsoft Teams"
+      },
+      "agent": {
+        "status": "Cuando cambia el estado de una sesión de agente",
+        "opened": "Cuando se abre una sesión de agente",
+        "closed": "Cuando se cierra una sesión de agente"
       }
     },
     "chatStartFailed": "No se pudo iniciar el chat",

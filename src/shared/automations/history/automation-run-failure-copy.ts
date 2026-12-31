@@ -78,6 +78,10 @@ export const AUTOMATION_RUN_FAILURE_COPY = {
     'An earlier scheduled run was still waiting to start, so Orca skipped this one.',
   mailSenderNotConfirmed:
     "A new email matched this rule, but Orca could not confirm its sender from Gmail's checks, so it was skipped.",
+  sessionEventsHourlyCap:
+    'Agent session events had already started as many runs as they may in an hour, so Orca skipped this one.',
+  sessionEventsLost:
+    'Orca missed some agent session events on this host, so it could not tell whether they should have started a run.',
   sessionBusy: 'Session busy',
   precheckDidNotExit: 'Precheck did not exit within {{seconds}} s.',
   newWorkspaceDidNotStart: 'The new workspace and its agent did not start within {{seconds}} s.',

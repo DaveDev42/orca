@@ -52,3 +52,5 @@ export const AUTOMATION_TELEGRAM_MESSAGES_RUNTIME_CAPABILITY =
   'automations.telegram-messages.v1' as const
 /** The client reads rules on messages in Microsoft Teams too. */
 export const AUTOMATION_TEAMS_MESSAGES_RUNTIME_CAPABILITY = 'automations.teams-messages.v1' as const
+/** The client reads rules on agent session events too. */
+export const AUTOMATION_AGENT_EVENTS_RUNTIME_CAPABILITY = 'automations.agent-events.v1' as const

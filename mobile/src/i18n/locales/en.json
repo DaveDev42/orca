@@ -7044,6 +7044,11 @@
       "teams": {
         "mentioned": "When you’re mentioned in Microsoft Teams",
         "message": "On a Microsoft Teams message"
+      },
+      "agent": {
+        "status": "When an agent session changes status",
+        "opened": "When an agent session opens",
+        "closed": "When an agent session closes"
       }
     },
     "chatStartFailed": "Couldn’t start the chat",
@@ -9869,7 +9874,9 @@
         "approval": "The agent is waiting for you to approve an action.",
         "signIn": "The agent is waiting for you to sign in.",
         "prompt": "The agent stopped at a prompt that needs your answer."
-      }
+      },
+      "sessionEventsHourlyCap": "Agent session events had already started as many runs as they may in an hour, so Orca skipped this one.",
+      "sessionEventsLost": "Orca missed some agent session events on this host, so it could not tell whether they should have started a run."
     },
     "botTarget": {
       "fieldLabel": "Bot or project",

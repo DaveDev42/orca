@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { agentEventHosts, type SavedEventServers } from './agent-event-hosts'
+import type { SavedEventServers } from '#shared/remote-runtime/host-store/session-event-host-names'
+import { agentEventHosts } from './agent-event-hosts'
 
 const saved = (on: string[]): SavedEventServers => ({
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: hosts are chosen by id and name alone.

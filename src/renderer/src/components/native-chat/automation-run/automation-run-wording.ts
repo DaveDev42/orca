@@ -27,6 +27,7 @@ const KEYS: Record<AutomationRunCopyKey, string> = {
   webhook: 'components.native-chat.automationRun.webhook',
   gmail: 'components.native-chat.automationRun.gmail',
   calendar: 'components.native-chat.automationRun.calendar',
+  agent: 'components.native-chat.automationRun.agent',
   instructions: 'components.native-chat.automationRun.instructions',
   event: 'components.native-chat.automationRun.event',
   startError: 'components.native-chat.automationRun.startError',
@@ -44,6 +45,7 @@ const KEYS: Record<AutomationRunCopyKey, string> = {
   someoneWrote: 'components.native-chat.automationRun.someoneWrote',
   personWrote: 'components.native-chat.automationRun.personWrote',
   callerSent: 'components.native-chat.automationRun.callerSent',
+  sessionFacts: 'components.native-chat.automationRun.sessionFacts',
   external: 'components.native-chat.automationRun.external',
   shortened: 'components.native-chat.automationRun.shortened',
   memberAccess: 'components.native-chat.automationRun.memberAccess',
@@ -125,6 +127,9 @@ const KEYS: Record<AutomationRunCopyKey, string> = {
   'what.linear.issue_moved': 'components.native-chat.automationRun.what.linear.issue_moved',
   'what.gmail.new_email': 'components.native-chat.automationRun.what.gmail.new_email',
   'what.calendar.starting_soon': 'components.native-chat.automationRun.what.calendar.starting_soon',
+  'what.agent.status': 'components.native-chat.automationRun.what.agent.status',
+  'what.agent.opened': 'components.native-chat.automationRun.what.agent.opened',
+  'what.agent.closed': 'components.native-chat.automationRun.what.agent.closed',
   'what.other': 'components.native-chat.automationRun.what.other'
 }
 

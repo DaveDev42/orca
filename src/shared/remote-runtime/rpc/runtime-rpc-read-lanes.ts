@@ -7,6 +7,8 @@ export function isLongWaitRuntimeMethod(method: string): boolean {
     method === 'agentSession.modelCatalog' ||
     method === 'usage.call' ||
     method === 'aiVault.listSessions' ||
+    // Held up to a minute, for a rule on the host's session events.
+    method === 'agent.events' ||
     GIT_NETWORK_RPC_METHODS.has(method)
   )
 }
