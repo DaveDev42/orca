@@ -15,8 +15,10 @@ export type SavedEventServers = {
 }
 
 export async function readSavedEventServers(userDataPath: string): Promise<SavedEventServers> {
-  const environments = await listEnvironments(userDataPath)
-  const on = readSessionEventHosts(userDataPath)
+  const [environments, on] = await Promise.all([
+    listEnvironments(userDataPath),
+    readSessionEventHosts(userDataPath)
+  ])
   return { environments, sends: (environment) => sendsSessionEvents(on, environment) }
 }
 
