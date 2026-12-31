@@ -1,114 +1,114 @@
 import { delayUnlessAborted } from '#shared/concurrency/abort-aware-delay'
-import { listEnvironments } from '#shared/remote-runtime/host-store/runtime-environment-store'
+import type { AgentEventPosition } from '#shared/agent-conversations/events/agent-event-contracts'
+import { agentEventHostKey } from '#shared/agent-conversations/events/agent-event-cursor'
+import { errorMessage } from '#shared/errors/error-message'
 import type { CommandHandler } from '../dispatch/dispatch'
-import { getOptionalStringFlag } from '../arguments/flags'
-import {
-  ambiguousEnvironments,
-  findEnvironmentByName,
-  LOCAL_HOST_LIST_NAME,
-  type EnvironmentSummary
-} from '../hosts/host-selector-alternatives'
-import { isLocalEnvironmentSelector } from '../hosts/local-environment-selector'
-import { RuntimeClient } from '../runtime/client'
+import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-flags'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { isProcessRunning } from '../runtime/connection/runtime-pid-liveness'
-import { getDefaultUserDataPath } from '../runtime/profile/metadata'
-import { watchAgentHost, type AgentWatchEvent, type AgentWatchHost } from './agent-watch-host'
+import type { AgentEventHost } from './agent-event-hosts'
+import { endLine, formatAgentEventLine, hostLine, type AgentEventLine } from './agent-event-lines'
+import { writeEventLine } from './agent-event-output'
+import { agentEventRequest, type AgentEventRequest } from './agent-event-request'
+import { watchAgentHost } from './agent-watch-host'
+
+const WATCH_MAX_SECONDS = 7 * 24 * 60 * 60
 
 export const AGENT_WATCH_HANDLERS: Record<string, CommandHandler> = {
-  'agent watch': async ({ flags, client, json }) => {
-    if (!json) {
-      throw new RuntimeClientError('invalid_argument', '`orca agent watch` needs --json.')
-    }
-    const names = getOptionalStringFlag(flags, 'hosts')
-    if (names !== undefined && (flags.has('environment') || flags.has('pairing-code'))) {
+  'agent watch': async (context) => {
+    const { flags, json } = context
+    const seconds = getOptionalPositiveIntegerValueFlag(flags, 'timeout')
+    if (seconds !== undefined && seconds > WATCH_MAX_SECONDS) {
       throw new RuntimeClientError(
         'invalid_argument',
-        'Use either --hosts or --environment, not both. --hosts can name the same server.'
+        `--timeout can be at most ${WATCH_MAX_SECONDS} seconds.`
       )
     }
-    const hosts =
-      names === undefined
-        ? [
-            {
-              id: client.environmentSelector,
-              name: client.environmentSelector ?? (client.isRemote ? 'paired' : 'local'),
-              connect: () =>
-                client.environmentSelector === null ? client : clientFor(client.environmentSelector)
-            }
-          ]
-        : resolveAgentWatchHosts(names, await listEnvironments(getDefaultUserDataPath()))
-    await watchAgentHosts(
-      hosts,
-      writeStdoutLine,
-      process.platform === 'win32' ? untilParentExits(process.ppid) : undefined
+    const request = await agentEventRequest(context)
+    const stop = new AbortController()
+    const onSignal = (): void => stop.abort()
+    process.on('SIGINT', onSignal)
+    process.on('SIGTERM', onSignal)
+    try {
+      process.exitCode = await watchAgentHosts(request, {
+        write: (line) => writeEventLine(json ? JSON.stringify(line) : formatAgentEventLine(line)),
+        stopped: stop.signal,
+        ...(seconds === undefined ? {} : { timeoutMs: seconds * 1000 }),
+        ...(process.platform === 'win32' ? { untilOrphaned: untilParentExits(process.ppid) } : {})
+      })
+    } finally {
+      process.off('SIGINT', onSignal)
+      process.off('SIGTERM', onSignal)
+    }
+  }
+}
+
+export type AgentWatchRun = {
+  /** False once the reader is gone. */
+  write: (line: AgentEventLine) => Promise<boolean>
+  stopped: AbortSignal
+  timeoutMs?: number
+  untilOrphaned?: (signal: AbortSignal) => Promise<void>
+}
+
+/** Follows every host at once, so one that is off never delays another. Returns the exit code. */
+export async function watchAgentHosts(
+  { hosts, filter, owners, positions }: AgentEventRequest,
+  { write, stopped, timeoutMs, untilOrphaned }: AgentWatchRun
+): Promise<0 | 1> {
+  const reached: Record<string, AgentEventPosition> = { ...positions }
+  const ending = new AbortController()
+  let reason: 'timeout' | 'stopped' = 'stopped'
+  let error: { code: string; message: string } | undefined
+  const end = (): void => ending.abort()
+  const timer =
+    timeoutMs === undefined
+      ? undefined
+      : setTimeout(() => {
+          reason = 'timeout'
+          end()
+        }, timeoutMs)
+  stopped.addEventListener('abort', end, { once: true })
+  if (stopped.aborted) {
+    end()
+  }
+  void untilOrphaned?.(ending.signal).then(end)
+  const follow = (host: AgentEventHost): Promise<void> => {
+    const key = agentEventHostKey(host.environmentId)
+    return watchAgentHost(
+      {
+        host,
+        filter,
+        owners,
+        from: reached[key] ?? null,
+        emit: async (line, at) => {
+          if (!ending.signal.aborted && !(await write(hostLine(host, line, reached, at)))) {
+            end()
+          }
+        },
+        reached: (position) => {
+          if (!ending.signal.aborted) {
+            reached[key] = position
+          }
+        }
+      },
+      ending.signal
     )
   }
-}
-
-/** A null pairing code and selector keep an ambient ORCA_ENVIRONMENT out of `local`. */
-function clientFor(environmentId: string | null): RuntimeClient {
-  return new RuntimeClient(undefined, undefined, null, environmentId)
-}
-
-/** `--hosts` in the order given, each once. */
-export function resolveAgentWatchHosts(
-  names: string,
-  environments: readonly EnvironmentSummary[],
-  createClient: (environmentId: string | null) => ReturnType<AgentWatchHost['connect']> = clientFor
-): AgentWatchHost[] {
-  const hosts = new Map<string | null, AgentWatchHost>()
-  for (const name of names.split(',').map((part) => part.trim())) {
-    if (!name) {
-      continue
-    }
-    // A plain boolean: the guard would leave `name` typed as never below.
-    const isLocal: boolean = isLocalEnvironmentSelector(name)
-    if (isLocal) {
-      hosts.set(null, { id: null, name: 'local', connect: () => createClient(null) })
-      continue
-    }
-    const environment = findEnvironmentByName(environments, name)
-    if (!environment) {
-      const same = ambiguousEnvironments(environments, name)
-      throw new RuntimeClientError(
-        'invalid_argument',
-        same.length > 0
-          ? `More than one saved server is named "${name}". Use an ID: ${same.map(({ id }) => id).join(', ')}.`
-          : `No saved server is named "${name}". Use local for ${LOCAL_HOST_LIST_NAME}, or a name or ID from \`orca environment list\`.`
-      )
-    }
-    hosts.set(environment.id, {
-      id: environment.id,
-      name: environment.name,
-      connect: () => createClient(environment.id)
-    })
-  }
-  if (hosts.size === 0) {
-    throw new RuntimeClientError('invalid_argument', '--hosts needs at least one host.')
-  }
-  return [...hosts.values()]
-}
-
-/** Follows every host at once, so one that is off never delays another. Ends when the reader leaves
- *  or `untilOrphaned` settles. */
-export async function watchAgentHosts(
-  hosts: readonly AgentWatchHost[],
-  writeLine: (line: string) => Promise<boolean>,
-  untilOrphaned?: (signal: AbortSignal) => Promise<void>
-): Promise<void> {
-  const controller = new AbortController()
-  const emit = async (event: AgentWatchEvent): Promise<void> => {
-    if (!controller.signal.aborted && !(await writeLine(`${JSON.stringify(event)}\n`))) {
-      controller.abort()
-    }
-  }
-  void untilOrphaned?.(controller.signal).then(() => controller.abort())
   try {
-    await Promise.all(hosts.map((host) => watchAgentHost(host, emit, controller.signal)))
+    await Promise.all(hosts.map(follow))
+  } catch (failure) {
+    error = {
+      code: failure instanceof RuntimeClientError ? failure.code : 'unexpected_error',
+      message: errorMessage(failure)
+    }
   } finally {
-    controller.abort()
+    clearTimeout(timer)
+    stopped.removeEventListener('abort', end)
+    end()
   }
+  await write(endLine(error ? { reason: 'error', error } : { reason }, reached))
+  return error ? 1 : 0
 }
 
 const PARENT_CHECK_MS = 5_000
@@ -124,27 +124,4 @@ export function untilParentExits(
       await delayUnlessAborted(PARENT_CHECK_MS, signal)
     }
   }
-}
-
-/** False once the reader closed the pipe. */
-function writeStdoutLine(line: string): Promise<boolean> {
-  const { stdout } = process
-  return new Promise((resolve, reject) => {
-    // Node emits 'error' after this callback, so the listener stays on for a failed write.
-    const onError = (): void => {}
-    stdout.once('error', onError)
-    stdout.write(line, (error) => {
-      if (!error) {
-        stdout.off('error', onError)
-        resolve(true)
-      } else if (
-        'code' in error &&
-        (error.code === 'EPIPE' || error.code === 'ERR_STREAM_DESTROYED')
-      ) {
-        resolve(false)
-      } else {
-        reject(error)
-      }
-    })
-  })
 }

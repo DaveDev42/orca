@@ -3438,6 +3438,12 @@
         "servers": "servers"
       }
     },
+    "sessionEvents": {
+      "title": "Session events",
+      "description": "Agents on this computer can follow when agents on these servers start, finish or need input. Servers that are off are never contacted for this.",
+      "switchLabel": "Receive session events from {{server}}",
+      "saveFailed": "Couldn’t save the session events setting."
+    },
     "pairedServerAccess": {
       "thisServer": "this server",
       "sectionTitle": "Messages from other computers",

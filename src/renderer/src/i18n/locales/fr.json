@@ -2976,6 +2976,12 @@
         "servers": "serveurs"
       }
     },
+    "sessionEvents": {
+      "title": "Événements de session",
+      "description": "Les agents de cet ordinateur peuvent suivre quand les agents de ces serveurs démarrent, terminent ou attendent une réponse. Les serveurs désactivés ne sont jamais contactés pour cela.",
+      "switchLabel": "Recevoir les événements de session de {{server}}",
+      "saveFailed": "Impossible d’enregistrer le réglage des événements de session."
+    },
     "pairedServerAccess": {
       "thisServer": "ce serveur",
       "sectionTitle": "Messages d’autres ordinateurs",

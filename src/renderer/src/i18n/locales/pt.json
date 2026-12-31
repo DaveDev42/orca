@@ -4553,6 +4553,12 @@
         "servers": "servidores"
       }
     },
+    "sessionEvents": {
+      "title": "Eventos de sessão",
+      "description": "Os agentes neste computador podem acompanhar quando os agentes destes servidores começam, terminam ou precisam de uma resposta. Servidores desativados nunca são contatados para isso.",
+      "switchLabel": "Receber eventos de sessão de {{server}}",
+      "saveFailed": "Não foi possível salvar a configuração de eventos de sessão."
+    },
     "pairedServerAccess": {
       "thisServer": "este servidor",
       "sectionTitle": "Mensagens de outros computadores",

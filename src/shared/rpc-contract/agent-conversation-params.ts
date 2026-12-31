@@ -6,6 +6,11 @@ import {
   AGENT_READ_MAX_LIMIT,
   AGENT_WAIT_MAX_MS
 } from '../agent-conversations/agent-conversation-contracts'
+import {
+  AGENT_EVENTS_PAGE_MAX,
+  AGENT_EVENTS_WAIT_MAX_MS,
+  AGENT_OWNERS_MAX
+} from '../agent-conversations/events/agent-event-contracts'
 import { isOrchestrationRetryRequestId } from '../orchestration/orchestration-retry-request-id'
 import { requiredString } from './rpc-param-primitives'
 
@@ -21,6 +26,36 @@ export const AgentChangesParams = lazyZodSchema(() =>
   z.object({
     cursor: z.string().max(200).optional(),
     timeoutMs: z.number().int().positive().max(AGENT_CHANGES_MAX_MS).optional()
+  })
+)
+
+/** With `after`, the events that follow it, waiting up to `waitMs` for one. With `since`, the events
+ *  from that time on. With neither, the newest ones, before `before` when given. Oldest first. */
+export const AgentEventsParams = lazyZodSchema(() =>
+  z.object({
+    after: z
+      .object({ record: z.string().max(100), seq: z.number().int().nonnegative() })
+      .optional(),
+    since: z.number().optional(),
+    before: z.number().int().positive().optional(),
+    limit: z.number().int().nonnegative().max(AGENT_EVENTS_PAGE_MAX).optional(),
+    waitMs: z.number().int().positive().max(AGENT_EVENTS_WAIT_MAX_MS).optional()
+  })
+)
+
+export const AgentOwnersParams = lazyZodSchema(() =>
+  z.object({
+    sessions: z
+      .array(
+        z.object({
+          /** Runs on this host, so its pane and chat are this host's own. */
+          here: z.boolean(),
+          paneKey: z.string().max(500),
+          orcaSessionId: z.string().max(200).nullable().optional(),
+          dispatchId: z.string().max(200).optional()
+        })
+      )
+      .max(AGENT_OWNERS_MAX)
   })
 )
 

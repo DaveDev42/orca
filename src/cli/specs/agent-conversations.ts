@@ -1,6 +1,34 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 
+const FILTER_FLAGS = [
+  'state',
+  'project',
+  'title',
+  'path',
+  'worktree',
+  'agent',
+  'kind',
+  'owner',
+  'item',
+  'except'
+]
+
+const FILTER_USAGE =
+  '[--state <list>] [--project <list>] [--title <list>] [--path <list>] [--worktree <selector>] [--agent <list>] [--kind <list>] [--owner <list>] [--item <list>] [--except <list>]'
+
+const FILTER_NOTE =
+  'Filters take several values separated by commas, any of which may match; different filters must all match. `*` stands for any text and case is ignored; quote a value with `*` so your shell leaves it alone. They are checked for every change, so agents started later match too.'
+
+const OWNER_NOTE =
+  "--owner and --item ask this computer, where the bots live: a bot's own chats, the workers it started here or on a paired server, and the items those were started for or that are open in the bot's chat. A session a person opened has neither."
+
+const HOSTS_NOTE =
+  "--hosts takes `local` and saved servers by name or ID (`orca environment list` shows them). A person turns each server's session events on in Settings → Remote Orca Servers; `*` covers only those and this computer, and naming one that is off is an error. Nothing connects to a server that is off. Each host reports only the agents it runs itself, never those it reaches over SSH."
+
+const LINES_NOTE =
+  "--json prints one JSON object per line, each with its `host` and a `cursor`. `change` is one agent that `opened`, changed `status`, `closed` or was `named`, with its `previousState`; `late` means it happened while Orca was not running there. `events_lost` says the cursor is too old (events are kept 7 days, at most 20,000) or from another record; what is open now follows as a `snapshot`. No line holds an agent's reply; read it with `orca agent read <id>`."
+
 export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['agent', 'list'],
@@ -9,32 +37,66 @@ export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
       section: 'Agents',
       summary: 'List open agents, chats and terminals, with their Orca session IDs'
     },
-    usage: 'orca agent list [--worktree <selector>] [--state <state>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'worktree', 'state'],
+    usage: `orca agent list ${FILTER_USAGE} [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, ...FILTER_FLAGS],
     notes: [
       "Lists agents in this Orca host's workspaces: chats and terminal agents alike, each with its `orca_session_id:` ID. A terminal agent shows no ID until it first reports to Orca.",
       'A chat keeps its ID across /clear; a terminal agent gets a new one when /clear starts a new conversation.',
-      '--state keeps agents in one state: working, blocked, waiting or done. blocked and waiting both mean the agent needs a person; which one appears depends on the agent, so check both.',
+      FILTER_NOTE,
+      OWNER_NOTE,
+      '--state takes working, blocked, waiting and done. blocked and waiting both mean the agent needs a person; which one appears depends on the agent, so check both.',
       'To see which agent CLIs are installed and can be launched, use `orca agent installed`.',
       'Agents on other hosts are not listed here; the output names those hosts and the `--environment` that lists them.',
       'A finished terminal agent stays listed as done while asleep, even after Orca restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Orca (for Codex, on its next turn). `orca agent read <id>` still reads it, except a sleeping WSL agent on Windows.'
     ],
-    examples: ['orca agent list --json', 'orca agent list --worktree active --state working']
+    examples: [
+      'orca agent list --json',
+      'orca agent list --worktree active --state working',
+      'orca agent list --state waiting,blocked --title "release*"'
+    ]
   },
   {
     path: ['agent', 'watch'],
     summary: 'Print agent status changes as they happen, on one host or several',
     rootHelp: { section: 'Agents', summary: 'Print agent status changes as they happen' },
-    usage: 'orca agent watch --json [--hosts <list>]',
-    allowedFlags: [...GLOBAL_FLAGS, 'hosts'],
+    usage: `orca agent watch [--hosts <list>] ${FILTER_USAGE} [--cursor <c>] [--timeout <seconds>] [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, ...FILTER_FLAGS, 'hosts', 'cursor', 'timeout'],
     notes: [
-      'Runs until stopped and prints one JSON object per line, for chats and terminal agents alike. Needs --json.',
-      '--hosts takes `local` and saved servers by name or ID, separated by commas (`orca environment list` shows them). Without it, watches one host: this computer, or the one --environment names.',
-      '`snapshot` lists every agent on a host when it is first reached. `change` is one agent whose status changed, `added` or `removed`, with its previous state. `host` says a host was connected, disconnected or unsupported. Each line names its host.',
-      'A host that drops is retried until it answers, and what changed meanwhile is printed then. Several changes inside a second can print as one.',
+      'Runs until stopped or until --timeout, for chats and terminal agents alike. Every line is complete and printed at once, so a tool that turns each output line into a notification can read it.',
+      HOSTS_NOTE,
+      FILTER_NOTE,
+      '--state prints an agent when it enters one of those states, not what happens inside it or when it closes.',
+      OWNER_NOTE,
+      LINES_NOTE,
+      'Without --cursor it opens with a `snapshot` of the matching agents of each host. With the cursor of the last line you read, it continues right after that line, also after a restart: a change can print twice, but none is skipped. The cursor holds only places, so filters may differ; without --hosts it continues on its own hosts.',
+      '`host` says a host was connected, disconnected (once per drop, retried until it answers) or unsupported. `resumable: false` marks an older Orca that keeps no record: what changes while it is away is compared when it is back.',
+      'The last line is `end` with a reason and a cursor. Exits 0 when --timeout ran out or it was stopped (SIGINT, SIGTERM), 1 after an error. If it was killed there is no `end`; continue from the last line you read.',
       'It never starts an agent, wakes a stopped WSL host or keeps one running. Changes Orca only infers later, such as a status going stale, are not printed; read `orca agent list` when you need certainty.'
     ],
-    examples: ['orca agent watch --json', 'orca agent watch --hosts "local,Build server" --json']
+    examples: [
+      "orca agent watch --hosts '*' --state waiting,blocked --except me --json",
+      'orca agent watch --hosts "local,Build server" --project api --json'
+    ]
+  },
+  {
+    path: ['agent', 'events'],
+    summary: 'Read past agent status changes, on one host or several',
+    rootHelp: { section: 'Agents', summary: 'Read past agent status changes' },
+    usage: `orca agent events [--hosts <list>] ${FILTER_USAGE} [--since <iso>] [--cursor <c>] [--limit <n>] [--json]`,
+    allowedFlags: [...GLOBAL_FLAGS, ...FILTER_FLAGS, 'hosts', 'since', 'cursor', 'limit'],
+    notes: [
+      'Prints recorded changes and ends, for chats and terminal agents alike: the newest ones, or with --since or --cursor the oldest ones after that.',
+      HOSTS_NOTE,
+      FILTER_NOTE,
+      OWNER_NOTE,
+      LINES_NOTE,
+      'Pass the last cursor to `orca agent watch --cursor` to follow on without a gap, or back to `orca agent events --cursor` for the next page. Changes are in order within one host; between hosts, whose clocks differ, they are only sorted by time.',
+      'The last line is `end`: `complete`, `limit` when more follow, or `error` when a host could not be read; the cursor keeps its place there. Exits 0 for complete and limit, 1 for error.'
+    ],
+    examples: [
+      'orca agent events --since 2026-08-01T00:00:00Z --state done --json',
+      "orca agent events --hosts '*' --limit 20"
+    ]
   },
   {
     path: ['agent', 'show'],

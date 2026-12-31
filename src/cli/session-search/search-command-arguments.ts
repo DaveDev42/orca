@@ -78,7 +78,7 @@ function readScopePaths(flags: Map<string, string | boolean>): string[] | undefi
 }
 
 // Reuse the host schema so timestamp offset requirements cannot drift.
-function readSince(flags: Map<string, string | boolean>): string | undefined {
+export function readSince(flags: Map<string, string | boolean>): string | undefined {
   const since = getOptionalStringFlag(flags, 'since')
   if (since === undefined) {
     return undefined

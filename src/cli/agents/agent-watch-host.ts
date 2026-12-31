@@ -1,119 +1,77 @@
 import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
 import { delayUnlessAborted } from '#shared/concurrency/abort-aware-delay'
 import {
-  AGENT_CHANGES_MAX_MS,
-  type AgentConversationRow
-} from '#shared/agent-conversations/agent-conversation-contracts'
+  AGENT_EVENTS_PAGE_MAX,
+  AGENT_EVENTS_WAIT_MAX_MS,
+  type AgentEvent,
+  type AgentEventAgent,
+  type AgentEventPosition
+} from '#shared/agent-conversations/events/agent-event-contracts'
+import {
+  agentEventMatchesFilter,
+  agentMatchesFilter,
+  type AgentEventFilter
+} from '#shared/agent-conversations/events/agent-event-filter'
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
+import type { AgentEventHost } from './agent-event-hosts'
+import { changeOf, type AgentEventHostLine } from './agent-event-lines'
+import type { AgentOwnershipReader } from './agent-event-ownership'
+import {
+  AgentListComparison,
+  EVENT_WAIT_CLIENT_GRACE_MS,
+  listHostAgents
+} from './agent-watch-compare'
 
-/** One host to follow; `id` is null for this computer. */
-export type AgentWatchHost = {
-  id: string | null
-  name: string
-  /** Called again after each failure: a client keeps the address it first resolved, and a host can
-   *  come back on another one. */
-  connect: () => Pick<RuntimeClient, 'call'>
-}
-
-/** The last reply can be long and private, and `agent list` has it. */
-export type WatchedAgent = Omit<AgentConversationRow, 'lastAssistantMessage'>
-
-type HostRef = { id: string | null; name: string }
-
-export type AgentWatchEvent = { at: number; host: HostRef } & (
-  | { type: 'host'; status: 'connected' }
-  | { type: 'host'; status: 'disconnected' | 'unsupported'; reason: string }
-  | { type: 'snapshot'; agents: WatchedAgent[]; truncated: boolean }
-  | {
-      type: 'change'
-      change: 'added' | 'updated' | 'removed'
-      agent: WatchedAgent
-      previousState?: WatchedAgent['state']
-    }
-)
-
-type AgentWatchEventBody = AgentWatchEvent extends infer Event
-  ? Event extends AgentWatchEvent
-    ? Omit<Event, 'at' | 'host'>
-    : never
-  : never
-
-/** The host answers just after its own deadline; a socket lost in sleep is noticed this much later. */
-const CHANGES_CLIENT_GRACE_MS = 15_000
-/** Lets the rows one turn end touches settle into one listing. */
-const SETTLE_MS = 300
 const RETRY_FIRST_MS = 2_000
 const RETRY_MAX_MS = 60_000
-/** An old host gains the method only when its Orca is updated. */
+/** An old host gains the methods only when its Orca is updated. */
 const UNSUPPORTED_RETRY_MS = 10 * 60_000
 
-/** Follows one host until `signal` aborts. `emit` resolves once the line is written, so a slow
- *  reader slows the listing instead of growing memory. */
-export async function watchAgentHost(
-  host: AgentWatchHost,
-  emit: (event: AgentWatchEvent) => Promise<void>,
-  signal: AbortSignal
-): Promise<void> {
-  const send = (body: AgentWatchEventBody): Promise<void> =>
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: body is one member of the union without exactly these two fields.
-    emit({ at: Date.now(), host: { id: host.id, name: host.name }, ...body } as AgentWatchEvent)
-  let known: Map<string, WatchedAgent> | null = null
-  let cursor: string | undefined
-  let client = host.connect()
-  let status: 'connected' | 'disconnected' | 'unsupported' | null = null
+export type AgentHostWatch = {
+  host: AgentEventHost
+  filter: AgentEventFilter
+  owners: AgentOwnershipReader
+  /** Where to continue; null opens with a snapshot. */
+  from: AgentEventPosition | null
+  /** Resolves once the line is written, so a slow reader slows the reading, not grows memory. */
+  emit: (line: AgentEventHostLine, at?: number) => Promise<void>
+  /** Everything up to here is printed, or did not match. */
+  reached: (position: AgentEventPosition) => void
+}
+
+/** Follows one host until `signal` aborts or a person turns its events off. */
+export async function watchAgentHost(watch: AgentHostWatch, signal: AbortSignal): Promise<void> {
+  const { host, emit } = watch
+  const reader = new HostEventReader(watch)
+  let connection: ReturnType<AgentEventHost['connect']> | null = null
+  let down: 'disconnected' | 'unsupported' | null = null
   let retryMs = RETRY_FIRST_MS
   while (!signal.aborted) {
-    let waitMs: number
+    if (!(await host.allowed())) {
+      await emit({ type: 'host', status: 'disconnected', reason: 'session_events_off' })
+      return
+    }
     try {
-      const changes = (
-        await client.call(
-          'agent.changes',
-          { ...(cursor === undefined ? {} : { cursor }), timeoutMs: AGENT_CHANGES_MAX_MS },
-          { timeoutMs: AGENT_CHANGES_MAX_MS + CHANGES_CLIENT_GRACE_MS, signal }
-        )
-      ).result
-      if (changes.changed || known === null) {
-        if (known !== null) {
-          await delayUnlessAborted(SETTLE_MS, signal)
-        }
-        if (signal.aborted) {
-          return
-        }
-        const list = (await client.call('agent.list', {}, { signal })).result
-        // Taken before the listing, so a change during it answers the next wait at once.
-        cursor = changes.cursor
-        if (status !== 'connected') {
-          status = 'connected'
-          await send({ type: 'host', status })
-        }
-        const next = new Map(list.agents.map((row) => [row.paneKey, watchedAgent(row)]))
-        if (known === null) {
-          await send({ type: 'snapshot', agents: [...next.values()], truncated: list.truncated })
-        } else {
-          for (const event of agentChanges(known, next, list.truncated)) {
-            await send(event)
-          }
-        }
-        known = list.truncated ? new Map([...(known ?? []), ...next]) : next
-      }
+      connection ??= host.connect()
+      await reader.step(connection, signal)
+      down = null
       retryMs = RETRY_FIRST_MS
       continue
     } catch (error) {
       if (signal.aborted) {
         return
       }
-      // Asks again without waiting, so a host that is back says so at once and is compared afresh.
-      cursor = undefined
-      client = host.connect()
+      connection = null
+      reader.dropped()
       const missing = isMethodMissing(error, HOSTS_BEFORE.v1_4_328)
       if (!missing && !(error instanceof RuntimeClientError)) {
         throw error
       }
       const now = missing ? 'unsupported' : 'disconnected'
-      if (status !== now) {
-        status = now
-        await send({
+      if (down !== now) {
+        down = now
+        await emit({
           type: 'host',
           status: now,
           reason: missing
@@ -123,52 +81,144 @@ export async function watchAgentHost(
               : 'unknown'
         })
       }
-      waitMs = missing ? UNSUPPORTED_RETRY_MS : retryMs
+      await delayUnlessAborted(missing ? UNSUPPORTED_RETRY_MS : retryMs, signal)
       retryMs = Math.min(retryMs * 2, RETRY_MAX_MS)
     }
-    await delayUnlessAborted(waitMs, signal)
   }
 }
 
-function watchedAgent({
-  lastAssistantMessage: _lastReply,
-  ...row
-}: AgentConversationRow): WatchedAgent {
-  return row
-}
+/** One host's events in order, from its record or, on an old host, from comparing its listings. */
+class HostEventReader {
+  private position: AgentEventPosition | null
+  private connected = false
+  private readonly comparison = new AgentListComparison()
+  private comparing = false
 
-function agentChanges(
-  before: ReadonlyMap<string, WatchedAgent>,
-  after: ReadonlyMap<string, WatchedAgent>,
-  truncated: boolean
-): Extract<AgentWatchEventBody, { type: 'change' }>[] {
-  const events: Extract<AgentWatchEventBody, { type: 'change' }>[] = []
-  for (const [paneKey, agent] of after) {
-    const previous = before.get(paneKey)
-    if (!previous) {
-      events.push({ type: 'change', change: 'added', agent })
-    } else if (agentChanged(previous, agent)) {
-      events.push({ type: 'change', change: 'updated', agent, previousState: previous.state })
+  constructor(private readonly watch: AgentHostWatch) {
+    this.position = watch.from
+  }
+
+  dropped(): void {
+    this.connected = false
+    this.comparing = false
+    this.comparison.dropped()
+  }
+
+  async step(client: Pick<RuntimeClient, 'call'>, signal: AbortSignal): Promise<void> {
+    if (!this.comparing) {
+      try {
+        await this.readRecord(client, signal)
+        return
+      } catch (error) {
+        if (!isMethodMissing(error, HOSTS_BEFORE.v1_4_330)) {
+          throw error
+        }
+        this.comparing = true
+      }
     }
+    await this.compare(client, signal)
   }
-  // A cut-off listing can't tell a closed agent from one it left out.
-  if (!truncated) {
-    for (const [paneKey, agent] of before) {
-      if (!after.has(paneKey)) {
-        events.push({ type: 'change', change: 'removed', agent, previousState: agent.state })
+
+  private async readRecord(
+    client: Pick<RuntimeClient, 'call'>,
+    signal: AbortSignal
+  ): Promise<void> {
+    const { emit, reached } = this.watch
+    const after = this.position
+    if (!after) {
+      // Its end is read before the listing: a change in between is printed twice, never missed.
+      const { position } = (await client.call('agent.events', { limit: 0 }, { signal })).result
+      const { agents, truncated } = await listHostAgents(client, signal)
+      const matching = await this.matchingAgents(agents)
+      await this.sayConnected()
+      reached(position)
+      await emit({ type: 'snapshot', agents: matching, truncated })
+      this.position = position
+      return
+    }
+    // The first read after connecting does not wait, so a quiet host still says it is back.
+    const waitMs = this.connected ? { waitMs: AGENT_EVENTS_WAIT_MAX_MS } : {}
+    const page = (
+      await client.call(
+        'agent.events',
+        { after, limit: AGENT_EVENTS_PAGE_MAX, ...waitMs },
+        { timeoutMs: AGENT_EVENTS_WAIT_MAX_MS + EVENT_WAIT_CLIENT_GRACE_MS, signal }
+      )
+    ).result
+    const matching = await this.matchingEvents(page.events)
+    await this.sayConnected()
+    if (page.lost) {
+      await emit({ type: 'events_lost', reason: page.lost })
+      this.position = null
+      return
+    }
+    for (const event of matching) {
+      reached({ record: page.position.record, seq: event.seq })
+      await emit(changeOf(event), event.at)
+    }
+    reached(page.position)
+    this.position = page.position
+  }
+
+  private async compare(client: Pick<RuntimeClient, 'call'>, signal: AbortSignal): Promise<void> {
+    const { emit, filter, owners, host } = this.watch
+    const found = await this.comparison.next(client, signal)
+    if (signal.aborted) {
+      return
+    }
+    await this.sayConnected({
+      resumable: false,
+      ...(filter.owners || filter.items ? { ownersKnown: false as const } : {})
+    })
+    if (!found) {
+      return
+    }
+    if (this.position) {
+      // The cursor is from a record this older Orca does not have.
+      this.position = null
+      await emit({ type: 'events_lost', reason: 'unsupported' })
+    }
+    if ('listing' in found) {
+      const { agents, truncated } = found.listing
+      await emit({ type: 'snapshot', agents: await this.matchingAgents(agents), truncated })
+      return
+    }
+    const owned = await owners(
+      found.changes.map(({ agent }) => agent),
+      host.environmentId === null
+    )
+    for (const [index, { kind, previousState, entered, agent }] of found.changes.entries()) {
+      if (agentEventMatchesFilter(filter, { kind, entered, agent }, owned[index])) {
+        await emit({ type: 'change', change: kind, agent, previousState })
       }
     }
   }
-  return events
+
+  private async sayConnected(as: { resumable?: false; ownersKnown?: false } = {}): Promise<void> {
+    if (!this.connected) {
+      this.connected = true
+      await this.watch.emit({ type: 'host', status: 'connected', ...as })
+    }
+  }
+
+  private async matchingAgents(agents: readonly AgentEventAgent[]): Promise<AgentEventAgent[]> {
+    const { filter, owners, host } = this.watch
+    const owned = await owners(agents, host.environmentId === null)
+    return agents.filter((_, index) => agentMatchesFilter(filter, owned[index]!))
+  }
+
+  private async matchingEvents(events: readonly AgentEvent[]): Promise<AgentEvent[]> {
+    return matchingAgentEvents(this.watch, events)
+  }
 }
 
-function agentChanged(before: WatchedAgent, after: WatchedAgent): boolean {
-  return (
-    before.state !== after.state ||
-    before.mainAgentState !== after.mainAgentState ||
-    before.workingMode !== after.workingMode ||
-    before.orcaSessionId !== after.orcaSessionId ||
-    // A whole turn between two listings ends in the state it started from; only the time moved.
-    (after.state !== 'working' && before.updatedAt !== after.updatedAt)
+export async function matchingAgentEvents(
+  { filter, owners, host }: Pick<AgentHostWatch, 'filter' | 'owners' | 'host'>,
+  events: readonly AgentEvent[]
+): Promise<AgentEvent[]> {
+  const owned = await owners(
+    events.map(({ agent }) => agent),
+    host.environmentId === null
   )
+  return events.filter((event, index) => agentEventMatchesFilter(filter, event, owned[index]))
 }

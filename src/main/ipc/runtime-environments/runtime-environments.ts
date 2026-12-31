@@ -15,6 +15,7 @@ import { getRuntimeEnvironmentStatusSnapshots } from '../../runtime/environments
 import { resetSharedControlSupport } from '../../runtime/environments/connections/runtime-environment-shared-control-support'
 import { RUNTIME_ENVIRONMENT_HANDLER_CHANNELS } from './runtime-environment-handler-channels'
 import { registerLazyRuntimeEnvironmentHandlers } from './lazy-runtime-environment-handlers'
+import { registerSessionEventServerHandlers } from './session-events/session-event-server-handlers'
 import { registerRuntimeEnvironmentPortForwardHandlers } from './port-forwarding/runtime-environment-port-forward-handlers'
 import { publishRuntimeEnvironmentCatalogChanged } from './catalog/runtime-environment-catalog-broadcast'
 import {
@@ -57,6 +58,7 @@ export async function registerRuntimeEnvironmentHandlers(
     savedForwards: store.parts.pairedPortForwards,
     getStatusSnapshots: getRuntimeEnvironmentStatusSnapshots
   })
+  registerSessionEventServerHandlers(getUserDataPath)
   registerRuntimeEnvironmentPassiveHandlers(
     getUserDataPath,
     readDesktopConnectorAccount,

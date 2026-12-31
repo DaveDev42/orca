@@ -37,6 +37,7 @@ import {
 } from '../../runtime/runtime-environment-subscriptions'
 import type { PreloadApi } from '../../api-types'
 import { managedOrcadApi } from './managed-orcad-api'
+import { sessionEventServersApi } from './session-event-servers-api'
 import { runtimePortForwardsApi } from './runtime-port-forwards-api'
 import { getWslHostsApi } from '../wsl/wsl-hosts-api'
 
@@ -187,5 +188,6 @@ export const runtimeEnvironmentsApi = {
     subscribeRuntimeEnvironmentFromPreload(ipcRenderer, args, callbacks),
   managedOrcad: managedOrcadApi,
   portForwards: runtimePortForwardsApi,
+  sessionEvents: sessionEventServersApi,
   wslHosts: getWslHostsApi()
 } satisfies PreloadApi['runtimeEnvironments']

@@ -307,6 +307,8 @@ orca agent read orca_session_id:3540ecf3-47c3-4876-b825-81bf5d6b3595 --limit 10
 orca agent read orca_session_id:3540ecf3-47c3-4876-b825-81bf5d6b3595 --json
 orca agent send orca_session_id:3540ecf3-47c3-4876-b825-81bf5d6b3595 "Run the tests again" --json
 orca agent wait 0d6f3f0e-6b0d-4b8e-9d4c-3f2a1b0c9d8e --timeout 300 --json
+orca agent events --since 2026-08-01T00:00:00Z --state done --json
+orca agent watch --hosts '*' --state waiting,blocked --except me --json
 ```
 
 Every agent, chat or terminal, has an Orca session ID (`orca_session_id:<id>`), what Copy Orca Session ID copies. `agent list` lists agents in this host's workspaces with their IDs; a terminal agent shows none until it first reports to Orca. A chat keeps its ID across `/clear`; a terminal agent gets a new one. IDs belong to the host that runs the agent: agents on other hosts are not listed, and the output names those hosts with the `--environment` that lists them. A finished terminal agent stays listed as `done` while asleep, even after Orca restarts, unless it was reopened and slept again before doing anything new. An agent put to sleep mid-turn is not listed. After reopening, a terminal agent reappears only once it reports to Orca (for Codex, on its next turn). `agent read` still reads it in all these cases. `agent show` shows a listed sleeping agent's last state and where it wakes when its workspace is reopened.
@@ -318,6 +320,26 @@ In `agent list --json` and `agent show --json`, `state` describes the whole sess
 `agent send` sends a message to a chat agent on the host it runs on (add `--environment <host>` for a paired host). A busy chat queues it behind its current turn; `--now` steers the running turn instead. It reports the message as accepted, which means the chat took it, not that the agent read or answered it, and prints a request ID. Terminal agents are refused. If the reply is lost, rerun the exact command with `--retry-request <request-id>`: it only replays that send, never sends twice, and is refused once the host no longer keeps its receipt (normally up to about 30 days, on the same host and from the same caller).
 
 `agent wait <request-id>` waits, up to `--timeout` seconds (default 60, at most 600), for the turn that took that message, on the same host as the send. `done` means that turn ended, with its outcome; only `success` means it answered, and `shared` means the message joined a turn another message opened. `timed_out` means it is still queued or running; `unproven` means Orca can't tell which turn handled it; `fenced` means the chat's conversation was replaced; `refused` means the agent refused it before any turn. It exits 0 only for `done`, 2 for `timed_out` and 1 otherwise.
+
+### Follow status changes
+
+Each host records the status changes of the agents it runs. `agent events` prints past ones and ends; `agent watch` prints them as they happen until it is stopped or `--timeout <seconds>` runs out. Both print the same lines, and with `--json` one complete JSON object per line, so a tool that turns each output line into a notification can read them.
+
+| Line          | Meaning                                                                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host`        | A host is `connected`, `disconnected` (once per drop; it is retried until it answers) or `unsupported`. `resumable: false` marks an older Orca that keeps no record.                         |
+| `snapshot`    | The matching agents open on a host now. `agent watch` starts with one per host unless you pass `--cursor`.                                                                                   |
+| `change`      | One agent `opened`, changed `status`, `closed` or was `named`, with its `previousState` and its place `seq` in that host's record. `late` means it happened while Orca wasn't running there. |
+| `events_lost` | The cursor is older than the record (7 days, at most 20,000 events) or from another record. A `snapshot` follows.                                                                            |
+| `end`         | The last line, with a reason and a cursor.                                                                                                                                                   |
+
+Every line has a `cursor`. Pass the last one you read to `--cursor` of either command to continue right after it, also after a restart: a change can print twice, but none is skipped. A cursor holds only places, so the filters may differ, and without `--hosts` it continues on its own hosts. Changes are in order within one host; between hosts, whose clocks differ, they are only sorted by time.
+
+`agent list`, `agent events` and `agent watch` take the same filters: `--state`, `--project`, `--title`, `--path`, `--worktree`, `--agent`, `--kind`, `--owner`, `--item` and `--except`. Commas separate values of which any may match, different filters must all match, `*` stands for any text, and case is ignored. Filters are checked for every change, so agents started later match too. In `events` and `watch`, `--state` prints an agent when it enters one of the states. `--except me` leaves out the agent that runs the command. `--owner` and `--item` ask this computer's bots: they find a bot's own chats and the workers it started, here or on a paired server, but not a session a person opened.
+
+`--hosts` takes `local`, saved servers by name or ID, and patterns. A saved server sends events here only after a person turns it on under **Settings → Remote Orca Servers → Session events**; no command can. `'*'` covers this computer and the servers that are on. Naming a server that is off is an error, and Orca doesn't connect to it. Each host reports only the agents it runs itself, never those it reaches over SSH.
+
+`agent watch` exits 0 when `--timeout` ran out or it was stopped (SIGINT or SIGTERM) and 1 after an error. If it was killed there is no `end` line; continue from the last line you read. `agent events` exits 0 when its last line is `complete` or `limit` (more follow) and 1 when a host could not be read. No line holds what an agent said; use `agent read`.
 
 ## Bots
 

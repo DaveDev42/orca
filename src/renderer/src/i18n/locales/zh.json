@@ -2131,6 +2131,12 @@
         "description": "切换 AI 账户并跟踪提供商用量。"
       }
     },
+    "sessionEvents": {
+      "title": "会话事件",
+      "description": "此计算机上的智能体可以跟踪这些服务器上的智能体何时开始、完成或需要输入。不会为此连接已关闭的服务器。",
+      "switchLabel": "接收来自 {{server}} 的会话事件",
+      "saveFailed": "无法保存会话事件设置。"
+    },
     "pairedServerAccess": {
       "thisServer": "此服务器",
       "sectionTitle": "来自其他电脑的消息",

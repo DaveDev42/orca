@@ -1,4 +1,5 @@
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
+import { AGENT_EVENT_COMMAND_FLAG_HELP } from './agent-event-flag-help'
 import { BROWSER_COMMAND_SCOPED_FLAG_HELP } from './browser-command-flag-help'
 import { LINEAR_COMMAND_SCOPED_FLAG_HELP } from './linear-command-flag-help'
 import { ORCHESTRATION_COMMAND_SCOPED_FLAG_HELP } from './orchestration-command-flag-help'
@@ -35,13 +36,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'bot item cancel': { force: BOT_ITEM_FORCE_HELP },
   'bot item link': { ref: '--ref <ref>            A worker, PR, URL or file to link' },
   'bot item list': { cursor: '--cursor <c>           Cursor printed with the previous page' },
-  'agent watch': {
-    hosts:
-      '--hosts <list>         Hosts to watch, separated by commas: local, or saved servers by name or ID'
-  },
-  'agent list': {
-    state: '--state <state>        Only agents in this state: working, blocked, waiting or done'
-  },
+  ...AGENT_EVENT_COMMAND_FLAG_HELP,
   'agent show': { id: AGENT_ID_FLAG_HELP },
   'agent read': {
     id: AGENT_ID_FLAG_HELP,

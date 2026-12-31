@@ -4,13 +4,12 @@ import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-metho
 import type { RpcSendParams, RpcSendParamsExcept } from '#shared/rpc-contract/rpc-send-params'
 import type { TypedReplyMethod } from '#shared/rpc-contract/rpc-typed-call'
 import type { CommandHandler } from '../dispatch/dispatch'
-import { getOptionalStringFlag, getRequiredStringFlag } from '../arguments/flags'
+import { getRequiredStringFlag } from '../arguments/flags'
 import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { sliceAtCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
 import type { RuntimeClient } from '../runtime/client'
-import { getOptionalWorktreeSelector } from '../workspace-selection/workspace-selector'
 import { normalizeAgentReference } from '../tab-reference/copied-tab-reference'
 import {
   annotateOmittedHostScope,
@@ -26,7 +25,10 @@ import {
   type AgentReadTool,
   type AgentShowResult
 } from '#shared/agent-conversations/agent-conversation-contracts'
-import { AGENT_STATUS_STATES } from '#shared/agent-status/contracts/agent-status-types'
+import { agentMatchesFilter } from '#shared/agent-conversations/events/agent-event-filter'
+import { agentEventFilter, withWorkspacePath } from './agent-event-filter-flags'
+import { agentOwnershipReader } from './agent-event-ownership'
+import { localEventClient, worktreeIds } from './agent-event-request'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '#shared/agent-session/identity/orca-session-address-prefix'
 import {
   AGENT_SESSION_UNATTACHED_REFUSAL_CODE,
@@ -35,27 +37,21 @@ import {
 
 export const AGENT_CONVERSATION_HANDLERS: Record<string, CommandHandler> = {
   'agent list': async ({ flags, client, cwd, json }) => {
-    const state = getOptionalStringFlag(flags, 'state')
-    if (state !== undefined && !AGENT_STATUS_STATES.some((known) => known === state)) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        `--state must be one of: ${AGENT_STATUS_STATES.join(', ')}.`
-      )
-    }
-    const selector = await getOptionalWorktreeSelector(flags, 'worktree', cwd, client)
-    const worktreeId = selector
-      ? (
-          await client.call('worktree.show', {
-            worktree: selector,
-            matchFolderWorkspaces: true
-          })
-        ).result.worktree.id
-      : undefined
+    const { states, ...filter } = agentEventFilter(flags)
+    const [worktreeId] = (await worktreeIds(flags, cwd, client)) ?? []
+    const owners = await agentOwnershipReader(filter, localEventClient)
+    const [state, ...otherStates] = states ?? []
     const result = await callAgentMethod(client, 'agent.list', {
       ...(worktreeId ? { worktreeId } : {}),
-      ...(state ? { state } : {})
+      ...(state && otherStates.length === 0 ? { state } : {})
     })
-    await annotateOmittedHostScope(result.result, client.environmentSelector)
+    const list = result.result
+    const rows = list.agents.map(withWorkspacePath)
+    const owned = await owners(rows, !client.isRemote)
+    list.agents = rows.filter((_, index) =>
+      agentMatchesFilter({ ...filter, states }, owned[index]!)
+    )
+    await annotateOmittedHostScope(list, client.environmentSelector)
     printResult(result, json, formatAgentList)
   },
   'agent show': async ({ flags, client, json }) => {

@@ -25,6 +25,7 @@ import { RuntimeServerListHeader } from '../server-rows/runtime-server-list-head
 import { RuntimeShareComputerSection } from '../pairing/runtime-share-computer-section'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { openRemoteServerUpdateDialog } from '../updates/RemoteServerUpdateDialog'
+import { SessionEventServersSection } from '../session-events/SessionEventServersSection'
 import { WslHostsSection } from '../../wsl/hosts/WslHostsSection'
 import { useManagedServerCatalog } from '../managed-servers/use-managed-server-catalog'
 import { useRuntimeEnvironmentCatalog } from './use-runtime-environment-catalog'
@@ -276,6 +277,8 @@ export function RuntimeEnvironmentsPane({
 
       {/* Why gated on the managed API: WSL hosts, like managed servers, need the desktop. */}
       {managedCatalog.api ? <WslHostsSection onChanged={reloadAll} /> : null}
+
+      <SessionEventServersSection serversKey={environmentIdsKey} />
 
       <EphemeralVmRuntimesSection />
 

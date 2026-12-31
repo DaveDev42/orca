@@ -3446,6 +3446,12 @@
       "keywordDefer": "延後",
       "keywordSupplyChain": "供應鏈"
     },
+    "sessionEvents": {
+      "title": "工作階段事件",
+      "description": "這部電腦上的代理程式可以追蹤這些伺服器上的代理程式何時開始、完成或需要輸入。不會為此連線至已關閉的伺服器。",
+      "switchLabel": "接收來自 {{server}} 的工作階段事件",
+      "saveFailed": "無法儲存工作階段事件設定。"
+    },
     "pairedServerAccess": {
       "thisServer": "此伺服器",
       "sectionTitle": "來自其他電腦的訊息",

@@ -2143,6 +2143,12 @@
         "servers": "サーバー"
       }
     },
+    "sessionEvents": {
+      "title": "セッションイベント",
+      "description": "このコンピュータの Agent は、これらのサーバーの Agent が開始、終了、入力待ちになったことを追跡できます。オフのサーバーには、この目的で接続しません。",
+      "switchLabel": "{{server}} のセッションイベントを受け取る",
+      "saveFailed": "セッションイベントの設定を保存できませんでした。"
+    },
     "pairedServerAccess": {
       "thisServer": "このサーバー",
       "sectionTitle": "他のコンピュータからのメッセージ",

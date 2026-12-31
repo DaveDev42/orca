@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AgentConversationRow } from '#shared/agent-conversations/agent-conversation-contracts'
+import type { AgentEvent } from '#shared/agent-conversations/events/agent-event-contracts'
+import { decodeAgentEventCursor } from '#shared/agent-conversations/events/agent-event-cursor'
+import type { AgentEventFilter } from '#shared/agent-conversations/events/agent-event-filter'
 import { RuntimeClientError } from '../runtime/connection/types'
-import {
-  AGENT_WATCH_HANDLERS,
-  resolveAgentWatchHosts,
-  untilParentExits,
-  watchAgentHosts
-} from './agent-watch'
-import type { AgentWatchHost } from './agent-watch-host'
+import type { AgentEventHost } from './agent-event-hosts'
+import type { AgentEventRequest } from './agent-event-request'
+import { readPastAgentEvents } from './agent-events'
+import { untilParentExits, watchAgentHosts, type AgentWatchRun } from './agent-watch'
 
 const agent = (over: Partial<AgentConversationRow> = {}): AgentConversationRow => ({
   orcaSessionId: 's1',
@@ -23,221 +23,330 @@ const agent = (over: Partial<AgentConversationRow> = {}): AgentConversationRow =
   ...over
 })
 
-/** A host whose status can be changed, dropped and restarted between waits. */
-function fakeHost(name: string, agents: AgentConversationRow[]) {
-  let epoch = 0
+type Asked = {
+  after?: { record: string; seq: number }
+  since?: number
+  before?: number
+  limit: number
+  waitMs?: number
+  cursor?: string
+}
+
+/** A host with a record, or an old one that can only be compared. */
+function fakeHost(name: string, { old = false } = {}) {
+  let agents = [agent()]
+  let record = 'r1'
+  let kept = 0
   let revision = 0
   let failure: Error | null = null
-  let truncated = false
+  let allowed = true
+  const events: AgentEvent[] = []
   const waiting = new Set<() => void>()
   const wake = (): void => waiting.forEach((resume) => resume())
-  const call = vi.fn(
-    async (method: string, params: { cursor?: string }, options: { signal: AbortSignal }) => {
-      if (failure) {
-        throw failure
-      }
-      if (method === 'agent.list') {
-        return { result: { agents: [...agents], truncated } }
-      }
-      if (params.cursor === `${epoch}:${revision}`) {
-        await new Promise<void>((resolve) => {
-          waiting.add(resolve)
-          options.signal.addEventListener('abort', () => resolve(), { once: true })
-        })
-        waiting.clear()
-        if (failure) {
-          throw failure
-        }
-      }
-      const cursor = `${epoch}:${revision}`
-      return { result: { cursor, changed: params.cursor !== cursor } }
+  const untilWoken = (signal?: AbortSignal): Promise<void> =>
+    new Promise((resolve) => {
+      waiting.add(resolve)
+      signal?.addEventListener('abort', () => resolve(), { once: true })
+    })
+  const read = ({ after, since = 0, before = Infinity, limit }: Asked) => {
+    const position = { record, seq: events.length }
+    if (after && (after.record !== record || after.seq < kept)) {
+      const lost = after.record === record ? 'expired' : 'replaced'
+      return { position, events: [], more: false, lost }
     }
-  )
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the watcher uses only call, with the replies above.
+    const found = events.filter(
+      ({ seq, at }) => seq > Math.max(after?.seq ?? 0, kept) && at >= since && seq < before
+    )
+    const newest = !after && !since
+    const page = newest ? found.slice(Math.max(0, found.length - limit)) : found.slice(0, limit)
+    const more = found.length > page.length
+    return {
+      position: more && !newest ? { record, seq: page.at(-1)!.seq } : position,
+      events: page,
+      more
+    }
+  }
+  const call = vi.fn(async (method: string, asked: Asked, options?: { signal?: AbortSignal }) => {
+    if (failure) {
+      throw failure
+    }
+    if (method === 'agent.list') {
+      return { result: { agents: [...agents], truncated: false } }
+    }
+    if (method === 'agent.events') {
+      if (old) {
+        throw new RuntimeClientError('method_not_found', 'Unknown method')
+      }
+      if (asked.waitMs && read(asked).events.length === 0 && !('lost' in read(asked))) {
+        await untilWoken(options?.signal)
+      }
+    } else if (asked.cursor === String(revision)) {
+      await untilWoken(options?.signal)
+    }
+    if (failure) {
+      throw failure
+    }
+    return method === 'agent.events'
+      ? { result: read(asked) }
+      : { result: { cursor: String(revision), changed: asked.cursor !== String(revision) } }
+  })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the reader uses only call, with the replies above.
   const connect = vi.fn(() => ({ call }) as never)
+  const host: AgentEventHost = {
+    environmentId: name,
+    id: `runtime:${name}`,
+    name,
+    connect,
+    allowed: async () => allowed
+  }
   return {
-    host: { id: name, name, connect } satisfies AgentWatchHost,
+    host,
     call,
     connect,
-    set: (next: AgentConversationRow[], cut = false) => {
+    add: (over: Partial<AgentConversationRow> = {}, event: Partial<AgentEvent> = {}) => {
+      const { lastAssistantMessage: _private, ...row } = agent(over)
+      events.push({
+        seq: events.length + 1,
+        at: events.length + 1,
+        kind: 'status',
+        previousState: 'working',
+        entered: true,
+        agent: row,
+        ...event
+      })
+      wake()
+    },
+    set: (next: AgentConversationRow[]) => {
       agents = next
-      truncated = cut
       revision += 1
       wake()
     },
-    fail: (error: Error) => {
+    fail: (error: Error | null) => {
       failure = error
       wake()
     },
-    recover: () => {
-      failure = null
+    expire: (through: number) => {
+      kept = through
     },
-    restart: (next: AgentConversationRow[]) => {
-      agents = next
-      failure = null
-      epoch += 1
-      revision = 0
+    replace: () => {
+      record = 'r2'
+      wake()
+    },
+    turnOff: () => {
+      allowed = false
+      wake()
     }
   }
 }
 
-function watch(hosts: AgentWatchHost[]) {
-  const events: Record<string, unknown>[] = []
-  let open = true
-  const done = watchAgentHosts(hosts, async (line) => {
-    expect(line.endsWith('\n')).toBe(true)
-    if (open) {
-      events.push(JSON.parse(line))
-    }
-    return open
-  })
-  return { events, done, close: () => (open = false) }
+type Line = Record<string, unknown> & { cursor: string }
+
+function request(
+  hosts: AgentEventHost[],
+  filter: AgentEventFilter = {},
+  cursor?: string
+): AgentEventRequest {
+  return {
+    hosts,
+    filter,
+    owners: async (agents) => [...agents],
+    positions: (cursor && decodeAgentEventCursor(cursor)) || {}
+  }
 }
 
+function watch(asked: AgentEventRequest, run: Partial<AgentWatchRun> = {}) {
+  const lines: Line[] = []
+  const stop = new AbortController()
+  let open = true
+  const done = watchAgentHosts(asked, {
+    write: async (line) => {
+      if (open) {
+        lines.push(JSON.parse(JSON.stringify(line)))
+      }
+      return open
+    },
+    stopped: stop.signal,
+    ...run
+  })
+  const take = (): Line[] => lines.splice(0)
+  return { lines, take, done, stop: () => stop.abort(), close: () => (open = false) }
+}
+
+const settle = (ms = 0): Promise<unknown> => vi.advanceTimersByTimeAsync(ms)
+
 beforeEach(() => void vi.useFakeTimers())
-afterEach(() => {
-  vi.useRealTimers()
-  vi.restoreAllMocks()
-})
+afterEach(() => void vi.useRealTimers())
 
-it('prints a snapshot, then each change with its host, without the last reply', async () => {
-  const fake = fakeHost('Build server', [agent()])
-  const { events, done, close } = watch([fake.host])
-  await vi.advanceTimersByTimeAsync(0)
-  expect(events).toMatchObject([
-    { type: 'host', status: 'connected', host: { id: 'Build server', name: 'Build server' } },
-    { type: 'snapshot', truncated: false, agents: [{ paneKey: 'p1', state: 'working' }] }
+it('opens with a snapshot, then prints each change, and never a reply', async () => {
+  const fake = fakeHost('server')
+  const { take, lines, done, stop } = watch(request([fake.host]))
+  await settle()
+  fake.add({ state: 'waiting' })
+  await settle()
+  expect(lines).toMatchObject([
+    { type: 'host', status: 'connected', host: { id: 'runtime:server', name: 'server' } },
+    { type: 'snapshot', agents: [{ paneKey: 'p1' }] },
+    {
+      type: 'change',
+      change: 'status',
+      seq: 1,
+      previousState: 'working',
+      agent: { state: 'waiting' }
+    }
   ])
-  expect(JSON.stringify(events)).not.toContain('private reply')
-
-  events.length = 0
-  fake.set([agent({ state: 'waiting' }), agent({ paneKey: 'p2', kind: 'terminal' })])
-  await vi.advanceTimersByTimeAsync(300)
-  expect(events).toMatchObject([
-    { change: 'updated', previousState: 'working', agent: { paneKey: 'p1', state: 'waiting' } },
-    { change: 'added', agent: { paneKey: 'p2', kind: 'terminal' } }
-  ])
-
-  events.length = 0
-  // Heartbeats of a working agent are not news; a cut-off listing never reports a close.
-  fake.set([agent({ paneKey: 'p2', kind: 'terminal', updatedAt: 7 })], true)
-  await vi.advanceTimersByTimeAsync(300)
-  expect(events).toEqual([])
-  fake.set([])
-  await vi.advanceTimersByTimeAsync(300)
-  expect(events.map((event) => event.change)).toEqual(['removed', 'removed'])
-
-  close()
-  fake.set([agent()])
-  await vi.advanceTimersByTimeAsync(300)
-  await done
-})
-
-it('prints what changed while a host was away, and leaves other hosts alone', async () => {
-  const away = fakeHost('laptop', [agent({ state: 'working' })])
-  const steady = fakeHost('server', [])
-  const { events, done, close } = watch([away.host, steady.host])
-  await vi.advanceTimersByTimeAsync(0)
-  events.length = 0
-
-  away.fail(new RuntimeClientError('remote_runtime_unavailable', 'gone'))
-  await vi.advanceTimersByTimeAsync(20_000)
-  steady.set([agent({ paneKey: 'p9', state: 'blocked' })])
-  await vi.advanceTimersByTimeAsync(300)
-  expect(events).toMatchObject([
-    { type: 'host', status: 'disconnected', reason: 'remote_runtime_unavailable' },
-    { type: 'change', change: 'added', host: { name: 'server' } }
-  ])
-
-  events.length = 0
-  away.restart([agent({ state: 'done' })])
-  await vi.advanceTimersByTimeAsync(60_300)
-  expect(events).toMatchObject([
-    { type: 'host', status: 'connected', host: { name: 'laptop' } },
-    { change: 'updated', previousState: 'working', agent: { state: 'done' } }
-  ])
-  close()
-  steady.set([])
-  await vi.advanceTimersByTimeAsync(300)
-  // One closed pipe ends every host's loop.
-  await done
-})
-
-it('says a host is back at once even when nothing changed on it', async () => {
-  const fake = fakeHost('laptop', [agent()])
-  const { events, done, close } = watch([fake.host])
-  await vi.advanceTimersByTimeAsync(0)
-  fake.fail(new RuntimeClientError('remote_runtime_unavailable', 'gone'))
-  await vi.advanceTimersByTimeAsync(100)
-  events.length = 0
-  fake.recover()
-  await vi.advanceTimersByTimeAsync(2_400)
-  expect(events).toMatchObject([{ type: 'host', status: 'connected' }])
-  // A new client, so an address that changed meanwhile is read again.
-  expect(fake.connect).toHaveBeenCalledTimes(2)
-  close()
-  fake.set([])
-  await vi.advanceTimersByTimeAsync(300)
-  await done
-})
-
-it('says when a host is too old, and asks it again rarely', async () => {
-  const old = fakeHost('old', [])
-  old.fail(new RuntimeClientError('method_not_found', 'Unknown method'))
-  const { events, done, close } = watch([old.host])
-  await vi.advanceTimersByTimeAsync(9 * 60_000)
-  expect(events).toMatchObject([{ type: 'host', status: 'unsupported' }])
-  expect(old.call).toHaveBeenCalledTimes(1)
-  close()
-  old.restart([])
-  await vi.advanceTimersByTimeAsync(61_000)
-  await done
-})
-
-it('ends a quiet watch when the launcher that started it is gone', async () => {
-  const fake = fakeHost('server', [])
-  let alive = true
-  const done = watchAgentHosts(
-    [fake.host],
-    async () => true,
-    untilParentExits(42, (pid) => pid === 42 && alive)
-  )
-  await vi.advanceTimersByTimeAsync(20_000)
-  alive = false
-  await vi.advanceTimersByTimeAsync(5_000)
-  await done
+  expect(JSON.stringify(take())).not.toContain('private reply')
+  stop()
+  expect(await done).toBe(0)
+  expect(take()).toMatchObject([{ type: 'end', reason: 'stopped' }])
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it('resolves --hosts by name or ID, once each, and refuses unknown or shared names', () => {
-  const environments = [
-    { id: 'e1', name: 'Build server' },
-    { id: 'e2', name: 'twin' },
-    { id: 'e3', name: 'twin' }
-  ]
-  const resolve = (names: string) =>
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the chosen ids are checked.
-    resolveAgentWatchHosts(names, environments, () => ({}) as never).map(({ id }) => id)
-  expect(resolve('local, build SERVER,e1,,e3')).toEqual([null, 'e1', 'e3'])
-  expect(() => resolve('nope')).toThrow('No saved server is named "nope"')
-  expect(() => resolve('twin')).toThrow('e2, e3')
-  expect(() => resolve(' , ')).toThrow('at least one host')
+it('continues from any line it printed without missing a change, past ones it filtered out', async () => {
+  const fake = fakeHost('server')
+  const first = watch(request([fake.host], { states: ['waiting'] }))
+  await settle()
+  fake.add({ state: 'waiting' })
+  fake.add({ state: 'done' })
+  await settle()
+  const { cursor } = first.take().at(-1)!
+  first.stop()
+  await first.done
+  fake.add({ state: 'waiting' })
+  fake.add({ state: 'blocked' })
+
+  const past = await readPastAgentEvents(request([fake.host], {}, cursor), { limit: 2 })
+  expect(past.lines).toMatchObject([{ seq: 2 }, { seq: 3 }, { type: 'end', reason: 'limit' }])
+  const second = watch(request([fake.host], {}, past.lines.at(-1)!.cursor), { timeoutMs: 1_000 })
+  await settle()
+  expect(second.take()).toMatchObject([{ status: 'connected' }, { seq: 4 }])
+  await settle(1_000)
+  expect(await second.done).toBe(0)
+  expect(second.take()).toMatchObject([{ type: 'end', reason: 'timeout' }])
 })
 
-it('refuses plain output and two ways of naming hosts', async () => {
-  const run = (json: boolean, flags: [string, string][]) =>
-    AGENT_WATCH_HANDLERS['agent watch']!({
-      flags: new Map(flags),
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both refusals come before any call.
-      client: {} as never,
-      cwd: '/',
-      json
-    })
-  await expect(run(false, [])).rejects.toThrow('needs --json')
-  await expect(
-    run(true, [
-      ['hosts', 'local'],
-      ['environment', 'x']
-    ])
-  ).rejects.toThrow('not both')
+it('says what is lost, then what is open now', async () => {
+  const fake = fakeHost('server')
+  fake.add()
+  fake.add()
+  fake.add()
+  const { cursor } = (await readPastAgentEvents(request([fake.host]), { limit: 3 })).lines[0]!
+  fake.expire(2)
+  const expired = await readPastAgentEvents(request([fake.host], {}, cursor), { limit: 5 })
+  expect(expired.lines).toMatchObject([
+    { type: 'events_lost', reason: 'expired' },
+    { type: 'snapshot' },
+    { type: 'end', reason: 'complete' }
+  ])
+  const { take, done, stop } = watch(request([fake.host], {}, expired.lines.at(-1)!.cursor))
+  await settle()
+  expect(take()).toMatchObject([{ status: 'connected' }])
+  fake.replace()
+  await settle()
+  expect(take()).toMatchObject([{ type: 'events_lost', reason: 'replaced' }, { type: 'snapshot' }])
+  stop()
+  await done
+})
+
+it('prints one line per drop and catches up, without holding other hosts back', async () => {
+  const away = fakeHost('laptop')
+  const steady = fakeHost('server')
+  const { take, done, close } = watch(request([away.host, steady.host]))
+  await settle()
+  take()
+  away.fail(new RuntimeClientError('remote_runtime_unavailable', 'gone'))
+  await settle(20_000)
+  steady.add()
+  await settle()
+  expect(take()).toMatchObject([
+    { type: 'host', status: 'disconnected', reason: 'remote_runtime_unavailable' },
+    { type: 'change', host: { name: 'server' } }
+  ])
+  away.add({ state: 'done' })
+  away.fail(null)
+  await settle(60_000)
+  expect(take()).toMatchObject([
+    { type: 'host', status: 'connected', host: { name: 'laptop' } },
+    { type: 'change', agent: { state: 'done' } }
+  ])
+  // A new client, so an address that changed meanwhile is read again.
+  expect(away.connect.mock.calls.length).toBeGreaterThan(1)
+  close()
+  steady.add()
+  await settle()
+  // One closed pipe ends every host's loop.
+  expect(await done).toBe(0)
+})
+
+it('compares an old host, and says it cannot be continued', async () => {
+  const fake = fakeHost('old', { old: true })
+  const { take, done, stop } = watch(request([fake.host], { owners: ['helper'] }))
+  await settle()
+  expect(take()).toMatchObject([
+    { status: 'connected', resumable: false, ownersKnown: false },
+    { type: 'snapshot' }
+  ])
+  stop()
+  await done
+
+  const plain = watch(request([fake.host]))
+  await settle()
+  plain.take()
+  fake.set([agent({ state: 'waiting' }), agent({ paneKey: 'p2', hostId: 'ssh:other' })])
+  await settle(300)
+  // The agent it reaches over SSH is not its own to report.
+  expect(plain.take()).toMatchObject([
+    { change: 'status', previousState: 'working', agent: { paneKey: 'p1', state: 'waiting' } }
+  ])
+  fake.set([])
+  await settle(300)
+  expect(plain.take()).toMatchObject([{ change: 'closed' }])
+  plain.stop()
+  await plain.done
+  expect((await readPastAgentEvents(request([fake.host]), { limit: 1 })).failed).toBe(true)
+})
+
+it('leaves a server alone once a person turns it off', async () => {
+  const fake = fakeHost('server')
+  const { take, done } = watch(request([fake.host]))
+  await settle()
+  take()
+  fake.turnOff()
+  fake.add()
+  await settle()
+  expect(await done).toBe(0)
+  const { length } = fake.call.mock.calls
+  await settle(600_000)
+  expect(fake.call.mock.calls).toHaveLength(length)
+  expect(take().at(-2)).toMatchObject({ status: 'disconnected', reason: 'session_events_off' })
+})
+
+it('reads the newest events through pages of ones that do not match', async () => {
+  const fake = fakeHost('server')
+  fake.add({ state: 'waiting' })
+  fake.add({ state: 'waiting' })
+  for (let index = 0; index < 1_200; index += 1) {
+    fake.add({ state: 'done' })
+  }
+  const past = await readPastAgentEvents(request([fake.host], { states: ['waiting'] }), {
+    limit: 1
+  })
+  expect(past.lines).toMatchObject([{ seq: 2 }, { type: 'end', reason: 'complete' }])
+  fake.add({ state: 'waiting' })
+  const next = await readPastAgentEvents(request([fake.host], {}, past.lines.at(-1)!.cursor), {
+    limit: 9
+  })
+  expect(next.lines.map((line) => 'seq' in line && line.seq)).toEqual([1_203, false])
+})
+
+it('ends a quiet watch when the launcher that started it is gone', async () => {
+  const fake = fakeHost('server')
+  let alive = true
+  const { done } = watch(request([fake.host]), {
+    untilOrphaned: untilParentExits(42, (pid) => pid === 42 && alive)
+  })
+  await settle(20_000)
+  alive = false
+  await settle(5_000)
+  await done
+  expect(vi.getTimerCount()).toBe(0)
 })

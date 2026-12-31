@@ -222,6 +222,7 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
     // Explicit undefined keeps the web fallback proxy from spoofing desktop-only sub-APIs.
     managedOrcad: undefined,
     portForwards: undefined,
+    sessionEvents: undefined,
     wslHosts: undefined,
     ...createWebRuntimeSubscriptionApiControl(pendingSubscriptions),
     subscribe: createWebRuntimeEnvironmentSubscriber(pendingSubscriptions)

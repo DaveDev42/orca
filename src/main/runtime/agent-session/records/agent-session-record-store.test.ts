@@ -9,6 +9,7 @@ import type {
   AgentSessionRecord
 } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { AgentSessionProviderHandleLink } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { onConversationsDeleted } from '../../agent-conversations/events/agent-event-deletions'
 import type { AgentSessionRecordStore } from './agent-session-record-store'
 import {
   closeTestAgentSessionRecordStores,
@@ -520,6 +521,10 @@ describe('host and workspace isolation', () => {
 
 describe('chat delete', () => {
   it("never reuses a deleted chat's id, even after the store reopens", async () => {
+    const recordedEventsOf: string[] = []
+    const stopListening = onConversationsDeleted((gone) =>
+      recordedEventsOf.push(...gone.sessionIds)
+    )
     const store = await open()
     const owned = await establishOwner(store)
     await store.evictProvenDeadOwner({
@@ -536,6 +541,8 @@ describe('chat delete', () => {
         conversations: () => []
       })
     ).toBe(true)
+    stopListening()
+    expect(recordedEventsOf).toEqual(['session-alpha'])
     expect(store.getRecord('session-alpha')).toBeNull()
     await closeTestAgentSessionDatabase(directory)
     const reopened = await open()

@@ -19,11 +19,17 @@ import type { RuntimeOrchestrationSenderNames } from '../orchestration/mailbox/s
 import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import type { SavedSessionsPart } from '../workspaces/session-hosts/saved-sessions-part'
+import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
+import type { RuntimeHostPart } from '../construction/runtime-host-part'
+import type { RuntimeStore } from '../construction/runtime-store-contract'
 
 /** `worktree.ps` agent rows as one flat list of chats and terminal agents, oldest state first. */
 export function projectAgentConversationList(
   ps: RuntimeWorktreePsResult,
-  filter: { worktreeId?: string; state?: AgentStatusState } = {}
+  filter: { worktreeId?: string; state?: AgentStatusState } = {},
+  dispatchOf: (paneKey: string) => string | undefined = () => undefined
 ): AgentListResult {
   const agents: AgentConversationRow[] = []
   for (const worktree of ps.worktrees) {
@@ -36,6 +42,7 @@ export function projectAgentConversationList(
       }
       // A chat's pane key leads with its tab id.
       const kind = structuredAgentSessionIdFromTabId(row.paneKey) === null ? 'terminal' : 'chat'
+      const dispatchId = dispatchOf(row.paneKey)
       agents.push({
         orcaSessionId: row.orcaSessionId ?? null,
         kind,
@@ -49,6 +56,8 @@ export function projectAgentConversationList(
           ? { repo: worktree.repo }
           : {}),
         ...(worktree.hostId ? { hostId: worktree.hostId } : {}),
+        ...(worktree.path ? { path: worktree.path } : {}),
+        ...(dispatchId ? { dispatchId } : {}),
         paneKey: row.paneKey,
         ...(kind === 'terminal' && row.hasLivePty && row.address
           ? { terminalHandle: row.address }
@@ -75,62 +84,69 @@ function agentConversationTitle(
   return names.conversationName ?? names.displayName ?? names.taskTitle
 }
 
+type AgentRowRuntime = {
+  parts: {
+    host: Pick<RuntimeHostPart, 'store'>
+    records: Pick<
+      TerminalRecordsPart,
+      | 'getTerminalHandleForPaneKey'
+      | 'getTerminalPtyIdForHandle'
+      | 'getLivePtyIdForPaneKey'
+      | 'hasLiveTerminalForPaneKey'
+    >
+    agents: Pick<PaneAgentsPart, 'getAgentStatusOrchestrationContextForPaneKey'>
+    mail: { orchestrationSenderNames: Pick<RuntimeOrchestrationSenderNames, 'agentRowNamer'> }
+    sessions: Pick<SavedSessionsPart, 'getWorkspaceLabel'>
+  }
+}
+
+type PlacedStatus = AgentStatusIpcPayload & { worktreeId: string }
+
 /** Where one resolved conversation is open now, from its own keyed status rows: never a listing
  *  of every workspace. A closed chat or a terminal agent with no live or sleeping pane has none. */
 export async function agentConversationPlaces(
-  runtime: {
-    parts: {
-      records: Pick<
-        TerminalRecordsPart,
-        'getTerminalHandleForPaneKey' | 'getTerminalPtyIdForHandle' | 'hasLiveTerminalForPaneKey'
-      >
-      agents: Pick<PaneAgentsPart, 'getAgentStatusOrchestrationContextForPaneKey'>
-      mail: { orchestrationSenderNames: Pick<RuntimeOrchestrationSenderNames, 'agentRowNamer'> }
-    }
-  },
-  sessions: Pick<SavedSessionsPart, 'getWorkspaceLabel'>,
+  runtime: AgentRowRuntime,
   resolved: ResolvedAgentConversation
 ): Promise<AgentConversationRow[]> {
-  const { orcaSessionId } = resolved
-  // One namer per show, as one `worktree.ps` pass names its rows.
-  const name = runtime.parts.mail.orchestrationSenderNames.agentRowNamer()
-  const tabOf = (status: { paneKey: string; tabId?: string }) =>
-    status.tabId ?? parsePaneKey(status.paneKey)?.tabId
-  return (await agentConversationStatuses(resolved)).map(({ worktreeId, ...status }) => {
+  // One describer per show, as one `worktree.ps` pass names its rows.
+  const describe = agentStatusRowDescriber(runtime)
+  return (await agentConversationStatuses(resolved)).map((status) => describe(status, resolved))
+}
+
+/** Lists status rows one by one as `agent.list` lists them all, with one reader of names. */
+export function agentStatusRowDescriber(
+  runtime: AgentRowRuntime
+): (
+  status: PlacedStatus,
+  identity: Pick<AgentConversationRow, 'orcaSessionId' | 'kind'>
+) => AgentConversationRow {
+  const { records, agents, sessions, mail, host } = runtime.parts
+  const name = mail.orchestrationSenderNames.agentRowNamer()
+  return (status, { orcaSessionId, kind }) => {
+    const { worktreeId } = status
     // The place's own host, from the row's connection evidence, so a same-id workspace on
     // another host never lends its name.
     const hostId = connectionEvidenceHostId(status.connectionId)
-    const orchestration = runtime.parts.agents.getAgentStatusOrchestrationContextForPaneKey(
-      status.paneKey
-    )
+    const orchestration = agents.getAgentStatusOrchestrationContextForPaneKey(status.paneKey)
     const parent = orchestration?.parentPaneKey
       ? agentHookServer.getPublicStatusSnapshotForPane(orchestration.parentPaneKey)[0]
       : undefined
     const terminalHandle =
-      resolved.kind === 'terminal' &&
-      runtime.parts.records.hasLiveTerminalForPaneKey(status.paneKey)
-        ? runtime.parts.records.getTerminalHandleForPaneKey(status.paneKey)
+      kind === 'terminal' && records.hasLiveTerminalForPaneKey(status.paneKey)
+        ? records.getTerminalHandleForPaneKey(status.paneKey)
         : null
     const title = agentConversationTitle(
       runtimeWorktreeAgentRowNames(
-        {
-          paneKey: status.paneKey,
-          tabId: tabOf(status),
-          worktreeId,
-          ptyId: status.terminalHandle
-            ? (runtime.parts.records.getTerminalPtyIdForHandle(status.terminalHandle) ?? undefined)
-            : undefined,
-          agentType: status.agentType ?? null,
-          providerSessionId: status.providerSession?.id
-        },
+        namingSource(status, records),
         orchestration,
         parent && { tabId: tabOf(parent) },
         name
       )
     )
+    const path = workspacePath(worktreeId, host.store)
     return {
       orcaSessionId,
-      kind: resolved.kind,
+      kind,
       agent: status.agentType ?? null,
       state: status.state,
       ...(status.mainAgent ? { mainAgentState: status.mainAgent.state } : {}),
@@ -138,13 +154,48 @@ export async function agentConversationPlaces(
       worktreeId,
       ...(sessions.getWorkspaceLabel(worktreeId, hostId) ?? { workspace: worktreeId }),
       hostId,
+      ...(path ? { path } : {}),
+      ...(orchestration ? { dispatchId: orchestration.dispatchId } : {}),
       paneKey: status.paneKey,
       ...(terminalHandle ? { terminalHandle } : {}),
       title,
       lastAssistantMessage: status.lastAssistantMessage ?? null,
       updatedAt: status.evidenceObservedAt ?? status.receivedAt
     }
-  })
+  }
+}
+
+/** What an agent row is named by. */
+export function namingSource(
+  status: PlacedStatus,
+  records: Pick<TerminalRecordsPart, 'getTerminalPtyIdForHandle' | 'getLivePtyIdForPaneKey'>
+) {
+  return {
+    paneKey: status.paneKey,
+    tabId: tabOf(status),
+    worktreeId: status.worktreeId,
+    // Many rows name no handle; without the terminal, a title its program set would be missed.
+    ptyId:
+      (status.terminalHandle ? records.getTerminalPtyIdForHandle(status.terminalHandle) : null) ??
+      records.getLivePtyIdForPaneKey(status.paneKey) ??
+      undefined,
+    agentType: status.agentType ?? null,
+    providerSessionId: status.providerSession?.id
+  }
+}
+
+function tabOf(status: { paneKey: string; tabId?: string }): string | undefined {
+  return status.tabId ?? parsePaneKey(status.paneKey)?.tabId
+}
+
+function workspacePath(
+  worktreeId: string,
+  store: Pick<RuntimeStore, 'getFolderWorkspace'> | null
+): string | undefined {
+  const folder = parseWorkspaceKey(worktreeId)
+  return folder?.type === 'folder'
+    ? store?.getFolderWorkspace(folder.folderWorkspaceId)?.folderPath
+    : splitWorktreeIdForFilesystem(worktreeId)?.worktreePath
 }
 
 /** The conversation's own status rows, one per place it is open now: none when it isn't open. */

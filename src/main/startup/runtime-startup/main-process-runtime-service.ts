@@ -1,3 +1,4 @@
+import { recordAgentEvents } from '../../runtime/agent-conversations/events/agent-event-recording'
 import {
   desktopWorkspaceSleepPlatform,
   installDesktopWorkspaceVmWaker
@@ -164,6 +165,7 @@ export function initializeMainProcessRuntime(
   providePairedDesktopComputerName(() => runtime.parts.host.readMachineName())
   installDesktopWorkspaceVmWaker(runtime, () => userDataPath)
   runtime.attachAgentStatusStore(agentHookServer)
+  deps.registerCleanup(recordAgentEvents(runtime))
   agentHookServer.subscribeEnrichedStatus((enriched) =>
     recordObservedAgentStatusPaneIdentity(observedPaneIdentities, enriched, runtime)
   )

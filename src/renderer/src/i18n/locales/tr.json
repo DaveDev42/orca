@@ -3447,6 +3447,12 @@
         "servers": "sunucular"
       }
     },
+    "sessionEvents": {
+      "title": "Oturum olayları",
+      "description": "Bu bilgisayardaki ajanlar, bu sunuculardaki ajanların ne zaman başladığını, bitirdiğini veya girdi beklediğini izleyebilir. Kapalı sunuculara bunun için hiç bağlanılmaz.",
+      "switchLabel": "{{server}} oturum olaylarını al",
+      "saveFailed": "Oturum olayları ayarı kaydedilemedi."
+    },
     "pairedServerAccess": {
       "thisServer": "bu sunucu",
       "sectionTitle": "Diğer bilgisayarlardan gelen mesajlar",

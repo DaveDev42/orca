@@ -23,6 +23,7 @@ import type {
 import { isAiVaultDatabaseRowAgent } from '../../../shared/ai-vault/contracts/ai-vault-session-deletion'
 import { buildOpenCodeSqliteCandidatePath } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { errorMessage } from '../../../shared/errors/error-message'
+import { noteConversationsDeleted } from '../../runtime/agent-conversations/events/agent-event-deletions'
 import { deleteHostCodexSession } from './codex-session-delete'
 import { deleteHostOpenCodeSession, resolveOpenCodeSessionRow } from './opencode-session-delete'
 import {
@@ -81,6 +82,10 @@ export async function deleteHostAiVaultSession(
 
   if (result.outcome === 'deleted') {
     const cachePaths = deletedCachePaths(agent, filePath, args?.sessionId)
+    noteConversationsDeleted({
+      sessionIds: args?.sessionId ? [args.sessionId] : [],
+      transcriptPaths: cachePaths
+    })
     // Invalidate desktop, shared runtime/mobile and raw-path parse caches to prevent resurrection.
     deps.invalidateMultiHostListCache?.()
     invalidateAiVaultSessionListCache()
@@ -179,6 +184,7 @@ export async function invalidateDeletedAiVaultSessionPaths(
   if (deletedPaths.length === 0) {
     return
   }
+  noteConversationsDeleted({ transcriptPaths: deletedPaths })
   const remoteDeleteDeps = getRemoteAiVaultSessionDeleteDeps()
   remoteDeleteDeps.invalidateMultiHostListCache?.()
   invalidateAiVaultSessionListCache()

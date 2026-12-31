@@ -38,6 +38,7 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
       ],
       ['auto.components.settings.runtime.environments.search.accessLinkKeyword', 'access link'],
       ['auto.components.settings.runtime.environments.search.installKeyword', 'install server'],
+      ['settings.sessionEvents.title', 'Session events'],
       // Retain the former section name for existing users’ searches.
       ['auto.components.settings.managedServers.search.keywordFormerName', 'managed servers'],
       // Index machine-name fields mounted by Share this computer.

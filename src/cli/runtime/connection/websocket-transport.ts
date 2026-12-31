@@ -83,7 +83,7 @@ function clientCapabilitiesFor(method: string) {
   if (method === 'agentSession.modelCatalog' || method === 'preflight.agentModels') {
     return [...AGENT_READ_CLIENT_CAPABILITIES, AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY]
   }
-  if (method === 'agent.changes') {
+  if (method === 'agent.changes' || method === 'agent.events') {
     // Waiting for a change is watching, not use: it must not keep an idle WSL host running.
     return [...CLI_CLIENT_CAPABILITIES, IDLE_PASSIVE_CLIENT_CAPABILITY]
   }

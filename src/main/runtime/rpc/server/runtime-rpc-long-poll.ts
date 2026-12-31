@@ -58,7 +58,11 @@ export function classifyRuntimeLongPoll(request: RpcRequest): RuntimeLongPollCla
   if (request.method === 'browser.clientHost.attach') {
     return 'wait'
   }
-  if (request.method === 'terminal.wait' || request.method === 'agent.changes') {
+  if (
+    request.method === 'terminal.wait' ||
+    request.method === 'agent.changes' ||
+    request.method === 'agent.events'
+  ) {
     return 'wait'
   }
   if (request.method === 'agent.wait') {

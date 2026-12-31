@@ -2191,6 +2191,12 @@
         "servers": "servidores"
       }
     },
+    "sessionEvents": {
+      "title": "Eventos de sesión",
+      "description": "Los agentes de este equipo pueden seguir cuándo los agentes de estos servidores empiezan, terminan o necesitan una respuesta. Nunca se contacta para esto con los servidores desactivados.",
+      "switchLabel": "Recibir eventos de sesión de {{server}}",
+      "saveFailed": "No se pudo guardar el ajuste de eventos de sesión."
+    },
     "pairedServerAccess": {
       "thisServer": "este servidor",
       "sectionTitle": "Mensajes de otros equipos",

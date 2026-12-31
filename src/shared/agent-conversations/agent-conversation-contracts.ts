@@ -23,6 +23,10 @@ export type AgentConversationRow = {
   /** The workspace's project, so two workspaces on one branch name tell apart. */
   repo?: string
   hostId?: string
+  /** The workspace's folder on its host; old hosts omit it. */
+  path?: string
+  /** The orchestration Dispatch the agent works on, or last worked on; old hosts omit it. */
+  dispatchId?: string
   paneKey: string
   /** A terminal agent's handle, only while its terminal is live; old hosts omit it. */
   terminalHandle?: string

@@ -3447,6 +3447,12 @@
         "servers": "Server"
       }
     },
+    "sessionEvents": {
+      "title": "Sitzungsereignisse",
+      "description": "Agenten auf diesem Computer können verfolgen, wann Agenten auf diesen Servern starten, fertig sind oder eine Eingabe brauchen. Ausgeschaltete Server werden dafür nie kontaktiert.",
+      "switchLabel": "Sitzungsereignisse von {{server}} empfangen",
+      "saveFailed": "Die Einstellung für Sitzungsereignisse konnte nicht gespeichert werden."
+    },
     "pairedServerAccess": {
       "thisServer": "diesem Server",
       "sectionTitle": "Nachrichten von anderen Computern",

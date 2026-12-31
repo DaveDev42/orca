@@ -1,3 +1,4 @@
+import { recordAgentEvents } from '../runtime/agent-conversations/events/agent-event-recording'
 import { recoverRestoredTerminals } from '../startup/pty-startup/reboot-recovery'
 import type { BackendCoreHost } from './core-runtime'
 import type { OrcadHandle } from '../orcad/serve-startup/orcad-start-contract'
@@ -299,6 +300,7 @@ export async function activateBackendRuntime(
     () => runtime.parts.tabs
   )
   registerCleanup(runtime.attachAgentStatusStore(agentHookServer))
+  registerCleanup(recordAgentEvents(runtime))
   host.installDesktopAgentStatusPublisher?.(runtime, agentHookServer, registerCleanup)
 
   // Headless registration threads Store into persistence; account homes prefer client then host selection.

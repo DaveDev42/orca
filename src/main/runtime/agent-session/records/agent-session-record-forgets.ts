@@ -1,6 +1,7 @@
 // The record store's deletions: a chat at rest the deleted-workspace sweep forgets, and the user's
 // Delete chat, which forgets a whole /clear lineage and keeps its tombstone for good.
 import type { JournalSqlDatabase } from '../../../native-chat/agent-session-journal/database/journal-sql-database'
+import { noteConversationsDeleted } from '../../agent-conversations/events/agent-event-deletions'
 import { DeletedChats, type DeletedChat } from '../../../native-chat/chat-deletion/deleted-chats'
 import type { AgentSessionChatForget, AgentSessionIdleForget } from './agent-session-record-forget'
 import type { AgentSessionStoreTransactions } from './agent-session-store-transactions'
@@ -71,7 +72,7 @@ export class AgentSessionRecordForgets {
     if (copy.kind !== 'chat-copy-state' || copy.state === 'pending') {
       return 'uncopied'
     }
-    return this.journalDatabase.forgetChat(forget.sessionId, async () => {
+    const forgotten = await this.journalDatabase.forgetChat(forget.sessionId, async () => {
       if (!(await stillWanted())) {
         return false
       }
@@ -83,6 +84,10 @@ export class AgentSessionRecordForgets {
         tabless: this.tabs.holdsNoTab(forget.sessionId)
       })
     })
+    if (forgotten) {
+      noteConversationsDeleted({ sessionIds: [forget.sessionId] })
+    }
+    return forgotten
   }
 
   /** Deletes every session of a chat for good with their tabs and its tombstone, in one commit, or
@@ -113,6 +118,7 @@ export class AgentSessionRecordForgets {
     })
     if (forgotten) {
       this.deletedChats.add(deleted)
+      noteConversationsDeleted({ sessionIds: forget.sessionIds })
     }
     return forgotten === true
   }
