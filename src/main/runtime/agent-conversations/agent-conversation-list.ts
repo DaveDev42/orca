@@ -94,7 +94,7 @@ type AgentRowRuntime = {
       | 'getLivePtyIdForPaneKey'
       | 'hasLiveTerminalForPaneKey'
     >
-    agents: Pick<PaneAgentsPart, 'getAgentStatusOrchestrationContextForPaneKey'>
+    agents: Pick<PaneAgentsPart, 'agentOrchestrationProjection'>
     mail: { orchestrationSenderNames: Pick<RuntimeOrchestrationSenderNames, 'agentRowNamer'> }
     sessions: Pick<SavedSessionsPart, 'getWorkspaceLabel'>
   }
@@ -127,7 +127,8 @@ export function agentStatusRowDescriber(
     // The place's own host, from the row's connection evidence, so a same-id workspace on
     // another host never lends its name.
     const hostId = connectionEvidenceHostId(status.connectionId)
-    const orchestration = agents.getAgentStatusOrchestrationContextForPaneKey(status.paneKey)
+    // By pane, not by terminal: a worker that is a chat has none.
+    const orchestration = agents.agentOrchestrationProjection.getForPaneKey(status.paneKey)
     const parent = orchestration?.parentPaneKey
       ? agentHookServer.getPublicStatusSnapshotForPane(orchestration.parentPaneKey)[0]
       : undefined

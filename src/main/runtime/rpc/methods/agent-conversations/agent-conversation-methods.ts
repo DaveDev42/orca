@@ -60,7 +60,7 @@ export const AGENT_CONVERSATION_METHODS = [
         ),
         params,
         (paneKey) =>
-          runtime.parts.agents.getAgentStatusOrchestrationContextForPaneKey(paneKey)?.dispatchId
+          runtime.parts.agents.agentOrchestrationProjection.getForPaneKey(paneKey)?.dispatchId
       )
   }),
   defineMethod({
