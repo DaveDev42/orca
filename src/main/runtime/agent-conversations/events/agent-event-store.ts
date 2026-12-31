@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { rmSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import type {
   AgentEvent,
   AgentEventPosition,
   AgentEventsResult
 } from '#shared/agent-conversations/events/agent-event-contracts'
 import { hardenSqliteDatabaseFiles } from '../../../sqlite/harden-database-files'
-import { isSqliteCorruption } from '../../../sqlite/sqlite-read-failure'
 import SyncDatabase from '../../../sqlite/sync-database'
 import type { DeletedConversations } from './agent-event-deletions'
 
@@ -33,6 +32,11 @@ export type AgentEventsQuery = {
   limit: number
 }
 
+/** Removes a damaged record. The new file is a new record, so readers hear that events were lost. */
+export async function discardAgentEventRecord(path: string): Promise<void> {
+  await Promise.all(['', '-wal', '-shm'].map((suffix) => rm(`${path}${suffix}`, { force: true })))
+}
+
 /** This host's session events by sequence number, and the panes they left off at. */
 export class AgentEventStore {
   /** Names this record: another one's sequence numbers never look current here. */
@@ -43,21 +47,6 @@ export class AgentEventStore {
   private constructor(private readonly db: SyncDatabase) {}
 
   static open(path: string): AgentEventStore {
-    try {
-      return AgentEventStore.openFile(path)
-    } catch (error) {
-      if (!isSqliteCorruption(error)) {
-        throw error
-      }
-      // The new file is a new record, so readers hear that events were lost.
-      for (const suffix of ['', '-wal', '-shm']) {
-        rmSync(`${path}${suffix}`, { force: true })
-      }
-      return AgentEventStore.openFile(path)
-    }
-  }
-
-  private static openFile(path: string): AgentEventStore {
     const db = new SyncDatabase(path, { timeout: 250 })
     try {
       db.pragma('journal_mode = WAL')

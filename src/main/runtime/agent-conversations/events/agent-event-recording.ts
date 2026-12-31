@@ -7,6 +7,7 @@ import { parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import { getDataFile } from '../../../persistence/loading-store/user-data-path'
 import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { readAgentSessionRecordStore } from '../../orchestration/addressing/session-lineage/structured-session-lineage'
+import { isSqliteCorruption } from '../../../sqlite/sqlite-read-failure'
 import type { RuntimeParts } from '../../parts/runtime-part-list'
 import { isOwnerFiled } from '../../terminal/records/pty-audience'
 import { connectionEvidenceHostId } from '../../workspaces/process-listing/runtime-worktree-summary-paths'
@@ -17,7 +18,7 @@ import {
   type AgentEventReader,
   type AgentEventSource
 } from './agent-event-recorder'
-import { AgentEventStore } from './agent-event-store'
+import { AgentEventStore, discardAgentEventRecord } from './agent-event-store'
 
 type RecordingRuntime = {
   parts: Pick<RuntimeParts, 'host' | 'agents' | 'records' | 'mail' | 'sessions' | 'orchestration'>
@@ -39,18 +40,30 @@ export function recordAgentEvents(
   runtime: RecordingRuntime,
   path = join(dirname(getDataFile()), 'agent-events.sqlite')
 ): () => void {
-  let recorder: AgentEventRecorder<PlacedStatus>
-  try {
-    recorder = new AgentEventRecorder(agentEventSource(runtime), AgentEventStore.open(path))
-  } catch (error) {
-    console.warn('[agent-events] could not open the session event record', error)
-    return () => {}
-  }
   const { host } = runtime.parts
-  readers.set(host, recorder)
+  let recorder: AgentEventRecorder<PlacedStatus> | undefined
+  let stopped = false
+  const start = (): void => {
+    if (!stopped) {
+      recorder = new AgentEventRecorder(agentEventSource(runtime), AgentEventStore.open(path))
+      readers.set(host, recorder)
+    }
+  }
+  const failed = (error: unknown): void =>
+    console.warn('[agent-events] could not open the session event record', error)
+  try {
+    start()
+  } catch (error) {
+    if (isSqliteCorruption(error)) {
+      void discardAgentEventRecord(path).then(start).catch(failed)
+    } else {
+      failed(error)
+    }
+  }
   return () => {
+    stopped = true
     readers.delete(host)
-    recorder.dispose()
+    recorder?.dispose()
   }
 }
 

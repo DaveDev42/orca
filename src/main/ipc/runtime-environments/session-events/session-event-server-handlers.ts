@@ -13,19 +13,28 @@ const SetSessionEvents = lazyZodSchema(() =>
   z.object({ environmentId: z.string().min(1).max(256), on: z.boolean() })
 )
 
+let lastWrite: Promise<void> = Promise.resolve()
+
 /** Only this window's Settings turns a server on: no RPC method, CLI command or agent reaches here. */
 export function registerSessionEventServerHandlers(getUserDataPath: () => string): void {
   ipcMain.handle('runtimeEnvironments:listSessionEventServers', () => servers(getUserDataPath()))
   ipcMain.handle('runtimeEnvironments:setSessionEvents', async (_event, input: unknown) => {
     const { environmentId, on } = SetSessionEvents.parse(input)
     const userDataPath = getUserDataPath()
-    setSessionEventHost(userDataPath, await listEnvironments(userDataPath), environmentId, on)
+    // One at a time: each switch rewrites the whole file from what it read.
+    const written = lastWrite
+      .catch(() => undefined)
+      .then(async () =>
+        setSessionEventHost(userDataPath, await listEnvironments(userDataPath), environmentId, on)
+      )
+    lastWrite = written
+    await written
     return servers(userDataPath)
   })
 }
 
 async function servers(userDataPath: string): Promise<SessionEventServer[]> {
-  const hosts = readSessionEventHosts(userDataPath)
+  const hosts = await readSessionEventHosts(userDataPath)
   return (await listEnvironments(userDataPath)).map((environment) => ({
     environmentId: environment.id,
     name: environment.name,

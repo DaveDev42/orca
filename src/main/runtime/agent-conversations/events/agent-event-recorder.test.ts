@@ -9,7 +9,7 @@ import {
   type AgentEventSource,
   type ObservedStatus
 } from './agent-event-recorder'
-import { AgentEventStore } from './agent-event-store'
+import { AgentEventStore, discardAgentEventRecord } from './agent-event-store'
 
 type Row = ObservedStatus & { kind: 'chat' | 'terminal'; id: string | null; title: string | null }
 
@@ -167,7 +167,7 @@ it('compares with the last run: later states are late, gone agents close, sleepi
   second.dispose()
 })
 
-it('tells a cursor from another record or from before the kept events', () => {
+it('tells a cursor from another record or from before the kept events', async () => {
   const machine = host()
   const recorder = machine.start()
   machine.set(row('a'))
@@ -184,6 +184,8 @@ it('tells a cursor from another record or from before the kept events', () => {
   store.close()
 
   writeFileSync(path, 'not a database at all, just text that is long enough to be read as a header')
+  expect(() => AgentEventStore.open(path)).toThrow()
+  await discardAgentEventRecord(path)
   const fresh = AgentEventStore.open(path)
   expect(fresh.read({ after: position, limit: 1 }).lost).toBe('replaced')
   fresh.close()

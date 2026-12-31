@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -20,9 +20,9 @@ export function sessionEventHostsFile(userDataPath: string): string {
 }
 
 /** Every server is off when the file is missing or unreadable. */
-export function readSessionEventHosts(userDataPath: string): SessionEventHosts {
+export async function readSessionEventHosts(userDataPath: string): Promise<SessionEventHosts> {
   try {
-    const saved: unknown = JSON.parse(readFileSync(sessionEventHostsFile(userDataPath), 'utf8'))
+    const saved: unknown = JSON.parse(await readFile(sessionEventHostsFile(userDataPath), 'utf8'))
     return SavedHosts.safeParse(saved).data?.servers ?? {}
   } catch {
     return {}

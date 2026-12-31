@@ -5,16 +5,16 @@ import {
   sessionEventHostKey,
   sessionEventHostsFile
 } from '#shared/remote-runtime/host-store/session-event-hosts'
-import { writeFileAtomically } from '../../../filesystem/atomic-file-publication'
+import { writePluginFileAtomically } from '../../../plugins/installation/plugin-atomic-file-write'
 
 /** Saves one server's switch, and drops removed servers and ones paired with another computer since. */
-export function setSessionEventHost(
+export async function setSessionEventHost(
   userDataPath: string,
   environments: readonly KnownRuntimeEnvironment[],
   environmentId: string,
   on: boolean
-): void {
-  const saved = readSessionEventHosts(userDataPath)
+): Promise<void> {
+  const saved = await readSessionEventHosts(userDataPath)
   const servers = Object.fromEntries(
     environments
       .filter((environment) =>
@@ -22,7 +22,7 @@ export function setSessionEventHost(
       )
       .map((environment) => [environment.id, sessionEventHostKey(environment)])
   )
-  writeFileAtomically(
+  await writePluginFileAtomically(
     sessionEventHostsFile(userDataPath),
     `${JSON.stringify({ version: 1, servers }, null, 2)}\n`,
     { mode: 0o600 }
