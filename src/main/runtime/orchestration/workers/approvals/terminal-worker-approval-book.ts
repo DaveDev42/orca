@@ -2,7 +2,9 @@
  *  closing line if it was reported, and a second line once its tool's result names how. */
 import { firstWithin } from './first-within'
 import type { ClaudeToolRecord } from './claude-tool-result-close'
+import type { WorkerApprovalPayload } from '#shared/orchestration/approvals/worker-approval-payload'
 import {
+  holdPayload,
   reportHoldClosed,
   type TerminalWorkerApprovalCloseHow,
   type TerminalWorkerApprovalHold,
@@ -29,6 +31,13 @@ export class TerminalWorkerApprovalBook {
     return paneKey === undefined
       ? this.openByPane.size > 0
       : hold !== undefined && this.stillBound(hold)
+  }
+
+  /** Every prompt of this pane an answer can still reach, the lead's and its helpers'. */
+  openApprovals(paneKey: string): WorkerApprovalPayload[] {
+    return [...this.byApprovalId.values()]
+      .filter((hold) => hold.paneKey === paneKey && hold.state === 'open' && this.stillBound(hold))
+      .map((hold) => holdPayload(hold))
   }
 
   /** Closes the card at once; the tool's result, if it comes, only names how in a second line. */

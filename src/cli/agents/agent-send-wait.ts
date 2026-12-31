@@ -1,4 +1,8 @@
-import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
+import {
+  HOSTS_BEFORE,
+  isMethodMissing,
+  type HostsBefore
+} from '#shared/older-versions/hosts-before'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { getRequiredStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -9,6 +13,8 @@ import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-fl
 import { readRetryRequestFlag } from '../orchestration/recovery/retry-request-flag'
 import { normalizeAgentReference } from '../tab-reference/copied-tab-reference'
 import {
+  AGENT_CONVERSATION_REFUSAL_CODES,
+  AGENT_TERMINAL_NOT_FOLLOWED,
   AGENT_WAIT_DEFAULT_MS,
   AGENT_WAIT_MAX_MS,
   type AgentSendResult,
@@ -16,7 +22,7 @@ import {
 } from '#shared/agent-conversations/agent-conversation-contracts'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '#shared/agent-session/identity/orca-session-address-prefix'
 
-/** `orca agent send` and `orca agent wait`: one message into a chat, then the end of its turn. */
+/** `orca agent send` and `orca agent wait`: one message to an agent, then the end of its turn. */
 export const AGENT_SEND_WAIT_HANDLERS: Record<string, CommandHandler> = {
   'agent send': async ({ flags, client, json }) => {
     const retryRequest = readRetryRequestFlag(flags)
@@ -78,21 +84,21 @@ const HOST_UNREACHED_CODES = new Set(['runtime_timeout', 'remote_runtime_unavail
 // The host answers just after its own deadline; the client waits that much longer.
 const AGENT_WAIT_CLIENT_GRACE_MS = 10_000
 
-function hostName(client: RuntimeClient): string {
+function hostName(client: Pick<RuntimeClient, 'environmentSelector'>): string {
   return client.environmentSelector ?? 'this computer'
 }
 
 /** A host that predates the verb, named so the user knows which Orca to update. */
-function agentMethodMissing(
+export function agentMethodMissing(
   error: unknown,
-  client: RuntimeClient,
-  verb: 'send' | 'wait',
-  tail: string
+  client: Pick<RuntimeClient, 'environmentSelector'>,
+  verb: string,
+  tail: string,
+  before: HostsBefore = HOSTS_BEFORE.v1_4_287
 ): unknown {
   // An older host also refuses a replay-only retry's contract before looking the method up.
   return error instanceof RuntimeClientError &&
-    (isMethodMissing(error, HOSTS_BEFORE.v1_4_287) ||
-      error.code === 'orchestration_migration_required')
+    (isMethodMissing(error, before) || error.code === 'orchestration_migration_required')
     ? new RuntimeClientError(
         'incompatible_runtime',
         `This Orca host doesn't have \`orca agent ${verb}\` yet. Update Orca on ${hostName(client)}.${tail}`
@@ -104,6 +110,12 @@ function agentSendError(error: unknown, client: RuntimeClient, isReplay: boolean
   const missing = agentMethodMissing(error, client, 'send', ' Nothing was sent.')
   if (missing !== error || !(error instanceof RuntimeClientError)) {
     return missing
+  }
+  if (error.code === AGENT_CONVERSATION_REFUSAL_CODES.terminalUnsupported) {
+    return new RuntimeClientError(
+      error.code,
+      `${error.message} Update Orca on ${hostName(client)} to send to its terminal agents.`
+    )
   }
   const data: unknown = error.data
   const requestId =
@@ -137,6 +149,13 @@ function formatAgentSend(
     return ''
   }
   const { receipt } = result
+  if (receipt.kind === 'terminal') {
+    const id = `${ORCA_SESSION_ADDRESS_PREFIX}${receipt.orcaSessionId}`
+    return [
+      `Typed into the terminal of ${id} and submitted. That doesn't mean the agent has read it: Orca can't follow a message in a terminal, so \`orca agent wait\` can't either.`,
+      `Look for the answer with: orca agent read ${id}${environmentFlag(flags, client)}${pairingCodeNote(flags)}`
+    ].join('\n')
+  }
   const where =
     receipt.delivery === 'admitted_queued'
       ? now
@@ -153,7 +172,10 @@ function formatAgentSend(
 }
 
 /** The same `--environment` the command ran with, for the next command it suggests (never prints a pairing secret). */
-function environmentFlag(flags: Map<string, string | boolean>, client: RuntimeClient): string {
+export function environmentFlag(
+  flags: Map<string, string | boolean>,
+  client: RuntimeClient
+): string {
   const env = flags.get('environment')
   if (typeof env === 'string' && env.length > 0) {
     return ` --environment ${JSON.stringify(env)}`
@@ -184,6 +206,9 @@ function formatAgentWait(result: AgentWaitResult, environment: string, pairingNo
     case 'timed_out':
       return `timed_out: ${result.stage === 'queued' ? 'the message is still queued' : result.stage === 'submitted' ? "the agent hasn't started a turn for it yet" : 'its turn is still running'}${result.blockedOn ? `, waiting for a person to answer a ${result.blockedOn === 'permission' ? 'permission request' : 'question'}` : ''}. Run the same wait again to keep waiting.`
     case 'unproven':
+      if (result.reason === AGENT_TERMINAL_NOT_FOLLOWED) {
+        return `unproven (${result.reason}): the message was typed into a terminal agent, and Orca can't follow which turn took it.${read ? ` Look for the answer with ${read}, and check whether the agent still works with \`orca agent show\`.` : ''}`
+      }
       if (result.reason === 'receipt_unavailable') {
         return `unproven (${result.reason}): Orca found no \`agent send\` receipt for ${result.requestId} on this host. Pass the request ID printed by \`orca agent send\` (not an agent's session ID), and the same \`--environment\` if it ran on another host.`
       }

@@ -55,6 +55,8 @@ export type StructuredAgentSessionChatStopRun = { outcome: ChatStopOutcome; ends
 export type ChatStopSurface = {
   /** Set only where a task strip can stop each background task; otherwise Stop ends them all. */
   sparesListedTasks?: boolean
+  /** Asked on the session's lane when prompts are open; false leaves the turn and its prompts be. */
+  admitOpenPrompts?: (itemIds: readonly string[]) => boolean
 }
 
 export function mutateWithChatStop<TValue>(
@@ -199,6 +201,13 @@ export function mutateWithChatStop<TValue>(
     )
   }
   const stop = async (ctx: AgentSessionTurnContext): Promise<ChatStopOutcome> => {
+    const { admitOpenPrompts } = params.surface
+    if (admitOpenPrompts) {
+      const open = (await contextStructuredAgentSessionCurrentWork(ctx)).actionablePromptIds()
+      if (open.length > 0 && !admitOpenPrompts(open)) {
+        return { ok: true, value: { ...named, cancelled: false } }
+      }
+    }
     // Capture once on the lane; the acceptance receipt owns the exact-cut withdrawal.
     if (turnId === undefined) {
       withdrawnCut = usageLimitStopWithdrawal(await ctx.journal.reads.usageLimitSweepCut())

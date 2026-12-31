@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  AGENT_TERMINAL_NOT_FOLLOWED,
   AGENT_WAIT_DEFAULT_MS,
   AGENT_WAIT_MAX_MS,
   type AgentSendChatTarget,
@@ -80,7 +81,12 @@ export async function waitForAgentSend(
   if (stored.data.status === 'refused') {
     return { requestId, status: 'refused', reason: 'send_refused', message: stored.data.message }
   }
-  const { orcaSessionId, chat } = stored.data.receipt
+  const { receipt } = stored.data
+  if (receipt.kind === 'terminal') {
+    const { orcaSessionId } = receipt
+    return { requestId, orcaSessionId, status: 'unproven', reason: AGENT_TERMINAL_NOT_FOLLOWED }
+  }
+  const { orcaSessionId, chat } = receipt
   const host = await installedHostWithin(ctx, chat.sessionId, deadline - Date.now())
   if (!host || ctx.signal?.aborted) {
     return { requestId, orcaSessionId, status: 'unproven', reason: 'unread' }

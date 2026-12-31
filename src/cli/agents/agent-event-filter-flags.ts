@@ -85,13 +85,7 @@ function exceptedIds(value: string): string[] {
   if (value.toLowerCase() !== 'me') {
     return [exceptedSessionId(value)]
   }
-  const paneKey = readCallerPaneKey(process.env)
-  const sessionId = readInjectedAgentSessionId()
-  const ids = [
-    ...(paneKey ? [paneKey] : []),
-    // After a chat's /clear its session is no longer the ID the chat goes by; its pane still is.
-    ...(sessionId ? [sessionId, chatPaneKey(sessionId)] : [])
-  ]
+  const ids = callerSessionIds()
   if (ids.length === 0) {
     throw new RuntimeClientError(
       'invalid_argument',
@@ -99,4 +93,15 @@ function exceptedIds(value: string): string[] {
     )
   }
   return ids
+}
+
+/** What the agent that runs this command is known by; empty for a person's own shell. */
+export function callerSessionIds(): string[] {
+  const paneKey = readCallerPaneKey(process.env)
+  const sessionId = readInjectedAgentSessionId()
+  return [
+    ...(paneKey ? [paneKey] : []),
+    // After a chat's /clear its session is no longer the ID the chat goes by; its pane still is.
+    ...(sessionId ? [sessionId, chatPaneKey(sessionId)] : [])
+  ]
 }

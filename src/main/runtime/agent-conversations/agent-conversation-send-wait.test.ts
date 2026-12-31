@@ -119,10 +119,15 @@ function resultOf<T>(response: RpcResponse): T {
   return response.result as T
 }
 
-function receiptOf(response: RpcResponse): AgentSendReceipt {
+type ChatReceipt = Extract<AgentSendReceipt, { kind: 'chat' }>
+
+function receiptOf(response: RpcResponse): ChatReceipt {
   const result = resultOf<AgentSendResult>(response)
   if (result.status !== 'accepted') {
     throw new Error(`send refused: ${result.message}`)
+  }
+  if (result.receipt.kind !== 'chat') {
+    throw new Error('not a chat receipt')
   }
   return result.receipt
 }
@@ -448,7 +453,7 @@ it('a lost reply after admission replays once after a restart, never sending twi
     REQUEST_A
   )
   expect(row?.state).toBe('pending')
-  const { chat }: AgentSendReceipt = JSON.parse(row?.receipt ?? 'null')
+  const { chat }: ChatReceipt = JSON.parse(row?.receipt ?? 'null')
   expect(await inputsFor(current, chat.operationId)).toBe(1)
 
   await restart()
@@ -560,7 +565,7 @@ it('epoch fencing refuses an unadmitted retry after rewind, but replays an admit
     REQUEST_A
   )
   expect(pendingA?.state).toBe('pending')
-  const checkpointA: AgentSendReceipt = JSON.parse(pendingA?.receipt ?? 'null')
+  const checkpointA: ChatReceipt = JSON.parse(pendingA?.receipt ?? 'null')
   expect(await inputsFor(current, checkpointA.chat.operationId)).toBe(0)
 
   // Simulate rewind updating context_boundary (> 1 changes the conversation's public epoch).
@@ -598,7 +603,7 @@ it('epoch fencing refuses an unadmitted retry after rewind, but replays an admit
     REQUEST_B
   )
   expect(pendingB?.state).toBe('pending')
-  const checkpointB: AgentSendReceipt = JSON.parse(pendingB?.receipt ?? 'null')
+  const checkpointB: ChatReceipt = JSON.parse(pendingB?.receipt ?? 'null')
   expect(await inputsFor(current, checkpointB.chat.operationId)).toBe(1)
 
   await restart(() =>

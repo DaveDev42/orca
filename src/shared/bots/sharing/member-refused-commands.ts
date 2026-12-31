@@ -6,7 +6,9 @@
 const BOT_WORK =
   /^bots\.(asks|chats\.(close|open)|connectors|items\.(add|cancel|comment|done|link|list|reassign|set|show)|work\.(forget|list))$/
 
-const ACCOUNTS_AND_SETTINGS = [
+const SESSIONS_ACCOUNTS_AND_SETTINGS = [
+  // Which of the owner's sessions keep running is the owner's.
+  /^agent\.(close|stop)$/,
   // Reading which accounts there are is no change; Gmail, Calendar and Drive are work.
   /^accounts\.(?!(list|listData|antigravityList|subscribe|unsubscribe|\w+Status)$)/,
   /^(bitbucket|jira|linear)\.(connect|disconnect|select\w+)$/,
@@ -21,9 +23,10 @@ const ACCOUNTS_AND_SETTINGS = [
 export const isAutomationWrite = (method: string): boolean =>
   /^automation\.(cancelRun|create|delete|rerun|runNow|update)$/.test(method)
 
-/** Whether a method changes a bot, an automation, or this computer's accounts, settings or skills. */
+/** Whether a method changes a bot, an automation, another session, or this computer's accounts, settings or skills. */
 export function memberMayNotRun(method: string): boolean {
   return /^(bots|webhooks)\./.test(method)
     ? !BOT_WORK.test(method)
-    : isAutomationWrite(method) || ACCOUNTS_AND_SETTINGS.some((group) => group.test(method))
+    : isAutomationWrite(method) ||
+        SESSIONS_ACCOUNTS_AND_SETTINGS.some((group) => group.test(method))
 }

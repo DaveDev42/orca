@@ -99,7 +99,12 @@ export const AGENT_CONVERSATION_REFUSAL_CODES = {
   unavailable: 'agent_unavailable',
   noTranscript: 'agent_no_transcript',
   terminalUnsupported: 'agent_terminal_unsupported',
-  sendUnkeyed: 'agent_send_unkeyed'
+  sendUnkeyed: 'agent_send_unkeyed',
+  promptOpen: 'agent_prompt_blocked',
+  notRunning: 'agent_not_running',
+  ownSession: 'agent_own_session',
+  busy: 'agent_busy',
+  worker: 'agent_is_worker'
 } as const
 
 export const AGENT_WAIT_DEFAULT_MS = 60_000
@@ -109,16 +114,18 @@ export const AGENT_WAIT_MAX_MS = 600_000
  *  handed it to the agent. Neither says the agent received or answered it. */
 export type AgentSendDelivery = 'admitted_queued' | 'admitted_submitted'
 
-/** What `agent wait` judges, kept by the host under the send's request ID. Version 1 is chats only;
- *  terminals get their own `kind`. */
-export type AgentSendReceipt = {
-  v: 1
-  kind: 'chat'
-  orcaSessionId: string
-  requestId: string
-  delivery: AgentSendDelivery
-  chat: AgentSendChatTarget
-}
+/** What `agent wait` judges, kept by the host under the send's request ID. `terminal` says only that
+ *  the text and its Enter were typed: no record says what the agent did with them. */
+export type AgentSendReceipt =
+  | {
+      v: 1
+      kind: 'chat'
+      orcaSessionId: string
+      requestId: string
+      delivery: AgentSendDelivery
+      chat: AgentSendChatTarget
+    }
+  | { v: 1; kind: 'terminal'; orcaSessionId: string; requestId: string; delivery: 'typed' }
 
 /** The exact chat that accepted the message: never a later /clear successor or a fork. */
 export type AgentSendChatTarget = {
@@ -137,6 +144,9 @@ export type AgentSendResult =
   | { status: 'accepted'; receipt: AgentSendReceipt }
   /** The chat refused it before admission; nothing was sent. */
   | { status: 'refused'; code: string; message: string }
+
+/** `agent wait` on a message typed into a terminal: its turn can't be told from any other. */
+export const AGENT_TERMINAL_NOT_FOLLOWED = 'terminal_not_followed'
 
 /** Only `done` says the turn that took this message ended, and only `success` that it answered. */
 export type AgentWaitResult = { orcaSessionId?: string; requestId: string } & AgentWaitVerdict

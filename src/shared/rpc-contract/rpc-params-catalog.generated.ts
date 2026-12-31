@@ -160,12 +160,15 @@ import {
 } from './agent-activity/agent-activity-params'
 import {
   AgentChangesParams,
+  AgentCloseParams,
   AgentEventsParams,
   AgentListParams,
   AgentOwnersParams,
   AgentReadParams,
+  AgentRequestsParams,
   AgentSendParams,
   AgentShowParams,
+  AgentStopParams,
   AgentWaitParams
 } from './agent-conversation-params'
 import { AgentLaunch, AgentLaunchReplay } from './agent-launch/agent-launch-params'
@@ -1444,14 +1447,17 @@ export const RPC_PARAMS_BY_METHOD = {
   'acpRegistry.probe': AcpRegistryProbeParams,
   'acpRegistry.removeRuntime': AcpRegistryRemoveRuntimeParams,
   'agent.changes': AgentChangesParams,
+  'agent.close': AgentCloseParams,
   'agent.events': AgentEventsParams,
   'agent.launch': AgentLaunch,
   'agent.launchReplay': AgentLaunchReplay,
   'agent.list': AgentListParams,
   'agent.owners': AgentOwnersParams,
   'agent.read': AgentReadParams,
+  'agent.requests': AgentRequestsParams,
   'agent.send': AgentSendParams,
   'agent.show': AgentShowParams,
+  'agent.stop': AgentStopParams,
   'agent.wait': AgentWaitParams,
   'agentActivity.clear': AgentActivityClearParams,
   'agentActivity.mark': AgentActivityMarkParams,

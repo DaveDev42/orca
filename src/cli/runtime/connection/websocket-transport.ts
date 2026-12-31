@@ -81,6 +81,16 @@ const AGENT_READ_CLIENT_CAPABILITIES = [
   PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY
 ] as const
 
+/** Methods that reach a chat's own conversation, so the host asks which chats this client knows. */
+const CONVERSATION_METHODS: ReadonlySet<string> = new Set([
+  'agent.close',
+  'agent.read',
+  'agent.requests',
+  'agent.send',
+  'agent.stop',
+  'agent.wait'
+])
+
 function clientCapabilitiesFor(method: string) {
   if (method === 'agentSession.modelCatalog' || method === 'preflight.agentModels') {
     return [...AGENT_READ_CLIENT_CAPABILITIES, AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY]
@@ -89,9 +99,7 @@ function clientCapabilitiesFor(method: string) {
     // Waiting for a change is watching, not use: it must not keep an idle WSL host running.
     return [...CLI_CLIENT_CAPABILITIES, IDLE_PASSIVE_CLIENT_CAPABILITY]
   }
-  return method === 'agent.read' || method === 'agent.send' || method === 'agent.wait'
-    ? AGENT_READ_CLIENT_CAPABILITIES
-    : CLI_CLIENT_CAPABILITIES
+  return CONVERSATION_METHODS.has(method) ? AGENT_READ_CLIENT_CAPABILITIES : CLI_CLIENT_CAPABILITIES
 }
 
 export async function sendWebSocketRequest<TResult>(

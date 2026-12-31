@@ -92,3 +92,28 @@ export const AgentWaitParams = lazyZodSchema(() =>
     timeoutMs: z.number().int().positive().max(AGENT_WAIT_MAX_MS).optional()
   })
 )
+
+export const AgentRequestsParams = lazyZodSchema(() =>
+  z.object({
+    id: requiredString('Missing agent ID')
+  })
+)
+
+/** The caller's own session and pane, so it can't stop or close itself by its ID. */
+const callerIds = () => z.array(z.string().max(500)).max(8).optional()
+
+export const AgentStopParams = lazyZodSchema(() =>
+  z.object({
+    id: requiredString('Missing agent ID'),
+    dismissRequest: z.boolean().optional(),
+    callerIds: callerIds()
+  })
+)
+
+export const AgentCloseParams = lazyZodSchema(() =>
+  z.object({
+    id: requiredString('Missing agent ID'),
+    force: z.boolean().optional(),
+    callerIds: callerIds()
+  })
+)

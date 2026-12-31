@@ -1,12 +1,16 @@
 import { defineMethod } from '../../core'
+import { defineLayoutWriteMethod } from '../../layout-write-method'
 import {
   AgentChangesParams,
+  AgentCloseParams,
   AgentEventsParams,
   AgentListParams,
   AgentOwnersParams,
   AgentReadParams,
+  AgentRequestsParams,
   AgentSendParams,
   AgentShowParams,
+  AgentStopParams,
   AgentWaitParams
 } from '../../../../../shared/rpc-contract/agent-conversation-params'
 import type {
@@ -21,6 +25,14 @@ import type {
   AgentEventsResult,
   AgentOwnersResult
 } from '#shared/agent-conversations/events/agent-event-contracts'
+import type {
+  AgentCloseResult,
+  AgentRequestsResult,
+  AgentStopResult
+} from '#shared/agent-conversations/agent-control-contracts'
+import { closeAgentConversation } from '../../../agent-conversations/control/agent-conversation-close'
+import { stopAgentConversation } from '../../../agent-conversations/control/agent-conversation-stop'
+import { readAgentRequests } from '../../../agent-conversations/control/agent-requests'
 import { agentOwners } from '../../../agent-conversations/events/agent-event-owners'
 import { readAgentEvents } from '../../../agent-conversations/events/agent-events-read'
 import {
@@ -34,8 +46,8 @@ import { waitForAgentStatusChange } from '../../../agent-conversations/agent-sta
 import { waitForAgentSend } from '../../../agent-conversations/agent-conversation-wait'
 import { MEMBER_FILTERED } from '../../callers/rpc-method-callers'
 
-/** `orca agent list/watch/events/show/read/send/wait`: agents by their Orca session ID. Only `send` writes: one
- *  message into a chat, kept under its request ID; the rest never send to, start or wake an agent. */
+/** `orca agent list/watch/events/show/read/requests/send/wait/stop/close`: agents by their Orca session
+ *  ID. Only `send`, `stop` and `close` change one; none of them answers a prompt or wakes an agent. */
 export const AGENT_CONVERSATION_METHODS = [
   defineMethod({
     name: 'agent.list',
@@ -117,5 +129,29 @@ export const AGENT_CONVERSATION_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: AgentWaitParams,
     handler: async (params, ctx): Promise<AgentWaitResult> => waitForAgentSend(ctx, params)
+  }),
+  defineMethod({
+    name: 'agent.requests',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    params: AgentRequestsParams,
+    handler: async (params, ctx): Promise<AgentRequestsResult> => readAgentRequests(ctx, params.id)
+  }),
+  defineMethod({
+    name: 'agent.stop',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    params: AgentStopParams,
+    handler: async (params, ctx): Promise<AgentStopResult> => stopAgentConversation(ctx, params)
+  }),
+  defineLayoutWriteMethod({
+    name: 'agent.close',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    params: AgentCloseParams,
+    handler: async (params, ctx): Promise<AgentCloseResult> => closeAgentConversation(ctx, params)
   })
 ]

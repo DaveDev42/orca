@@ -1,13 +1,14 @@
-import { chatMoveNotice } from '#shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { createHash } from 'node:crypto'
 import {
   AGENT_CONVERSATION_REFUSAL_CODES as CODES,
+  type AgentSendDelivery,
   type AgentSendReceipt,
   type AgentSendResult
 } from '../../../shared/agent-conversations/agent-conversation-contracts'
 import {
   agentSendCheckpointSchema,
-  type AgentSendCheckpoint
+  type AgentSendCheckpoint,
+  type AgentTerminalSendCheckpoint
 } from '../../../shared/agent-conversations/agent-send-receipt-schema'
 import type { AgentJournalMessageItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
@@ -22,17 +23,21 @@ import {
   requireInstalledStructuredHost,
   requireStructuredAgentAudience
 } from '../rpc/methods/structured-sessions/creation/structured-agent-session-gate'
-import { resolveLineageRunningSession } from '../orchestration/addressing/session-lineage/structured-session-lineage'
 import { mintAgentSessionOperationId } from '../orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
 import { sendAgentTurn } from '../orchestration/turn-delivery/send-agent-turn'
 import { OrchestrationError } from '../orchestration/orchestration-error'
-import { resolveAgentConversation } from './agent-conversation-address'
+import {
+  resolveAgentConversation,
+  type ResolvedAgentConversation
+} from './agent-conversation-address'
 import { AgentConversationRefusal } from './agent-conversation-refusal'
+import { runningChatOf } from './control/agent-control-chat'
+import { typeIntoTerminalAgent } from './control/agent-terminal-send'
 
 type SendRequest = { id: string; text: string; now?: boolean }
 
 /** `orca agent send`: one message into the chat an Orca session ID names, on this host, answered
- *  at admission with a receipt `agent wait` judges. Terminals are refused before any wake or write. */
+ *  at admission with a receipt `agent wait` judges, or typed into the terminal it names. */
 export async function sendToAgentConversation(
   ctx: RpcContext,
   request: SendRequest
@@ -53,9 +58,23 @@ export async function sendToAgentConversation(
     // A checkpoint this host can't read may name an admitted operation; minting anew could send twice.
     throw unknownOutcome(mutation.requestId)
   }
-  const { target, body } = resumed
-    ? { target: resumed, body: resumedBody(resumed.chat, request.text) }
-    : await admitTarget(ctx, request)
+  if (resumed?.kind === 'terminal') {
+    // Typed or not, only the agent's screen can say: typing it again could send it twice.
+    throw unknownOutcome(mutation.requestId)
+  }
+  const resolved = resumed
+    ? null
+    : await resolveAgentConversation(ctx.runtime.parts.host, request.id)
+  if (resolved?.kind === 'terminal') {
+    return typeIntoTerminalAgent(ctx, resolved, request.text, {
+      requestId: mutation.requestId,
+      checkpoint,
+      record
+    })
+  }
+  const { target, body } = resolved
+    ? await admitTarget(ctx, request, resolved)
+    : { target: resumed!, body: resumedBody(resumed!.chat, request.text) }
   const { sessionId } = target.chat
   const host = await requireInstalledStructuredHost(ctx, sessionId)
   if (!body) {
@@ -118,7 +137,7 @@ export function agentSendCallerKey(callerFingerprint: string): string {
 function unknownOutcome(requestId: string): OrchestrationError {
   return new OrchestrationError(
     'operation_unknown',
-    `Agent send ${requestId} may already have reached the chat; it was not sent again. Retry with the same request ID, or check the chat with \`orca agent read\`.`,
+    `Agent send ${requestId} may already have reached the agent; it was not sent again. Retry with the same request ID, or check the agent with \`orca agent read\`.`,
     { requestId }
   )
 }
@@ -149,45 +168,18 @@ function resumedBody(
 
 async function admitTarget(
   ctx: RpcContext,
-  request: SendRequest
+  request: SendRequest,
+  resolved: Extract<ResolvedAgentConversation, { kind: 'chat' }>
 ): Promise<{ target: AgentSendCheckpoint; body: AgentJournalMessageItem }> {
-  const resolved = await resolveAgentConversation(ctx.runtime.parts.host, request.id)
-  if (resolved.kind === 'terminal') {
-    throw new AgentConversationRefusal(
-      CODES.terminalUnsupported,
-      `Agent ${resolved.orcaSessionId} is a terminal agent. This Orca host can't send to terminal agents by ID yet; message it with \`orca orchestration send\` to its terminal handle, which \`orca agent show\` lists. Nothing was sent.`
-    )
-  }
-  const { record, store, orcaSessionId } = resolved
-  requireStructuredAgentAudience(ctx, record.provider)
+  const { orcaSessionId } = resolved
+  requireStructuredAgentAudience(ctx, resolved.record.provider)
   // The session that continues the conversation now; the receipt names it, never a later one.
-  const running = resolveLineageRunningSession(store, record.sessionId)
-  if (running.kind === 'other-host') {
-    throw new AgentConversationRefusal(
-      CODES.unavailable,
-      `Agent ${orcaSessionId} runs on another host. Send to it there, or add \`--environment <host>\`. Nothing was sent.`
-    )
-  }
-  if (running.kind === 'unverifiable') {
-    throw new AgentConversationRefusal(
-      CODES.unavailable,
-      `Orca can't verify agent ${orcaSessionId}'s current conversation after /clear. Open the agent in Orca and try again. Nothing was sent.`
-    )
-  }
-  if (running.record.chatMove) {
-    throw new AgentConversationRefusal(
-      CODES.unavailable,
-      `${chatMoveNotice(running.record.chatMove)} No message was sent.`
-    )
-  }
-  const { sessionId } = running
-  if (sessionId.startsWith('bot-group-')) {
-    // As the chat's own send refuses: a group member speaks through its room, for its audience.
-    throw new AgentConversationRefusal(
-      CODES.unavailable,
-      `Agent ${orcaSessionId} belongs to a bot group. The CLI can't send to bot group conversations. Open the group's conversation in Orca to send a message instead. Nothing was sent.`
-    )
-  }
+  const sessionId = runningChatOf(resolved, {
+    verb: 'Send to it',
+    nothingDone: 'Nothing was sent.',
+    inGroup:
+      "The CLI can't send to bot group conversations. Open the group's conversation in Orca to send a message instead."
+  })
   const host = await requireInstalledStructuredHost(ctx, sessionId)
   const writable = host.deps.store.requireWritableRecord(sessionId)
   if (isBareStructuredAgentSessionClearCommand(request.text, writable.provider)) {
@@ -232,7 +224,7 @@ async function admitTarget(
 function receiptOf(
   target: AgentSendCheckpoint,
   requestId: string,
-  delivery: AgentSendReceipt['delivery'],
+  delivery: AgentSendDelivery,
   commandFingerprint: string
 ): AgentSendReceipt {
   return {
@@ -245,7 +237,7 @@ function receiptOf(
   }
 }
 
-function readCheckpoint(value: unknown): AgentSendCheckpoint | null {
+function readCheckpoint(value: unknown): AgentSendCheckpoint | AgentTerminalSendCheckpoint | null {
   const parsed = agentSendCheckpointSchema.safeParse(value)
   return parsed.success ? parsed.data : null
 }

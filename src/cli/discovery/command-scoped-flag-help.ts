@@ -45,13 +45,22 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   'agent send': {
     id: AGENT_ID_FLAG_HELP,
     text: '--text <text>          The message to send',
-    now: '--now                  Steer the running turn instead of queueing behind it',
+    now: "--now                  Steer a chat's running turn instead of queueing behind it",
     'retry-request':
       '--retry-request <id>   Replay the send with this request ID; never sends twice'
   },
   'agent wait': {
     'request-id': '--request-id <id>      The request ID `orca agent send` printed',
     timeout: '--timeout <seconds>    How long to wait (default 60, at most 600)'
+  },
+  'agent requests': { id: AGENT_ID_FLAG_HELP },
+  'agent stop': {
+    id: AGENT_ID_FLAG_HELP,
+    'dismiss-request': '--dismiss-request      Stop a chat although that dismisses its open request'
+  },
+  'agent close': {
+    id: AGENT_ID_FLAG_HELP,
+    force: '--force                Close it although it works or waits for an answer'
   },
   'emulator tap': {
     label:

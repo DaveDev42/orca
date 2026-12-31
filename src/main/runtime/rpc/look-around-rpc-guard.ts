@@ -6,8 +6,10 @@ import {
 import type { BotLookAroundStore } from '../../bots/look-around/bot-look-around-store'
 import { InvalidArgumentError } from './core'
 
-/** Posts whose own handlers don't refuse a look-around run. */
-const CONNECTOR_POSTS_REFUSED_HERE: ReadonlySet<string> = new Set([
+/** Writes whose own handlers don't refuse a look-around run. */
+const WRITES_REFUSED_HERE: ReadonlySet<string> = new Set([
+  'agent.close',
+  'agent.stop',
   'connector.postOwner',
   'connector.reply'
 ])
@@ -46,7 +48,7 @@ export function assertLookAroundMayCall(
 
 function writes(method: string): boolean {
   return (
-    CONNECTOR_POSTS_REFUSED_HERE.has(method) ||
+    WRITES_REFUSED_HERE.has(method) ||
     (method.startsWith('orchestration.') && !lookAroundOrchestrationAllowed(method))
   )
 }

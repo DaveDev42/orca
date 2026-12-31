@@ -229,12 +229,12 @@ export function structuredSessionSurfaceIsCurrent(
  *  holds it, each by its person: the owner's (the host's list) and each teammate's. Otherwise it is
  *  for whom the chat was created, read from its stamp: a teammate's chat in their Home closes in
  *  their own list only, and the host's list and window keep whatever the owner opened. */
-async function retireClosedChatTabs(
+export async function retireClosedChatTabs(
   host: StructuredAgentSessionHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime: StructuredSessionSurfaceRuntime | undefined,
-  chatGone: true | undefined
+  chatGone?: true
 ): Promise<void> {
   // A message accepted since the agent stopped started it again: its tab stays.
   const cameBack = () =>

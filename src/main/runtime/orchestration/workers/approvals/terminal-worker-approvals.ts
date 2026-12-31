@@ -175,6 +175,11 @@ export class TerminalWorkerApprovals implements ClaudePermissionHolds {
     return this.claude.hasOpenApproval(paneKey) || this.antigravity.hasOpenApproval(paneKey)
   }
 
+  /** Claude's held prompts; an Antigravity one is known only from the screen. */
+  openApprovals(paneKey: string): WorkerApprovalPayload[] {
+    return this.claude.openApprovals(paneKey)
+  }
+
   answer(input: {
     dispatchId: string
     approvalId: string
